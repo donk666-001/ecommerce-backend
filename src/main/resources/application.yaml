@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: StudySpringBoot
+server:
+  port: 3000
+  address: localhost
