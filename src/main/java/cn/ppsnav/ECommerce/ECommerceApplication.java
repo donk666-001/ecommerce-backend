@@ -1,12 +1,12 @@
-package cn.ppsnav.studyspringboot;
+package cn.ppsnav.ECommerce;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class StudySpringBootApplication {
+public class ECommerceApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(StudySpringBootApplication.class, args);
+        SpringApplication.run(ECommerceApplication.class, args);
     }
 }

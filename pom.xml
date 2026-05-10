@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>cn.ppsnav</groupId>
-    <artifactId>StudySpringBoot</artifactId>
+    <artifactId>e-commerce</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>StudySpringBoot</name>
-    <description>StudySpringBoot</description>
+    <name>e-commerce</name>
+    <description>e-commerce</description>
     <url/>
     <licenses>
         <license/>
