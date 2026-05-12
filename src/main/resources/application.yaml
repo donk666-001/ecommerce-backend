@@ -3,4 +3,6 @@ spring:
     name: StudySpringBoot
 server:
   port: 3000
-  address: localhost
+#  address: localhost # 本地环路
+  address: "::" # 监听所有网卡
+#  address: "fe80::1c75:c3fa:3c91:8b62" # 伍cz-MacOS：宿舍
