@@ -6,3 +6,9 @@ server:
 #  address: localhost # 本地环路
   address: "::" # 监听所有网卡
 #  address: "fe80::1c75:c3fa:3c91:8b62" # 伍cz-MacOS：宿舍
+
+# P2P 配置
+p2p:
+  abled: true
+  port: 9091  # P2P 监听端口
+  protocol: tcp
