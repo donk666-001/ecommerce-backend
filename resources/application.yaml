@@ -1,9 +1,0 @@
-spring:
-  application:
-    name: StudySpringBoot
-server:
-  port: 3000
-  address: localhost # 本地环路
-#  address: 10.142.205.95
-  servlet:
-    context-path: /e-commerce/api
