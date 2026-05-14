@@ -1,9 +1,16 @@
 spring:
   application:
-    name: StudySpringBoot
+    name: e-commerce(Main-Server)
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: nacos
+        password: 123456
 server:
   port: 3000
   address: localhost # 本地环路
+#  address: 0.0.0.0
 #  address: 10.142.205.95
   servlet:
     context-path: /e-commerce/api
