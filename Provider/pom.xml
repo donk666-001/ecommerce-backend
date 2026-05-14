@@ -10,6 +10,7 @@
     </parent>
 
     <artifactId>Provider</artifactId>
+    <description>主服务</description>
 
     <properties>
         <maven.compiler.source>25</maven.compiler.source>
