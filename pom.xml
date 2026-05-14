@@ -57,15 +57,12 @@
             <version>3.0.3</version>
         </dependency>
 
-
         <!-- 中间件 -->
-
         <!-- 接口层 -->
         <!--        <dependency>-->
         <!--            <groupId>org.springframework.boot</groupId>-->
         <!--            <artifactId>spring-boot-starter-security</artifactId>-->
         <!--        </dependency>-->
-
 
         <!-- 数据层 -->
         <!--        <dependency>-->
@@ -75,18 +72,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-
-        <!-- P2P 通信 -->
-        <dependency>
-            <groupId>io.github.lindaprotocol</groupId>
-            <artifactId>libp2p</artifactId>
-            <version>2.2.5</version>
-        </dependency>
-        <!-- Netty Protobuf 编解码器（linda-p2p 需要） -->
-        <dependency>
-            <groupId>io.netty</groupId>
-            <artifactId>netty-codec-protobuf</artifactId>
         </dependency>
 
         <!-- 测试 -->
