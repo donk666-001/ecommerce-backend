@@ -11,6 +11,7 @@
     <groupId>cn.ppsnav</groupId>
     <artifactId>e-commerce</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
     <name>e-commerce</name>
     <description>e-commerce</description>
     <url/>
@@ -20,6 +21,9 @@
     <developers>
         <developer/>
     </developers>
+    <modules>
+        <module>Provider</module>
+    </modules>
     <scm>
         <connection/>
         <developerConnection/>
