@@ -20,17 +20,14 @@ public class BaseController {
     @GetMapping("checkStart")
     @Operation(summary = "主服务状态检测", description = "检测主服务是否正常启动")
     public Response.Stream<Object> checkStart(HttpServletRequest request) {
-        log.info("有客户端访问");
-        // 打印请求的来源地址
-        System.out.printf("请求来源地址：%s%n", request.getRemoteAddr());
-        System.out.printf("请求来源地址：%s%n", request.getLocalAddr());
+        log.info("[{}]访问了接口：{}\n", request.getRemoteAddr(), request.getRequestURI());
         return Response.success().setMessage("服务运行中").setData(new HashMap<>());
     }
 
     @GetMapping("register/server")
     @Operation(summary = "服务注册", description = "将分布式服务注册到主服务系统中")
     public Response.Stream<Object> registerServer(@RequestParam String serverName, @RequestParam String host, @RequestParam int port) {
-        System.out.printf("服务名%s%n", serverName);
+        log.info("服务名{}%n", serverName);
         return Response.success().setMessage("服务注册成功");
     }
 }

@@ -4,7 +4,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 127.0.0.1:8848
+        server-addr: localhost:8848
         username: nacos
         password: 123456
 server:
@@ -14,3 +14,9 @@ server:
 #  address: 10.142.205.95
   servlet:
     context-path: /e-commerce/api
+logging:
+  level:
+    root: info
+jwt:
+  secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
+  expiration: 86400000
