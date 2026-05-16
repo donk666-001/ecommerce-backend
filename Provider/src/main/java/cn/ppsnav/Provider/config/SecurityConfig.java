@@ -22,10 +22,13 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/checkStart").permitAll()
-                        .requestMatchers("/user/auth/login").permitAll()
-                        .requestMatchers("/user/auth/register").permitAll()
-                        .anyRequest().authenticated()
+                                .requestMatchers("/checkStart").permitAll()
+                                .requestMatchers("/user/auth/login").permitAll()
+                                .requestMatchers("/user/auth/register").permitAll()
+                                .requestMatchers("/v3/api-docs/**").permitAll()
+                                .requestMatchers("/swagger-ui/**").permitAll()
+                                .anyRequest().authenticated()
+//                                .anyRequest().permitAll()
                 )
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))

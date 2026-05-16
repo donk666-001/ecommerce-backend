@@ -24,4 +24,7 @@ jwt:
   refresh-exp: 172800000   # 2 天 (JWT 和 Cookie 共用)
 logging:
   level:
-    web: debug
+#    com: warn
+#    org: warn
+#    cn: warn
+    web: warn

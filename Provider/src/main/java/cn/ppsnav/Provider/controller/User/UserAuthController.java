@@ -25,7 +25,7 @@ public class UserAuthController {
     @PostMapping("/login")
     @Operation(summary = "用户登录", description = "用户登录接口", tags = {"认证"})
     public Response.Stream<Object> login(HttpServletResponse response) {
-        cookie.withResponse(response).setValue(jwt.createAccessToken(String.valueOf(1))).addAccess();
+        cookie.withResponse(response).setValue(jwt.createAccessToken(String.valueOf(1), "100,200")).addAccess();
         return new Response.Stream<>().success().setMessage("登录成功");
     }
 
