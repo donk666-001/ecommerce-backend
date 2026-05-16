@@ -1,6 +1,10 @@
 spring:
   application:
     name: e-commerce(Main-Server)
+  profiles:
+    active: default
+  devtools:
+    add-properties: false
   cloud:
     nacos:
       discovery:
@@ -14,9 +18,10 @@ server:
 #  address: 10.142.205.95
   servlet:
     context-path: /e-commerce/api
-logging:
-  level:
-    root: info
 jwt:
   secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
-  expiration: 86400000
+  access-exp: 1800000      # 30 分钟 (JWT 和 Cookie 共用)
+  refresh-exp: 172800000   # 2 天 (JWT 和 Cookie 共用)
+logging:
+  level:
+    web: debug

@@ -1,14 +1,12 @@
 package cn.ppsnav.Provider.config;
 
-import cn.ppsnav.Provider.controller.BaseController;
+import cn.ppsnav.os.net.security.jwt.JWT;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -18,12 +16,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.ArrayList;
 
+@Slf4j
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    private static final Logger log = LoggerFactory.getLogger(BaseController.class);
+    private final JWT jwt;
 
-    @Autowired
-    private JWTConfig jwtUtil;
+    public JwtAuthenticationFilter(JWT jwt) {
+        this.jwt = jwt;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -32,8 +32,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = extractToken(request);
 
-        if (token != null && jwtUtil.isTokenValid(token)) {
-            String userId = jwtUtil.getUserIdFromToken(token);
+        if (token != null && jwt.isTokenValid(token)) {
+            String userId = jwt.getUserIdFromToken(token);
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(userId, null, new ArrayList<>());
@@ -60,17 +60,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (cookies != null) {
                 for (Cookie cookie : cookies) {
                     log.info("cookie: {}\n", cookie.getName());
-                    if ("JWT_TOKEN".equals(cookie.getName())) {
+                    if (!cookie.getValue().isEmpty()) {
                         token = cookie.getValue();
-                        break;
                     }
                 }
             }
         }
 
         log.info("token: {}\n", token);
-
-
         // 方式3: 从请求参数中获取（可选，不推荐）
         if (token == null) {
             token = request.getParameter("token");
