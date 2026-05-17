@@ -14,18 +14,18 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/user/auth")
 @Tag(name = "用户-认证", description = "登录、注册、安全验证、注销")
 public class UserAuthController {
-    private final JWT jwt;
     private final Cookie cookie;
+    private final JWT jWT;
 
-    public UserAuthController(JWT jwt, Cookie cookie) {
-        this.jwt = jwt;
+    public UserAuthController(Cookie cookie, JWT jWT) {
         this.cookie = cookie;
+        this.jWT = jWT;
     }
 
     @PostMapping("/login")
     @Operation(summary = "用户登录", description = "用户登录接口", tags = {"认证"})
     public Response.Stream<Object> login(HttpServletResponse response) {
-        cookie.withResponse(response).setValue(jwt.createAccessToken(String.valueOf(1), "100,200")).addAccess();
+        cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(1), "100,200")).addAccess();
         return new Response.Stream<>().success().setMessage("登录成功");
     }
 

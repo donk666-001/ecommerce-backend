@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         boolean isEmpty = Objects.isNull(accessToken) || accessToken.isEmpty();
         boolean hasValid = jwt.hasValid(accessToken);
 
-        if (isEmpty && hasValid) {
+        if (!isEmpty && hasValid) {
             // 获取用户身份
             String userId = jwt.getUserIdFromToken(accessToken);
             // 获取用户权限列表（需要将 Integer 类型的权限列表转换为 GrantedAuthority 集合）
