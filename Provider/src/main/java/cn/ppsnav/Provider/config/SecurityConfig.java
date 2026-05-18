@@ -18,6 +18,18 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
         UserDetailsServiceAutoConfiguration.class
 })
 public class SecurityConfig {
+
+    /**
+     * 白名单前缀，不包含*号
+     */
+    public static final String[] AUTH_WHITELIST_START = {
+            "/v3/api-docs",
+            "/swagger-ui",
+            "/user/auth/login",
+            "/user/auth/register",
+            "/checkStart"
+    };
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) {
         http
@@ -27,6 +39,7 @@ public class SecurityConfig {
                                 .requestMatchers("/user/auth/register").permitAll()
                                 .requestMatchers("/v3/api-docs/**").permitAll()
                                 .requestMatchers("/swagger-ui/**").permitAll()
+                                .requestMatchers("/nacos/**").permitAll()
                                 .anyRequest().authenticated()
 //                                .anyRequest().permitAll()
                 )

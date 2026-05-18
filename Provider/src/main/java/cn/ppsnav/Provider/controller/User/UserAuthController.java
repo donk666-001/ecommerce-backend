@@ -7,7 +7,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
@@ -26,6 +29,7 @@ public class UserAuthController {
     @Operation(summary = "用户登录", description = "用户登录接口", tags = {"认证"})
     public Response.Stream<Object> login(HttpServletResponse response) {
         cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(1), "100,200")).addAccess();
+        cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(1), "100,200")).addRefresh();
         return new Response.Stream<>().success().setMessage("登录成功");
     }
 
@@ -37,18 +41,10 @@ public class UserAuthController {
 
     @GetMapping("refresh/cookie")
     @Operation(summary = "刷新令牌", description = "刷新令牌接口", tags = {"认证"})
-    public Response.Stream<Object> refreshCookie(HttpServletResponse response, @RequestParam String type) {
-        switch (type) {
-            case "access":
-                // TODO
-                break;
-            case "refresh":
-                // TODO
-                break;
-            default:
-                return new Response.Stream<>().error().setMessage("参数错误");
-        }
-
+    public Response.Stream<Object> refreshCookie(HttpServletResponse response) {
+        // 用户 ID 不变，但是用户权限，需要重新查数据库。
+        cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(1), "100,200")).addAccess();
+        cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(1), "100,200")).addRefresh();
         return new Response.Stream<>().success().setMessage("刷新成功");
     }
 }
