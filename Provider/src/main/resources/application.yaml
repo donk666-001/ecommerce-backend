@@ -15,7 +15,7 @@ spring:
       ddl-auto: create # 创建表结构（开发阶段）
     #      ddl-auto: update # 自动更新表结构（中期开发）
     #      ddl-auto: validate # 验证表结构（发布阶段）
-    show-sql: true # 显示SQL
+    show-sql: false # 隐藏 SQL
     properties:
       hibernate:
         format_sql: true # 显示格式化SQL
@@ -50,7 +50,7 @@ mybatis-plus:
   #  mapper-locations: classpath*:mapper/*.xml # 指定 Mapper 的 xml 文件位置
   configuration:
     map-underscore-to-camel-case: true # 开启驼峰命名
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 打印 SQL 到控制台
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 打印 SQL 到控制台
     # 枚举类型的映射方式
     default-enum-type-handler: org.apache.ibatis.type.EnumOrdinalTypeHandler # mybatis-plus 默认使用 StringTypeHandler
   # 全局配置：

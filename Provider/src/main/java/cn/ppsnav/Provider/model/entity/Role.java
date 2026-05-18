@@ -47,12 +47,6 @@ public class Role {
     private Integer type = 2;
 
     /**
-     * 父角色ID（用于构建角色树，0表示顶级角色）
-     */
-    @Column(name = "parent_id")
-    private Long parentId = 0L;
-
-    /**
      * 角色描述
      */
     @Column(name = "description", length = 200)

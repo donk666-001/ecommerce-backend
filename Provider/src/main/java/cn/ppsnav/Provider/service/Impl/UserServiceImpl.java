@@ -1,9 +1,9 @@
 package cn.ppsnav.Provider.service.Impl;
 
+import cn.ppsnav.Provider.mapper.UserMapper;
 import cn.ppsnav.Provider.model.dto.User.RegisterDTO;
 import cn.ppsnav.Provider.model.entity.User;
 import cn.ppsnav.Provider.model.vo.UserBaseInfoVO;
-import cn.ppsnav.Provider.repository.User.UserMapper;
 import cn.ppsnav.Provider.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;

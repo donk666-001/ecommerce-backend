@@ -1,4 +1,4 @@
-package cn.ppsnav.Provider.repository.User;
+package cn.ppsnav.Provider.mapper;
 
 import cn.ppsnav.Provider.model.entity.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;

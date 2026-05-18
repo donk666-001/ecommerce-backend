@@ -1,9 +1,9 @@
 package cn.ppsnav.Provider.controller.User;
 
+import cn.ppsnav.Provider.mapper.UserMapper;
 import cn.ppsnav.Provider.model.dto.User.RegisterDTO;
 import cn.ppsnav.Provider.model.entity.User;
 import cn.ppsnav.Provider.model.vo.UserBaseInfoVO;
-import cn.ppsnav.Provider.repository.User.UserMapper;
 import cn.ppsnav.Provider.service.UserService;
 import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.os.net.security.cookie.Cookie;
