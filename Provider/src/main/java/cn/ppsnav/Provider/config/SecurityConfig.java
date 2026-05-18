@@ -27,6 +27,7 @@ public class SecurityConfig {
             "/swagger-ui",
             "/user/auth/login",
             "/user/auth/register",
+            "/nacos/",
             "/checkStart"
     };
 

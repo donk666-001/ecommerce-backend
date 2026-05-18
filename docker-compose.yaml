@@ -15,10 +15,10 @@ services:
       - ec-net
     environment:
       MYSQL_ROOT_PASSWORD: 123456
-      MYSQL_DATABASE: seata
+      MYSQL_DATABASE: e_commerce
       TZ: Asia/Shanghai
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - ./mysql/data:/var/lib/mysql
       - ./mysql/conf:/etc/mysql/conf.d

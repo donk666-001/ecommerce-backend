@@ -6,8 +6,8 @@ import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
 @ComponentScan(basePackages = {"cn.ppsnav",})
-public class ECommerceApplication {
+public class ProviderApplication {
     public static void main(String[] args) {
-        SpringApplication.run(ECommerceApplication.class, args);
+        SpringApplication.run(ProviderApplication.class, args);
     }
 }

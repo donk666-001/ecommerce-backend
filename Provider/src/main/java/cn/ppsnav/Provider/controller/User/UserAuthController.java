@@ -1,16 +1,17 @@
 package cn.ppsnav.Provider.controller.User;
 
+import cn.ppsnav.Provider.model.dto.User.RegisterDTO;
+import cn.ppsnav.Provider.model.vo.UserBaseInfoVO;
+import cn.ppsnav.Provider.service.UserService;
 import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.os.net.security.cookie.Cookie;
 import cn.ppsnav.os.net.security.jwt.JWT;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
@@ -19,10 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserAuthController {
     private final Cookie cookie;
     private final JWT jWT;
+    private final UserService userService;
 
-    public UserAuthController(Cookie cookie, JWT jWT) {
+    public UserAuthController(Cookie cookie, JWT jWT, UserService userService) {
         this.cookie = cookie;
         this.jWT = jWT;
+        this.userService = userService;
     }
 
     @PostMapping("/login")
@@ -35,8 +38,24 @@ public class UserAuthController {
 
     @PostMapping("/register")
     @Operation(summary = "用户注册", description = "用户注册接口", tags = {"认证"})
-    public Response.Stream<Object> register() {
-        return new Response.Stream<>().success().setMessage("注册成功");
+    public Response.Stream<Object> register(HttpServletResponse response, @Valid @RequestBody RegisterDTO registerDTO) {
+        try {
+            UserBaseInfoVO userBaseInfoVO = userService.register(registerDTO);
+            log.info("用户注册成功，响应信息：{}", userBaseInfoVO);
+
+            // 添加双令牌
+            // TODO：后续需要加上权限列表
+            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), "")).addAccess();
+            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), "")).addRefresh();
+
+            return new Response.Stream<>().success().setMessage("注册成功").setData(userBaseInfoVO);
+        } catch (RuntimeException e) {
+            log.warn("用户注册失败：{}", e.getMessage());
+            return new Response.Stream<>().error().setMessage(e.getMessage());
+        } catch (Exception e) {
+            log.error("用户注册异常", e);
+            return new Response.Stream<>().error().setMessage("注册失败，请稍后重试");
+        }
     }
 
     @GetMapping("refresh/cookie")

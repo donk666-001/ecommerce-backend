@@ -79,16 +79,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
                 log.info("访问令牌有效");
             } else {
-                log.info("访问令牌无效，响应 401（前端需尝试发送刷新令牌请求）");
                 // 过滤白名单
                 AtomicBoolean hasWhitelist = new AtomicBoolean(false);
                 Arrays.stream(SecurityConfig.AUTH_WHITELIST_START).toList().forEach(path -> {
-                    if(path.startsWith(accessPath)){
+                    if(accessPath.startsWith(path)){
                         hasWhitelist.set(true);
                     }
                 });
                 // 不在白名单才响应 401
                 if(!hasWhitelist.get()){
+                    log.info("访问令牌无效，响应 401（前端需尝试发送刷新令牌请求）");
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
