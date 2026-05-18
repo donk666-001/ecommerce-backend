@@ -62,7 +62,7 @@ class UserAuthControllerTest {
 
             // 验证结果
             assertNotNull(result);
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             assertEquals("注册成功", result.getMessage());
             assertNotNull(result.getData());
 
@@ -89,9 +89,9 @@ class UserAuthControllerTest {
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
             assertNotNull(result);
-            assertFalse(result.isSuccess());
+            assertFalse(result.checkSuccess());
             assertEquals("用户名已存在", result.getMessage());
-            assertTrue(result.isEmptyData());
+            assertTrue(result.checkEmptyData());
 
             verify(userService, times(1)).register(registerDTO);
             verify(cookie, never()).withResponse(any());
@@ -112,7 +112,7 @@ class UserAuthControllerTest {
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
             assertNotNull(result);
-            assertFalse(result.isSuccess());
+            assertFalse(result.checkSuccess());
             assertEquals("邮箱已被注册", result.getMessage());
 
             verify(userService, times(1)).register(registerDTO);
@@ -133,7 +133,7 @@ class UserAuthControllerTest {
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
             assertNotNull(result);
-            assertFalse(result.isSuccess());
+            assertFalse(result.checkSuccess());
             assertEquals("数据库连接失败", result.getMessage());
 
             verify(userService, times(1)).register(registerDTO);
@@ -182,7 +182,7 @@ class UserAuthControllerTest {
 
                 Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
-                assertTrue(result.isSuccess());
+                assertTrue(result.checkSuccess());
                 UserBaseInfoVO actualVO = (UserBaseInfoVO) result.getData();
                 assertEquals("testuser", actualVO.getNickname());
             }
@@ -205,7 +205,7 @@ class UserAuthControllerTest {
             Response.Stream<Object> result = userAuthController.login(response);
 
             assertNotNull(result);
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             assertEquals("登录成功", result.getMessage());
 
             verify(cookie, times(2)).withResponse(response);
@@ -229,7 +229,7 @@ class UserAuthControllerTest {
             Response.Stream<Object> result = userAuthController.refreshCookie(response);
 
             assertNotNull(result);
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             assertEquals("刷新成功", result.getMessage());
 
             verify(cookie, times(2)).withResponse(response);

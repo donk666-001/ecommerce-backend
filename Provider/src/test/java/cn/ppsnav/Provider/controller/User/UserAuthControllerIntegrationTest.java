@@ -9,12 +9,7 @@ import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.os.net.security.cookie.Cookie;
 import cn.ppsnav.os.net.security.jwt.JWT;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import jakarta.servlet.http.HttpServletResponse;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -79,7 +74,7 @@ class UserAuthControllerIntegrationTest {
 
             // 验证响应
             assertNotNull(result);
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             assertEquals("注册成功", result.getMessage());
             assertNotNull(result.getData());
 
@@ -111,7 +106,7 @@ class UserAuthControllerIntegrationTest {
 
             MockHttpServletResponse response1 = new MockHttpServletResponse();
             Response.Stream<Object> result1 = userAuthController.register(response1, firstRegister);
-            assertTrue(result1.isSuccess());
+            assertTrue(result1.checkSuccess());
 
             // 尝试用相同用户名再次注册
             RegisterDTO duplicateRegister = new RegisterDTO()
@@ -125,9 +120,9 @@ class UserAuthControllerIntegrationTest {
 
             // 验证返回错误
             assertNotNull(result2);
-            assertFalse(result2.isSuccess());
+            assertFalse(result2.checkSuccess());
             assertEquals("用户名已存在", result2.getMessage());
-            assertTrue(result2.isEmptyData());
+            assertTrue(result2.checkEmptyData());
 
             // 验证数据库中只有一个用户
             LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
@@ -148,7 +143,7 @@ class UserAuthControllerIntegrationTest {
 
             MockHttpServletResponse response1 = new MockHttpServletResponse();
             Response.Stream<Object> result1 = userAuthController.register(response1, firstRegister);
-            assertTrue(result1.isSuccess());
+            assertTrue(result1.checkSuccess());
 
             // 尝试用相同邮箱再次注册
             RegisterDTO duplicateRegister = new RegisterDTO()
@@ -162,7 +157,7 @@ class UserAuthControllerIntegrationTest {
 
             // 验证返回错误
             assertNotNull(result2);
-            assertFalse(result2.isSuccess());
+            assertFalse(result2.checkSuccess());
             assertEquals("邮箱已被注册", result2.getMessage());
 
             // 验证数据库中只有一个用户使用该邮箱
@@ -185,7 +180,7 @@ class UserAuthControllerIntegrationTest {
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
             // 验证响应
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             UserBaseInfoVO actualVO = (UserBaseInfoVO) result.getData();
             assertEquals("test_no_nickname", actualVO.getNickname());
 
@@ -206,7 +201,7 @@ class UserAuthControllerIntegrationTest {
             MockHttpServletResponse response = new MockHttpServletResponse();
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             UserBaseInfoVO actualVO = (UserBaseInfoVO) result.getData();
 
             // 从数据库查询用户
@@ -230,7 +225,7 @@ class UserAuthControllerIntegrationTest {
             MockHttpServletResponse response = new MockHttpServletResponse();
             Response.Stream<Object> result = userAuthController.register(response, registerDTO);
 
-            assertTrue(result.isSuccess());
+            assertTrue(result.checkSuccess());
             UserBaseInfoVO actualVO = (UserBaseInfoVO) result.getData();
 
             // 从数据库查询用户

@@ -7,8 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
-
 @Slf4j
 @RestController
 @Tag(name = "基础服务", description = "包含服务检测与注册等分布式基础功能")
@@ -16,6 +14,6 @@ public class BaseController {
     @GetMapping("checkStart")
     @Operation(summary = "主服务状态检测", description = "检测主服务是否正常启动")
     public Response.Stream<Object> checkStart() {
-        return Response.success().setMessage("服务运行中").setData(new HashMap<>());
+        return Response.success().setMessage("服务运行中");
     }
 }
