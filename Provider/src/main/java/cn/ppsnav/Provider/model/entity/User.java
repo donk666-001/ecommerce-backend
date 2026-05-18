@@ -116,7 +116,21 @@ public class User {
     private LocalDateTime deletedAt;
 
     /**
+     * 用户拥有的角色列表（多对多关系）
+     * fetch = FetchType.LAZY 懒加载，避免性能问题
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "user_role",
+            joinColumns = @JoinColumn(name = "user_id", foreignKey = @ForeignKey(name = "fk_user_role_user")),
+            inverseJoinColumns = @JoinColumn(name = "role_id", foreignKey = @ForeignKey(name = "fk_user_role_role"))
+    )
+    @TableField(exist = false)
+    private Set<Role> roles = new HashSet<>();
+
+    /**
      * 用户拥有的权限列表（多对多关系）
+     * 注意：权限可以通过角色间接获得，也可以直接分配给用户
      * fetch = FetchType.LAZY 懒加载，避免性能问题
      */
     @ManyToMany(fetch = FetchType.LAZY)
