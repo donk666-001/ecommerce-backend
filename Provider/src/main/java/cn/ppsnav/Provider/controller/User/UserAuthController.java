@@ -45,8 +45,8 @@ public class UserAuthController {
 
             // 添加双令牌
             // TODO：后续需要加上权限列表
-            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), "")).addAccess();
-            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), "")).addRefresh();
+            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), null)).addAccess();
+            cookie.withResponse(response).setValue(jWT.createAccessToken(String.valueOf(userBaseInfoVO.getId()), null)).addRefresh();
 
             return new Response.Stream<>().success().setMessage("注册成功").setData(userBaseInfoVO);
         } catch (RuntimeException e) {

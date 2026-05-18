@@ -51,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 log.info("刷新令牌有效");
             }else{
                 log.info("刷新令牌过期，登录信息失效，响应 403，用户需要重新登录");
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }
         } else if (accessPath.startsWith("/nacos/")) {
@@ -69,6 +69,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String userId = jwt.getUserIdFromToken(accessToken);
                 // 获取用户权限列表（需要将 Integer 类型的权限列表转换为 GrantedAuthority 集合）
                 List<SimpleGrantedAuthority> authorities = jwt.getPrivilegesFromToken(accessToken).stream().map(privilege -> new SimpleGrantedAuthority(String.valueOf(privilege))).toList();
+
+//                log.info("用户ID：{}", userId);
+//                log.info("用户权限：{}", authorities);
 
                 // 设置认证信息
                 // principal：认证主体，这里我们使用用户 ID
