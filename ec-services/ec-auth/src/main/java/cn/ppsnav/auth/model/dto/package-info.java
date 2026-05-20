@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.auth.model.dto;
+package cn.ppsnav.auth.model.dto;

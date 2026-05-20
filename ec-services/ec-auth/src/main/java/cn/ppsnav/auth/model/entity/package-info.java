@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.auth.model.entity;
+package cn.ppsnav.auth.model.entity;

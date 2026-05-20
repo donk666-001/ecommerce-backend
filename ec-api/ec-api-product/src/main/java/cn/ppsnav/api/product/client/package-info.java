@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.api.product.client;
+package cn.ppsnav.api.product.client;

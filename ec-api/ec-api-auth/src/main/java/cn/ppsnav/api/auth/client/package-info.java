@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.api.auth.client;
+package cn.ppsnav.api.auth.client;

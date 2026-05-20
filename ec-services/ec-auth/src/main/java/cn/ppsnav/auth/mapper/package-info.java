@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.auth.mapper;
+package cn.ppsnav.auth.mapper;

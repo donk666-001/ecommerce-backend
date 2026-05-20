@@ -44,7 +44,16 @@
         </dependency>
         <dependency>
             <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-user</artifactId>
+        </dependency>
+        <!-- efs-dt：提供 Cookie 工具类，用于写入 HttpOnly JWT Cookie -->
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>efs-dt</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

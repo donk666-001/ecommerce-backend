@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.api.product.dto;
+package cn.ppsnav.api.product.dto;

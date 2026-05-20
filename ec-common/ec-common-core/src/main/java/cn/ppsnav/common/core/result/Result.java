@@ -2,11 +2,17 @@ package cn.ppsnav.common.core.result;
 
 import cn.ppsnav.common.core.enums.ErrorCode;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
 
+/**
+ * 统一响应包装类
+ * 加 @NoArgsConstructor 是为了让 Jackson（Feign 反序列化）能够构造实例
+ */
 @Data
+@NoArgsConstructor
 public class Result<T> implements Serializable {
 
     @Serial

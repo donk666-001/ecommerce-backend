@@ -9,7 +9,6 @@
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="D:/maven/apache-maven-3.9.9/mvn__repo/org/projectlombok/lombok/1.18.46/lombok-1.18.46.jar" />
-          <entry name="D:/maven/apache-maven-3.9.9/mvn__repo/org/projectlombok/lombok/1.18.46/lombok-1.18.46.jar" />
         </processorPath>
         <module name="ec-common-mybatis" />
         <module name="ec-notification" />

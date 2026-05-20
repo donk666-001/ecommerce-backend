@@ -1,1 +1,1 @@
-﻿package cn.ppsnav.auth.model.vo;
+package cn.ppsnav.auth.model.vo;

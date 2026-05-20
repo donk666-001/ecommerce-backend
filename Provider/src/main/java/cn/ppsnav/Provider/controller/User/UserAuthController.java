@@ -1,6 +1,5 @@
 package cn.ppsnav.Provider.controller.User;
 
-import cn.ppsnav.Provider.model.dto.User.RegisterDTO;
 import cn.ppsnav.Provider.model.vo.UserBaseInfoVO;
 import cn.ppsnav.Provider.service.UserService;
 import cn.ppsnav.backend.transport.Response;
@@ -38,7 +37,7 @@ public class UserAuthController {
 
     @PostMapping("/register")
     @Operation(summary = "用户注册", description = "用户注册接口", tags = {"认证"})
-    public Response.Stream<Object> register(HttpServletResponse response, @Valid @RequestBody RegisterDTO registerDTO) {
+    public Response.Stream<Object> register(HttpServletResponse response, @Valid @RequestBody RegiseterDTO registerDTO) {
         try {
             UserBaseInfoVO userBaseInfoVO = userService.register(registerDTO);
             log.info("用户注册成功，响应信息：{}", userBaseInfoVO);
