@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir *)",
+      "Bash(mvn -N validate)",
+      "Bash(Remove-Item -Force \"E:\\\\maven\\\\maven_repository\\\\io\\\\netty\\\\netty-bom\\\\4.2.12.Final\\\\netty-bom-4.2.12.Final.pom.lastUpdated\" -ErrorAction SilentlyContinue)",
+      "Bash(mvn clean *)",
+      "Bash(java *)",
+      "Bash(mvn dependency:resolve -pl ec-common/ec-common-core --no-transfer-progress)"
+    ]
+  }
+}

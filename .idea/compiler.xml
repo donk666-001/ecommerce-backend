@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile default="true" name="Default" enabled="true" />
+      <profile name="Annotation profile for e-commerce" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="D:/maven/apache-maven-3.9.9/mvn__repo/org/projectlombok/lombok/1.18.46/lombok-1.18.46.jar" />
+        </processorPath>
+        <module name="ec-common-mybatis" />
+        <module name="ec-notification" />
+        <module name="ec-api-auth" />
+        <module name="ec-order" />
+        <module name="ec-api-order" />
+        <module name="ec-gateway" />
+        <module name="ec-ai" />
+        <module name="ec-user" />
+        <module name="ec-api-product" />
+        <module name="Provider" />
+        <module name="ec-product" />
+        <module name="ec-api-payment" />
+        <module name="ec-common-security" />
+        <module name="ec-common-core" />
+        <module name="ec-content" />
+        <module name="ec-payment" />
+        <module name="ec-common-feign" />
+        <module name="ec-auth" />
+        <module name="ec-api-user" />
+      </profile>
+    </annotationProcessing>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="Provider" options="-parameters" />
+      <module name="e-commerce" options="-parameters" />
+      <module name="ec-ai" options="-parameters" />
+      <module name="ec-api" options="-parameters" />
+      <module name="ec-api-auth" options="-parameters" />
+      <module name="ec-api-order" options="-parameters" />
+      <module name="ec-api-payment" options="-parameters" />
+      <module name="ec-api-product" options="-parameters" />
+      <module name="ec-api-user" options="-parameters" />
+      <module name="ec-auth" options="-parameters" />
+      <module name="ec-common" options="-parameters" />
+      <module name="ec-common-core" options="-parameters" />
+      <module name="ec-common-feign" options="-parameters" />
+      <module name="ec-common-mybatis" options="-parameters" />
+      <module name="ec-common-security" options="-parameters" />
+      <module name="ec-content" options="-parameters" />
+      <module name="ec-gateway" options="-parameters" />
+      <module name="ec-notification" options="-parameters" />
+      <module name="ec-order" options="-parameters" />
+      <module name="ec-payment" options="-parameters" />
+      <module name="ec-product" options="-parameters" />
+      <module name="ec-services" options="-parameters" />
+      <module name="ec-user" options="-parameters" />
+    </option>
+  </component>
+</project>
