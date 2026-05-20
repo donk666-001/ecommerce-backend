@@ -34,6 +34,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) {
         http
+                .cors(cors -> {}) // 启用CORS，使用我们配置的CorsFilter
                 .authorizeHttpRequests(auth -> auth
                                 .requestMatchers("/checkStart").permitAll()
                                 .requestMatchers("/user/auth/login").permitAll()
