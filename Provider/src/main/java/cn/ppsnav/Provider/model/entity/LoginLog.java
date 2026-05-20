@@ -59,12 +59,6 @@ public class LoginLog {
     private String ip;
 
     /**
-     * 登录地点（根据IP解析）
-     */
-    @Column(name = "location", length = 100)
-    private String location;
-
-    /**
      * 浏览器信息（User-Agent）
      */
     @Column(name = "user_agent", length = 500)

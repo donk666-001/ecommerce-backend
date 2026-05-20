@@ -8,8 +8,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * 用户实体类
@@ -75,6 +73,10 @@ public class User {
     @Column(name = "gender")
     private Integer gender = 0;
 
+    /** 角色：100-普通用户，200-专家，300-管理员 */
+    @Column(name = "role", nullable = false)
+    private Integer role = 100;
+
     /**
      * 用户状态：0-禁用，1-正常，2-锁定
      */
@@ -115,22 +117,6 @@ public class User {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    /**
-     * 用户拥有的权限列表（多对多关系）
-     * fetch = FetchType.LAZY 懒加载，避免性能问题
-     */
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "user_permission",
-            joinColumns = @JoinColumn(name = "user_id", foreignKey = @ForeignKey(name = "fk_user_permission_user")),
-            inverseJoinColumns = @JoinColumn(name = "permission_id", foreignKey = @ForeignKey(name = "fk_user_permission_permission"))
-    )
-    @TableField(exist = false)
-    private Set<Permission> permissions = new HashSet<>();
-
-    /**
-     * 判断账户是否可用
-     */
     public boolean isEnabled() {
         return this.status == 1 && this.deletedAt == null;
     }

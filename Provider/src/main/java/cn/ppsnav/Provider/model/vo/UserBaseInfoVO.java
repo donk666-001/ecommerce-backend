@@ -4,21 +4,30 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
-/**
- * 用户基础信息视图对象
- * 用于向前端展示用户基本信息（不包含敏感数据如密码）
- */
 @Data
 @Accessors(chain = true)
 @Schema(description = "用户基础信息")
 public class UserBaseInfoVO {
-    
-    @Schema(description = "用户ID", example = "1")
+
+    @Schema(description = "用户ID")
     private Long id;
-    
-    @Schema(description = "用户名/账号", example = "user1")
+
+    @Schema(description = "用户名")
     private String username;
-    
-    @Schema(description = "昵称", example = "小明")
+
+    @Schema(description = "昵称")
     private String nickname;
+
+    @Schema(description = "邮箱")
+    private String email;
+
+    @Schema(description = "手机号")
+    private String phone;
+
+    @Schema(description = "头像URL")
+    private String avatar;
+
+    /** 100-普通用户，200-专家，300-管理员 */
+    @Schema(description = "角色：100-普通用户，200-专家，300-管理员")
+    private Integer role;
 }
