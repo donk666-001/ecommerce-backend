@@ -11,19 +11,21 @@ spring:
         username: nacos
         password: 123456
     gateway:
-      discovery:
-        locator:
-          enabled: false
-      routes:
-        - id: ec-auth
-          uri: lb://ec-auth
-          predicates:
-            - Path=/auth/**
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            - id: ec-auth
+              uri: lb://ec-auth
+              predicates:
+                - Path=/auth/**
 
-        - id: ec-user
-          uri: lb://ec-user
-          predicates:
-            - Path=/users/**
+            - id: ec-user
+              uri: lb://ec-user
+              predicates:
+                - Path=/users/**
 
 jwt:
   secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction

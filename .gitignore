@@ -118,3 +118,5 @@ logs/
 # Backup files
 *.bak
 *.backup
+/.idea
+/.idea

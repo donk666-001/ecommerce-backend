@@ -13,6 +13,13 @@
     <artifactId>ec-common-core</artifactId>
     <description>通用响应包装、业务异常、常量、工具类（无 Spring 框架依赖）</description>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
             <plugin>

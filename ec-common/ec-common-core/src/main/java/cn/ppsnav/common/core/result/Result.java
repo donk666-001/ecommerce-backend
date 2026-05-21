@@ -1,16 +1,15 @@
 package cn.ppsnav.common.core.result;
 
 import cn.ppsnav.common.core.enums.ErrorCode;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
 
-/**
- * 统一响应包装类
- * 加 @NoArgsConstructor 是为了让 Jackson（Feign 反序列化）能够构造实例
- */
 @Data
 @NoArgsConstructor
 public class Result<T> implements Serializable {
@@ -22,7 +21,10 @@ public class Result<T> implements Serializable {
     private String message;
     private T data;
 
-    private Result(int code, String message, T data) {
+    @JsonCreator
+    public Result(@JsonProperty("code") int code,
+                  @JsonProperty("message") String message,
+                  @JsonProperty("data") T data) {
         this.code = code;
         this.message = message;
         this.data = data;
@@ -52,6 +54,7 @@ public class Result<T> implements Serializable {
         return new Result<>(code, message, null);
     }
 
+    @JsonIgnore
     public boolean isSuccess() {
         return this.code == ErrorCode.SUCCESS.getCode();
     }
