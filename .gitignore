@@ -119,4 +119,5 @@ logs/
 *.bak
 *.backup
 /.idea
-/.idea
+/.claude
+/.superpowers
