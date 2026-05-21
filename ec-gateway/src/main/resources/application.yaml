@@ -1,5 +1,7 @@
 server:
   port: 9090
+  servlet:
+    context-path: /e-commerce/api
 
 spring:
   application:
@@ -20,12 +22,14 @@ spring:
             - id: ec-auth
               uri: lb://ec-auth
               predicates:
-                - Path=/auth/**
+                - Path=/e-commerce/api/auth/**
 
             - id: ec-user
               uri: lb://ec-user
               predicates:
-                - Path=/users/**
+                - Path=/e-commerce/api/users/**
+          default-filters:
+              - StripPrefix=2
 
 jwt:
   secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction

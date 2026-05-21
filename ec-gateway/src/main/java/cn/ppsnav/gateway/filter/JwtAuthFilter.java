@@ -27,8 +27,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private String secret;
 
     private static final List<String> WHITE_LIST = List.of(
-            "/auth/login",
-            "/users/register"
+            "/e-commerce/api/auth/login",
+            "/e-commerce/api/users/register"
     );
 
     @Override

@@ -102,7 +102,6 @@ yarn-error.log*
 
 # Frontend build output
 dist/
-build/
 
 # Docker
 docker-compose.override.yml
@@ -118,6 +117,5 @@ logs/
 # Backup files
 *.bak
 *.backup
-/.idea
-/.claude
-/.superpowers
+.claude/
+.superpowers/
