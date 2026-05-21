@@ -26,7 +26,6 @@
         <module>ec-api</module>
         <module>ec-gateway</module>
         <module>ec-services</module>
-        <module>Provider</module><!-- 迁移中，步骤7完成后删除 -->
     </modules>
 
     <properties>
