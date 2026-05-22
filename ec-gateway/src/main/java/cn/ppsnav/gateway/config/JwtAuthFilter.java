@@ -27,8 +27,9 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private String secret;
 
     private static final List<String> WHITE_LIST = List.of(
-            "/e-commerce/api/auth/login",
-            "/e-commerce/api/users/register"
+            "/auth/login",
+            "/users/register",
+            "/users/base"
     );
 
     @Override
@@ -46,15 +47,13 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        // 校验 JWT
-        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            log.debug("Missing or malformed Authorization header for path: {}", path);
+        // 校验 JWT - 优先从 Authorization Header 读取，其次从 Cookie 读取
+        String token = extractToken(exchange);
+        if (token == null || token.isEmpty()) {
+            log.debug("Missing JWT token for path: {}", path);
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }
-
-        String token = authHeader.substring(7);
         try {
             SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
             Claims claims = Jwts.parser()
@@ -77,6 +76,39 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }
+    }
+
+    /**
+     * 从请求中提取 JWT Token
+     * 优先从 Authorization Header 读取，其次从 Cookie 读取
+     */
+    private String extractToken(ServerWebExchange exchange) {
+        // 1. 尝试从 Authorization Header 读取
+        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+
+        // 2. 尝试从 Cookie 读取（access_token 或 accessToken）
+        List<String> cookies = exchange.getRequest().getHeaders().get(HttpHeaders.COOKIE);
+        if (cookies != null) {
+            for (String cookie : cookies) {
+                String[] pairs = cookie.split(";");
+                for (String pair : pairs) {
+                    String[] keyValue = pair.trim().split("=", 2);
+                    if (keyValue.length == 2) {
+                        String name = keyValue[0].trim();
+                        String value = keyValue[1].trim();
+                        // 常见的 access token cookie 名称
+                        if ("access_token".equals(name) || "accessToken".equals(name) || "jwt".equals(name)) {
+                            return value;
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     @Override

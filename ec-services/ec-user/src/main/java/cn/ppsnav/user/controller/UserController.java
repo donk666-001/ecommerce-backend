@@ -2,10 +2,12 @@ package cn.ppsnav.user.controller;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
+import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.security.jwt.JwtUtil;
 import cn.ppsnav.os.net.security.cookie.Cookie;
 import cn.ppsnav.user.config.JwtProperties;
+import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.RegisterVO;
 import cn.ppsnav.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,6 +28,17 @@ public class UserController {
     private final Cookie cookie;
     private final JwtUtil jwtUtil;
     private final JwtProperties jwtProperties;
+
+    @GetMapping("/users/base")
+    @Operation(summary = "测试接口",description = "临时测试，演示Response的响应")
+    public Response.Stream<Object> checkConnection(){
+        User user = new User();
+        user.setId(1L);
+        user.setNickname("测试用户1");
+        user.setEmail("2714@qq.com");
+        return Response.success().setData(user);
+    }
+
 
     @PostMapping("/users/register")
     @Operation(summary = "用户注册", description = "注册成功后签发双 Token 写入 HttpOnly Cookie")
