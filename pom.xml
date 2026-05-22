@@ -21,9 +21,6 @@
     <developers>
         <developer/>
     </developers>
-    <modules>
-        <module>Provider</module>
-    </modules>
     <scm>
         <connection/>
         <developerConnection/>
