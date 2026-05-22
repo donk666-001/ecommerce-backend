@@ -1,8 +1,10 @@
 package cn.ppsnav.api.user.dto;
 
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 @Data
+@Accessors(chain = true)
 public class UserInfoDTO {
 
     private Long id;

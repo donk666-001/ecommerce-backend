@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Set;
 
 @Data
@@ -46,16 +47,12 @@ public class User {
     @Column(name = "gender")
     private Integer gender = 0;
 
-    @Column(name = "role", nullable = false, length = 20)
-    private String role = "ROLE_USER";
-
-    @ManyToMany
-    @JoinTable(
-            name = "user_role",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id")
-    )
-    private Set<Role> roles;
+    /**
+     * 用户角色关联，不直接映射到数据库字段
+     */
+    @Transient // JPA 忽略字段
+    @TableField(exist = false) // MP 忽略字段
+    private Set<Role> roles = new HashSet<>();
 
     @Column(name = "status", nullable = false)
     private Integer status = 1;  // 1=正常, 0=禁用, 2=锁定
