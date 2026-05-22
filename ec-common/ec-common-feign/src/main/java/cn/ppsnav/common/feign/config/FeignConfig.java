@@ -1,4 +1,4 @@
-﻿package cn.ppsnav.common.feign.config;
+package cn.ppsnav.common.feign.config;
 
 import org.springframework.context.annotation.Configuration;
 

@@ -9,7 +9,6 @@ import org.springframework.context.annotation.ComponentScan;
  * ComponentScan 额外扫描 efs-dt 的 Cookie/JWT 组件（cn.ppsnav.os.net.security）
  */
 @SpringBootApplication
-@ComponentScan(basePackages = {"cn.ppsnav.user", "cn.ppsnav.os.net.security"})
 public class UserApplication {
     public static void main(String[] args) {
         SpringApplication.run(UserApplication.class, args);

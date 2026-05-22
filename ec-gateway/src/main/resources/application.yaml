@@ -27,8 +27,10 @@ spring:
               predicates:
                 - Path=/users/**
 
-jwt:
-  secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
+efs-dt:
+  security:
+    jwt:
+      secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
 
 logging:
   level:

@@ -4,12 +4,10 @@ import cn.ppsnav.api.auth.dto.LoginRequestDTO;
 import cn.ppsnav.api.auth.dto.TokenResponseDTO;
 import cn.ppsnav.api.user.client.UserFeignClient;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
-import cn.ppsnav.auth.config.JwtProperties;
 import cn.ppsnav.auth.service.AuthService;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.common.core.result.Result;
-import cn.ppsnav.common.security.jwt.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -25,12 +23,6 @@ public class AuthServiceImpl implements AuthService {
 
     /** ec-user Feign 客户端，用于查询用户信息 */
     private final UserFeignClient userFeignClient;
-
-    /** JWT 工具类，用于签发 Token */
-    private final JwtUtil jwtUtil;
-
-    /** JWT 配置（secret、有效期等） */
-    private final JwtProperties jwtProperties;
 
     /** 密码加密器，用于校验登录密码 */
     private final BCryptPasswordEncoder passwordEncoder;
@@ -62,11 +54,12 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ResponseCode.PASSWORD_ERROR);
         }
 
-        // 4. 签发访问令牌（短有效期）和刷新令牌（长有效期）
-        String accessToken = jwtUtil.generateToken(user.getId(), user.getRole(), jwtProperties.getAccessExp());
-        String refreshToken = jwtUtil.generateToken(user.getId(), user.getRole(), jwtProperties.getRefreshExp());
-        log.info("用户 [{}] 登录成功，Token 签发完毕", user.getUsername());
+//        // 4. 签发访问令牌（短有效期）和刷新令牌（长有效期）
+//        String accessToken = jwtUtil.generateToken(user.getId(), user.getRole(), jwtProperties.getAccessExp());
+//        String refreshToken = jwtUtil.generateToken(user.getId(), user.getRole(), jwtProperties.getRefreshExp());
+//        log.info("用户 [{}] 登录成功，Token 签发完毕", user.getUsername());
 
-        return TokenResponseDTO.of(accessToken, refreshToken, jwtProperties.getAccessExp());
+//        return TokenResponseDTO.of(accessToken, refreshToken, jwtProperties.getAccessExp());
+        return null;
     }
 }

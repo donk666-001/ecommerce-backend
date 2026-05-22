@@ -27,6 +27,9 @@ spring:
       ddl-auto: create
     show-sql: false
     open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true # 打印SQL
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
@@ -39,11 +42,12 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-jwt:
-  secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
-  access-exp: 1800000    # 访问令牌有效期：30 分钟
-  refresh-exp: 172800000 # 刷新令牌有效期：2 天
+efs-dt:
+  security:
+    jwt:
+      secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
 
 logging:
   level:
     web: warn
+
