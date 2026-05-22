@@ -12,7 +12,6 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @SpringBootApplication
 @EnableFeignClients(clients = UserFeignClient.class)
-@ComponentScan(basePackages = {"cn.ppsnav.auth", "cn.ppsnav.os.net.security"})
 public class AuthApplication {
     public static void main(String[] args) {
         SpringApplication.run(AuthApplication.class, args);

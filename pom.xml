@@ -107,11 +107,6 @@
 
             <!-- ===== 第三方版本锁定 ===== -->
             <dependency>
-                <groupId>cn.ppsnav</groupId>
-                <artifactId>efs-dt</artifactId>
-                <version>0.0.1-Alpha1</version>
-            </dependency>
-            <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
                 <version>${mybatis-plus.version}</version>
@@ -148,6 +143,16 @@
 
     <!-- 全局依赖：仅放所有模块都需要的最小集合 -->
     <dependencies>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>efs-dt-spring-boot-starter</artifactId>
+            <version>0.0.1-Alpha1</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>efs-dt-core</artifactId>
+            <version>0.0.1-Alpha1</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
