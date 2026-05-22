@@ -1,30 +1,14 @@
 package cn.ppsnav.user.config;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.web.SecurityFilterChain;
 
-@Slf4j
+/**
+ * 安全配置
+ * 注意：网关认证逻辑已迁移到 ec-common-security 的 GatewayAuthAutoConfiguration
+ * 通过配置 ppsnav.security.gateway-auth.enabled=true 自动启用（默认开启）
+ * 如需自定义权限控制，可在此类中覆盖配置
+ */
 @Configuration
-@EnableWebSecurity
 public class SecurityConfig {
-
-    /**
-     * 信任网关的所有请求
-     */
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
-            );
-        return http.build();
-    }
+    // 认证逻辑已自动配置，无需重复定义
 }

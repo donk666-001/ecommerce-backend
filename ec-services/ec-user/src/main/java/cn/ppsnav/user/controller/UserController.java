@@ -9,6 +9,7 @@ import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
 import cn.ppsnav.starter.entity.security.cookie.E_SameSite;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.RegisterVO;
+import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -48,7 +51,7 @@ public class UserController {
         log.info("注册结果，用户信息：{}", vo);
 
         // 设置访问令牌
-        ResponseCookie responseCookie = ResponseCookie.from(E_Cookie.ACCESS.toString(), jWT.createAccessToken(vo.getId().toString(), "")).path("/").maxAge(jWT.getAccessExp()).domain("localhost").secure(true).httpOnly(true).sameSite(E_SameSite.LAX.toString()).build();
+        ResponseCookie responseCookie = ResponseCookie.from(E_Cookie.ACCESS.toString(), jWT.createAccessToken(vo.getId().toString(), vo.getPrivileges().toString())).path("/").maxAge(jWT.getAccessExp()).domain("localhost").secure(true).httpOnly(true).sameSite(E_SameSite.LAX.toString()).build();
         response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
 
         // 设置刷新令牌
@@ -56,6 +59,29 @@ public class UserController {
         response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
 
         return Result.success(vo);
+    }
+
+    @GetMapping("/users/info")
+    @Operation(summary = "查询自身信息", description = "用户查询自身信息")
+    public Response.Stream<Object> getUserInfo() {
+        // 从 SecurityContext 中获取用户ID
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        Long userId = null;
+        if (authentication != null && !"anonymousUser".equals(authentication.getPrincipal())) {
+            try {
+                userId = Long.valueOf(authentication.getPrincipal().toString());
+                log.info("开始获取用户信息：{}", userId);
+                UserInfoVO vo = userService.getUserInfo(userId);
+                return Response.success().setData(vo);
+            } catch (NumberFormatException e) {
+                log.error("用户ID格式错误：{}", authentication.getPrincipal());
+                return Response.paramError("用户ID格式错误");
+            }
+        }
+
+        log.warn("用户未认证或认证信息无效");
+        return Response.error("用户未认证或认证信息无效");
     }
 
     @GetMapping("/internal/users/{username}")

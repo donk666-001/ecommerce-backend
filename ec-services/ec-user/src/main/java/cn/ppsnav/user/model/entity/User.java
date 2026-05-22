@@ -17,7 +17,7 @@ import java.util.Set;
         @Index(name = "idx_email", columnList = "email"),
         @Index(name = "idx_phone", columnList = "phone")
 })
-@TableName("`user`")
+@TableName("user")
 public class User {
 
     @Id
@@ -48,10 +48,16 @@ public class User {
     private Integer gender = 0;
 
     /**
-     * 用户角色关联，不直接映射到数据库字段
+     * 用户角色关联（多对多）
+     * 由 JPA 负责管理中间表 user_role
      */
-    @Transient // JPA 忽略字段
-    @TableField(exist = false) // MP 忽略字段
+    @ManyToMany(fetch = FetchType.LAZY) // 推荐懒加载
+    @JoinTable(
+            name = "user_role", // 中间表表名
+            joinColumns = @JoinColumn(name = "user_id"), // 当前实体 User 在中间表的外键
+            inverseJoinColumns = @JoinColumn(name = "role_id") // 反向实体 Role 在中间表的外键
+    )
+    @TableField(exist = false) // 依然保留 MP 忽略，因为 MP 处理这种多对多关联很吃力，交给 JPA 维护
     private Set<Role> roles = new HashSet<>();
 
     @Column(name = "status", nullable = false)

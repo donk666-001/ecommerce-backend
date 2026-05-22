@@ -5,18 +5,24 @@ import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.enums.ErrorCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.user.mapper.UserMapper;
-import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.entity.Role;
+import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.RegisterVO;
-import cn.ppsnav.user.service.UserService;
+import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.RoleService;
+import cn.ppsnav.user.service.UserService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 用户业务实现类
@@ -78,6 +84,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 // 插入用户角色关联
                 getBaseMapper().insertUserRoleRelations(userId, List.of(roleId));
                 log.info("已为用户分配默认角色：普通用户");
+                user.setRoles(Set.of(defaultRole));
             } else {
                 log.info("用户已拥有该角色，跳过分配");
             }
@@ -87,7 +94,49 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         // 5. 组装并返回注册结果 VO
         // 收集为 Set
-        return new RegisterVO().setId(user.getId()).setUsername(user.getUsername()).setNickname(user.getNickname()).setPrivileges(user.getRoles().stream().map(role -> role.getId().intValue()).collect(java.util.stream.Collectors.toSet()));
+        return new RegisterVO().setId(user.getId()).setUsername(user.getUsername()).setNickname(user.getNickname()).setPrivileges(user.getRoles().stream().map(role -> role.getCode().intValue()).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Override
+    public UserInfoVO getUserInfo(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        log.info("获取用户信息，用户ID：{}", userId);
+
+        // 获取用户信息
+        User user = getById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        // 获取用户角色
+        List<Role> userRoles = roleService.getRolesByUserId(userId);
+        List<String> roleNames = userRoles.stream()
+                .map(Role::getDescription)
+                .collect(Collectors.toList());
+        List<Long> roleCodes = userRoles.stream()
+                .map(Role::getCode)
+                .collect(Collectors.toList());
+
+        // 构建用户信息VO
+        UserInfoVO userInfo = new UserInfoVO();
+        userInfo.setId(user.getId());
+        userInfo.setUsername(user.getUsername());
+        userInfo.setNickname(user.getNickname());
+        userInfo.setAvatar(user.getAvatar());
+        userInfo.setGender(user.getGender());
+        userInfo.setEmail(user.getEmail());
+        userInfo.setPhone(user.getPhone());
+        userInfo.setStatus(user.getStatus());
+        userInfo.setLastLoginTime(user.getLastLoginTime());
+        userInfo.setCreatedAt(user.getCreatedAt());
+        userInfo.setUpdatedAt(user.getUpdatedAt());
+        userInfo.setRoles(roleNames);
+        userInfo.setRoleCodes(roleCodes);
+
+        return userInfo;
     }
 
     /**

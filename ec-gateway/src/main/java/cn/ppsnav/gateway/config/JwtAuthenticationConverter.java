@@ -1,6 +1,7 @@
 package cn.ppsnav.gateway.config;
 
 import cn.ppsnav.starter.entity.security.JWT;
+import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -56,13 +57,14 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
         // 3. 解析 Token
         try {
             if (!jwt.hasValid(token)) {
-                log.debug("JWT token is invalid or expired for path: {}", path);
+                log.debug("JWT 令牌无效或已过期，路径为......: {}", path);
                 return Mono.empty();
             }
 
             Claims claims = jwt.parseToken(token);
             String userId = claims.getSubject();
             String privileges = claims.get("privileges", String.class);
+            log.debug("解析 Token 成功，用户ID: {}, 权限: {}", userId, privileges);
 
             // 将权限字符串转换为 Spring Security 的 GrantedAuthority 列表
             List<SimpleGrantedAuthority> authorities = Arrays.stream(privileges.split(",")).map(p -> new SimpleGrantedAuthority("ROLE_" + p.trim())).collect(Collectors.toList());
@@ -70,11 +72,8 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
             // 构造 Authentication 对象 (Principal, Credentials, Authorities)
             Authentication auth = new UsernamePasswordAuthenticationToken(userId, null, authorities);
 
-            // 【关键】将解析出的用户信息放入请求头，传递给下游微服务
-            ServerHttpRequest mutatedRequest = request.mutate().header("X-User-Id", userId).header("X-User-Privileges", privileges).build();
-            ServerWebExchange mutatedExchange = exchange.mutate().request(mutatedRequest).build();
-
-            // 返回带有 Authentication 的 Mono，Security 会认为该请求已认证
+            // 返回认证对象，Spring Security 会处理后续流程
+            // 注意：传递用户信息到下游微服务的工作由 AuthInfoGlobalFilter 处理
             return Mono.just(auth);
 
         } catch (Exception e) {
@@ -87,9 +86,9 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
      * 判断是否为白名单路径
      */
     private boolean isWhiteListPath(String path) {
-        return "/auth/login".equals(path) 
-            || "/users/register".equals(path) 
-            || "/users/base".equals(path);
+        return "/auth/login".equals(path)
+                || "/users/register".equals(path)
+                || "/users/base".equals(path);
     }
 
     /**
@@ -103,7 +102,7 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
 //        }
 
         // 2. 从 Cookie 提取
-        List<String> targetCookieNames = List.of("access_token", "accessToken", "jwt");
+        List<String> targetCookieNames = List.of(E_Cookie.ACCESS.toString(), E_Cookie.REFRESH.toString());
         for (String name : targetCookieNames) {
             HttpCookie cookie = exchange.getRequest().getCookies().getFirst(name);
             if (cookie != null) {

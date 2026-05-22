@@ -27,6 +27,9 @@ spring:
       ddl-auto: create
     show-sql: false
     open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true # 打印SQL
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
