@@ -39,7 +39,6 @@ public class UserController {
         return Response.success().setData(user);
     }
 
-
     @PostMapping("/users/register")
     @Operation(summary = "用户注册", description = "注册成功后签发双 Token 写入 HttpOnly Cookie")
     public Result<RegisterVO> register(@Valid @RequestBody UserRegisterDTO dto, HttpServletResponse response) {

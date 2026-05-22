@@ -33,4 +33,5 @@ jwt:
 logging:
   level:
     cn.ppsnav.gateway: debug
-    web: warn
+    org.springframework.cloud.gateway: debug
+    org.springframework.web.reactive: debug

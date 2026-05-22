@@ -28,22 +28,24 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
     private static final List<String> WHITE_LIST = List.of(
             "/auth/login",
-            "/users/register",
-            "/users/base"
+            "/users/register"
     );
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
+        log.debug("=== Gateway Filter: path={}, method={} ===", path, exchange.getRequest().getMethod());
 
         // 内部接口禁止从网关访问
         if (path.startsWith("/internal/")) {
+            log.warn("Blocked internal access: {}", path);
             exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
             return exchange.getResponse().setComplete();
         }
 
         // 白名单直接放行
         if (WHITE_LIST.stream().anyMatch(path::startsWith)) {
+            log.debug("White list matched, bypassing auth for: {}", path);
             return chain.filter(exchange);
         }
 
