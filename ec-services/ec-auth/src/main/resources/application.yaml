@@ -1,0 +1,37 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ec-auth
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: nacos
+        password: 123456
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3307/ec_auth?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  type-aliases-package: cn.ppsnav.auth.model.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: logicDelete
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
+  access-exp: 1800000
+  refresh-exp: 172800000
+
+logging:
+  level:
+    web: warn

@@ -18,11 +18,11 @@ services:
       MYSQL_DATABASE: e_commerce
       TZ: Asia/Shanghai
     ports:
-      - "3307:3306"
+      - "3306:3306"
     volumes:
       - ./mysql/data:/var/lib/mysql
       - ./mysql/conf:/etc/mysql/conf.d
-      - ./mysql/init:/docker-entrypoint-initdb.d # 可在此目录放置init.sql
+      - ./resources/mysql-init:/docker-entrypoint-initdb.d  #更改了MySQL init 挂载路径，从 ./mysql/init 改为 ./resources/mysql-init。
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
   # Nacos 服务发现与配置中心
@@ -44,6 +44,7 @@ services:
       NACOS_AUTH_IDENTITY_VALUE: security
     ports:
       - "8848:8848"
+      - "8080:8080"
       - "9848:9848"
       - "9849:9849"
     volumes:

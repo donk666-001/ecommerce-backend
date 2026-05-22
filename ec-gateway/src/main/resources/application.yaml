@@ -1,0 +1,40 @@
+server:
+  port: 9090
+  servlet:
+    context-path: /e-commerce/api
+
+spring:
+  application:
+    name: ec-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: nacos
+        password: 123456
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            - id: ec-auth
+              uri: lb://ec-auth
+              predicates:
+                - Path=/e-commerce/api/auth/**
+
+            - id: ec-user
+              uri: lb://ec-user
+              predicates:
+                - Path=/e-commerce/api/users/**
+          default-filters:
+              - StripPrefix=2
+
+jwt:
+  secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
+
+logging:
+  level:
+    cn.ppsnav.gateway: debug
+    web: warn
