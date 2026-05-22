@@ -3,12 +3,12 @@ package cn.ppsnav.common.core.enums;
 import lombok.Getter;
 
 /**
- * 统一业务错误码枚举
+ * 统一响应码枚举
  * code: HTTP 状态码（用于日志和监控）
  * bizCode: 字符串业务码（写入响应体 code 字段）
  */
 @Getter
-public enum ErrorCode {
+public enum ResponseCode {
 
     // 通用
     SUCCESS(200, "SUCCESS", "操作成功"),
@@ -47,7 +47,7 @@ public enum ErrorCode {
     /** 用户友好描述 */
     private final String message;
 
-    ErrorCode(int code, String bizCode, String message) {
+    ResponseCode(int code, String bizCode, String message) {
         this.code = code;
         this.bizCode = bizCode;
         this.message = message;

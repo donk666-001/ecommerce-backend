@@ -1,6 +1,6 @@
 package cn.ppsnav.common.core.result;
 
-import cn.ppsnav.common.core.enums.ErrorCode;
+import cn.ppsnav.common.core.enums.ResponseCode;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -31,22 +31,22 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> success() {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), ErrorCode.SUCCESS.getMessage(), null);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), null);
     }
 
     public static <T> Result<T> success(T data) {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), ErrorCode.SUCCESS.getMessage(), data);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), data);
     }
 
     public static <T> Result<T> success(String message, T data) {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), message, data);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), message, data);
     }
 
-    public static <T> Result<T> failed(ErrorCode errorCode) {
+    public static <T> Result<T> failed(ResponseCode errorCode) {
         return new Result<>(errorCode.getCode(), errorCode.getMessage(), null);
     }
 
-    public static <T> Result<T> failed(ErrorCode errorCode, String message) {
+    public static <T> Result<T> failed(ResponseCode errorCode, String message) {
         return new Result<>(errorCode.getCode(), message, null);
     }
 
@@ -56,6 +56,6 @@ public class Result<T> implements Serializable {
 
     @JsonIgnore
     public boolean isSuccess() {
-        return this.code == ErrorCode.SUCCESS.getCode();
+        return this.code == ResponseCode.SUCCESS.getCode();
     }
 }

@@ -2,7 +2,7 @@ package cn.ppsnav.user.service.impl;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
-import cn.ppsnav.common.core.enums.ErrorCode;
+import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.user.mapper.UserMapper;
 import cn.ppsnav.user.model.entity.User;
@@ -40,7 +40,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .isNull(User::getDeletedAt)
                 .exists();
         if (usernameExists) {
-            throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
+            throw new BusinessException(ResponseCode.USER_ALREADY_EXISTS);
         }
 
         // 2. 校验邮箱唯一
@@ -49,7 +49,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .isNull(User::getDeletedAt)
                 .exists();
         if (emailExists) {
-            throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS, "邮箱已被注册");
+            throw new BusinessException(ResponseCode.USER_ALREADY_EXISTS, "邮箱已被注册");
         }
 
         // 3. 构建用户实体，nickname 未填则默认使用 username
@@ -82,7 +82,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .isNull(User::getDeletedAt)
                 .one();
         if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+            throw new BusinessException(ResponseCode.USER_NOT_FOUND);
         }
 
         // 映射到 DTO，包含密码哈希（ec-auth 需要用来做密码校验）

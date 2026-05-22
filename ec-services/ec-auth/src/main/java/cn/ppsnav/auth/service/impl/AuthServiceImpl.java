@@ -6,7 +6,7 @@ import cn.ppsnav.api.user.client.UserFeignClient;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.auth.config.JwtProperties;
 import cn.ppsnav.auth.service.AuthService;
-import cn.ppsnav.common.core.enums.ErrorCode;
+import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.security.jwt.JwtUtil;
@@ -46,7 +46,7 @@ public class AuthServiceImpl implements AuthService {
         // 1. 通过 Feign 查询 ec-user 获取用户信息
         Result<UserInfoDTO> result = userFeignClient.getUserByUsername(request.getUsername());
         if (!result.isSuccess() || result.getData() == null) {
-            throw new BusinessException(ErrorCode.PASSWORD_ERROR);
+            throw new BusinessException(ResponseCode.PASSWORD_ERROR);
         }
 
         UserInfoDTO user = result.getData();
@@ -54,12 +54,12 @@ public class AuthServiceImpl implements AuthService {
 
         // 2. 校验账号状态（status=1 表示正常，非1则为禁用或锁定）
         if (user.getStatus() != null && user.getStatus() != 1) {
-            throw new BusinessException(ErrorCode.USER_DISABLED);
+            throw new BusinessException(ResponseCode.USER_DISABLED);
         }
 
         // 3. 校验密码（BCrypt 比对）
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new BusinessException(ErrorCode.PASSWORD_ERROR);
+            throw new BusinessException(ResponseCode.PASSWORD_ERROR);
         }
 
         // 4. 签发访问令牌（短有效期）和刷新令牌（长有效期）

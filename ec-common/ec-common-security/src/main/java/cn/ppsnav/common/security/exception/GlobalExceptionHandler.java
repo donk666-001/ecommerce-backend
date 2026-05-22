@@ -1,6 +1,6 @@
 package cn.ppsnav.common.security.exception;
 
-import cn.ppsnav.common.core.enums.ErrorCode;
+import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.core.exception.BusinessException;
 import jakarta.validation.ConstraintViolation;
@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
         log.warn("参数校验失败: {}", message);
-        return Result.failed(ErrorCode.VALIDATE_FAILED, message);
+        return Result.failed(ResponseCode.VALIDATE_FAILED, message);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -38,12 +38,12 @@ public class GlobalExceptionHandler {
                 .map(ConstraintViolation::getMessage)
                 .collect(Collectors.joining(", "));
         log.warn("约束校验失败: {}", message);
-        return Result.failed(ErrorCode.VALIDATE_FAILED, message);
+        return Result.failed(ResponseCode.VALIDATE_FAILED, message);
     }
 
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {
         log.error("未知异常", e);
-        return Result.failed(ErrorCode.FAILED);
+        return Result.failed(ResponseCode.FAILED);
     }
 }
