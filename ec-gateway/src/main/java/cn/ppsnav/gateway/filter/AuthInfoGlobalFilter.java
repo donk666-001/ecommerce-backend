@@ -1,19 +1,17 @@
 package cn.ppsnav.gateway.filter;
 
+import cn.ppsnav.gateway.util.JwtUtil;
 import cn.ppsnav.starter.entity.security.JWT;
-import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
-import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.http.HttpCookie;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
+import java.util.Set;
 
 /**
  * 认证信息全局过滤器
@@ -25,6 +23,11 @@ public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
 
     private final JWT jwt;
 
+    // 过滤器特定的白名单（不需要传递用户信息的接口）
+    private static final Set<String> FILTER_WHITE_LIST = Set.of(
+            "/users/base"
+    );
+
     public AuthInfoGlobalFilter(JWT jwt) {
         this.jwt = jwt;
     }
@@ -35,69 +38,32 @@ public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
         String path = request.getPath().value();
 
         // 白名单接口不需要解析 Token
-        if (isWhiteListPath(path)) {
+        if (JwtUtil.isCommonWhiteListPath(path) || FILTER_WHITE_LIST.contains(path)) {
             return chain.filter(exchange);
         }
 
-        // 从 Cookie 中提取 Token
-        String token = extractToken(exchange);
-        if (token == null) {
-            log.debug("未找到 Token，路径: {}", path);
+        // 使用 JwtUtil 验证并解析 Token
+        JwtUtil.TokenInfo tokenInfo = JwtUtil.validateAndParseFromExchange(jwt, exchange);
+
+        if (tokenInfo == null) {
+            log.debug("未找到有效 Token，路径: {}", path);
             return chain.filter(exchange);
         }
 
-        // 解析 Token 并添加到请求头
-        try {
-            if (!jwt.hasValid(token)) {
-                log.debug("JWT 令牌无效或已过期，路径: {}", path);
-                return chain.filter(exchange);
-            }
+        log.debug("解析 Token 成功，用户ID: {}, 权限: {}, 路径: {}",
+                tokenInfo.userId(), tokenInfo.privileges(), path);
 
-            Claims claims = jwt.parseToken(token);
-            String userId = claims.getSubject();
-            String privileges = claims.get("privileges", String.class);
+        // 将用户信息添加到请求头，传递给下游微服务
+        ServerHttpRequest mutatedRequest = request.mutate()
+                .header("X-User-Id", tokenInfo.userId())
+                .header("X-User-Privileges", tokenInfo.privileges())
+                .build();
 
-            log.debug("解析 Token 成功，用户ID: {}, 权限: {}, 路径: {}", userId, privileges, path);
+        ServerWebExchange mutatedExchange = exchange.mutate()
+                .request(mutatedRequest)
+                .build();
 
-            // 将用户信息添加到请求头，传递给下游微服务
-            ServerHttpRequest mutatedRequest = request.mutate()
-                    .header("X-User-Id", userId)
-                    .header("X-User-Privileges", privileges)
-                    .build();
-
-            ServerWebExchange mutatedExchange = exchange.mutate()
-                    .request(mutatedRequest)
-                    .build();
-
-            return chain.filter(mutatedExchange);
-
-        } catch (Exception e) {
-            log.debug("JWT 解析失败: {}", e.getMessage());
-            return chain.filter(exchange);
-        }
-    }
-
-    /**
-     * 判断是否为白名单路径
-     */
-    private boolean isWhiteListPath(String path) {
-        return "/auth/login".equals(path)
-                || "/users/register".equals(path)
-                || "/users/base".equals(path);
-    }
-
-    /**
-     * 从 Cookie 中提取 Token
-     */
-    private String extractToken(ServerWebExchange exchange) {
-        List<String> targetCookieNames = List.of(E_Cookie.ACCESS.toString(), E_Cookie.REFRESH.toString());
-        for (String name : targetCookieNames) {
-            HttpCookie cookie = exchange.getRequest().getCookies().getFirst(name);
-            if (cookie != null) {
-                return cookie.getValue();
-            }
-        }
-        return null;
+        return chain.filter(mutatedExchange);
     }
 
     @Override
