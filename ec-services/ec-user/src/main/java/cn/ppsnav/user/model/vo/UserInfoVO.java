@@ -75,6 +75,9 @@ public class UserInfoVO {
      */
     private List<Long> roleCodes;
 
+    public UserInfoVO() {
+    }
+
     public UserInfoVO(@NotNull User user) {
         this.setId(user.getId());
         this.setUsername(user.getUsername());
