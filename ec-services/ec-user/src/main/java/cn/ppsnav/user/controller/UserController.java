@@ -8,7 +8,6 @@ import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.starter.entity.security.JWT;
 import cn.ppsnav.starter.entity.security.cookie.E_SameSite;
 import cn.ppsnav.user.model.dto.LoginDTO;
-import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.UserService;
@@ -34,17 +33,6 @@ public class UserController {
     private final UserService userService;
     private final JWT jWT;
 
-    @GetMapping("/users/base")
-    @Operation(summary = "临时测试接口", description = "临时测试，演示Response的响应")
-    public Response.Stream<Object> checkConnection() {
-        User user = new User();
-        user.setId(1L);
-        user.setNickname("测试用户1");
-        user.setEmail("2714@qq.com");
-        log.info("用户信息：{}", user);
-        return Response.success().setData(user);
-    }
-
     @PostMapping("/users/register")
     @Operation(summary = "用户注册", description = "注册成功后签发双 Token 写入 HttpOnly Cookie")
     public Result<AuthBaseInfoVO> register(@Valid @RequestBody UserRegisterDTO dto, HttpServletResponse response) {
@@ -68,6 +56,30 @@ public class UserController {
             setDoubleToken(response, vo);
         }
         return authBaseInfoVO;
+    }
+
+    @GetMapping("/users/refresh")
+    @Operation(summary = "刷新令牌", description = "刷新令牌")
+    public Response.Stream<Object> refresh(HttpServletResponse response) {
+        log.info("已进入刷新接口");
+        // 获取刷新令牌
+        Long userId = CookieUtil.getUserId();
+        log.info("用户ID：{}", userId);
+        if (Objects.isNull(userId)) {
+            return Response.unauthorized("用户未认证或认证信息无效");
+        }
+
+        Response.Stream<AuthBaseInfoVO> result = userService.refresh(userId);
+        if (!Objects.equals(result.getCode(), 200)) {
+            // 清空双令牌
+            clearDoubleToken(response);
+            return new Response.Stream<>(result.getCode(), result.getMessage());
+        }
+
+        AuthBaseInfoVO vo = result.getData();
+        // 刷新双令牌
+        setDoubleToken(response, vo);
+        return Response.success(vo);
     }
 
     @GetMapping("/users/info")
@@ -101,5 +113,31 @@ public class UserController {
         new CookieUtil().setResponse(response).setValue(jWT.createAccessToken(vo.getId().toString(), StringUtil.trimInclusive(vo.getPrivileges().toString()))).setPath("/").setAccessExp(jWT.getAccessExp() / 1000).setDomain("localhost").setSecure(true).setHttpOnly(true).setSameSite(E_SameSite.LAX).setAccessCookie()
                 // 设置刷新令牌
                 .setValue(jWT.createRefreshToken(vo.getId().toString())).setRefreshExp(jWT.getRefreshExp() / 1000).setSameSite(E_SameSite.STRICT).setRefreshCookie();
+    }
+
+    // 清空双令牌（通过设置 maxAge=0 删除 Cookie）
+    private void clearDoubleToken(HttpServletResponse response) {
+        // 清空访问令牌
+        new CookieUtil()
+                .setResponse(response)
+                .setValue("")
+                .setPath("/")
+                .setDomain("localhost")
+                .setSecure(true)
+                .setHttpOnly(true)
+                .setAccessExp(0)
+                .setSameSite(E_SameSite.LAX)
+                .setAccessCookie();
+        // 清空刷新令牌
+        new CookieUtil()
+                .setResponse(response)
+                .setValue("")
+                .setPath("/")
+                .setDomain("localhost")
+                .setSecure(true)
+                .setHttpOnly(true)
+                .setRefreshExp(0)
+                .setSameSite(E_SameSite.STRICT)
+                .setRefreshCookie();
     }
 }

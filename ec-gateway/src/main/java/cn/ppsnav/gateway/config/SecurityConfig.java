@@ -40,7 +40,7 @@ public class SecurityConfig {
                 // 5. 配置授权规则
                 .authorizeExchange(exchanges -> exchanges
                         // 白名单接口允许匿名访问
-                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/base").permitAll()
+                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh").permitAll()
                         // 内部接口禁止从网关访问
                         .pathMatchers("/internal/**").denyAll()
                         // 其他所有接口需要认证

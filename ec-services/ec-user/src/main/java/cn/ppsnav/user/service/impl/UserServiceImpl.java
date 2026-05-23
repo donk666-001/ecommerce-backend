@@ -125,6 +125,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    public Response.Stream<AuthBaseInfoVO> refresh(Long userId) {
+        // 查询用户是否存在
+        User user = getById(userId);
+        if (Objects.isNull(user)) {
+            return Response.paramError("用户不存在，清空刷新令牌");
+        }
+
+        // 查询用户权限
+        Set<Integer> roles = roleService.getRolesByUserId(userId).stream().map(role -> role.getCode().intValue()).collect(Collectors.toSet());
+
+        // 构建 VO
+        AuthBaseInfoVO vo = new AuthBaseInfoVO(user);
+        vo.setPrivileges(roles);
+
+        // 构建响应
+        Response.Stream<AuthBaseInfoVO> response = Response.success();
+        response.setMessage("允许刷新令牌");
+        response.setData(vo);
+        return response;
+    }
+
+
+    @Override
     public Response.Stream<UserInfoVO> getUserInfo(Long userId) {
         log.info("获取用户信息，用户ID：{}", userId);
         Response.Stream<UserInfoVO> response = Response.success();

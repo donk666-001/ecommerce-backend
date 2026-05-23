@@ -7,6 +7,10 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.Objects;
 
 @Data
 @Accessors(chain = true)
@@ -42,5 +46,17 @@ public class CookieUtil {
         ResponseCookie responseCookie = ResponseCookie.from(E_Cookie.REFRESH.toString(), value).path(path).maxAge(refreshExp).domain(domain).secure(secure).httpOnly(httpOnly).sameSite(sameSite.toString()).build();
         response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
         return this;
+    }
+
+    public static Long getUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (Objects.nonNull(authentication) && Objects.nonNull(authentication.getPrincipal())) {
+            try {
+                return Long.parseLong(authentication.getPrincipal().toString());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
     }
 }

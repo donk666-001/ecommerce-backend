@@ -32,6 +32,8 @@ public interface UserService extends IService<User> {
      */
     Response.Stream<UserInfoVO> getUserInfo(Long userId);
 
+    Response.Stream<AuthBaseInfoVO> refresh(Long userId);
+
     /**
      * 根据用户名查询用户信息（供 ec-auth Feign 调用）
      *

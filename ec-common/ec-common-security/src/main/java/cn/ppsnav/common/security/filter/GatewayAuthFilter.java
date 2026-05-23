@@ -33,19 +33,22 @@ public class GatewayAuthFilter extends OncePerRequestFilter {
         String userId = request.getHeader(HEADER_USER_ID);
         String privileges = request.getHeader(HEADER_PRIVILEGES);
 
-        log.debug("[GatewayAuthFilter] 获取用户信息: userId={}, privileges={}", userId, privileges);
+        log.info("[GatewayAuthFilter] 获取用户信息: userId={}, privileges={}", userId, privileges);
 
-        if (userId != null && privileges != null) {
-            List<SimpleGrantedAuthority> authorities = Arrays.stream(privileges.split(","))
-                    .map(p -> new SimpleGrantedAuthority("ROLE_" + p.trim()))
-                    .collect(Collectors.toList());
+        if (userId != null) {
+            List<SimpleGrantedAuthority> authorities = null;
+            if (privileges != null && !privileges.isEmpty()) {
+                authorities = Arrays.stream(privileges.split(","))
+                        .map(p -> new SimpleGrantedAuthority("ROLE_" + p.trim()))
+                        .collect(Collectors.toList());
+            }
 
             UsernamePasswordAuthenticationToken auth =
                     new UsernamePasswordAuthenticationToken(userId, null, authorities);
             auth.setDetails(request);
             SecurityContextHolder.getContext().setAuthentication(auth);
 
-            log.debug("[GatewayAuthFilter] 认证成功: {}", auth);
+            log.info("[GatewayAuthFilter] 认证成功: {}", auth);
         }
 
         filterChain.doFilter(request, response);

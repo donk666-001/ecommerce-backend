@@ -1,5 +1,6 @@
 package cn.ppsnav.user.model.vo;
 
+import cn.ppsnav.user.model.entity.User;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -23,4 +24,13 @@ public class AuthBaseInfoVO {
 
     /** 权限列表 */
     private Set<Integer> privileges;
+
+    public AuthBaseInfoVO(){
+    }
+
+    public AuthBaseInfoVO(User user){
+        this.id = user.getId();
+        this.username = user.getUsername();
+        this.nickname = user.getNickname();
+    }
 }

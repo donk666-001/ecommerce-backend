@@ -65,6 +65,12 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
             if (Objects.nonNull(refreshToken)) {
                 // 仅检查是否过期
                 if (jwt.hasValid(refreshToken)) {
+                    // 若当前接口就是 /users/refresh，则返回访问令牌
+                    if (path.startsWith("/users/refresh")) {
+                        log.info("刷新令牌的用户ID：{}", jwt.getUserIdFromToken(refreshToken));
+                        return Mono.just(new UsernamePasswordAuthenticationToken(jwt.getUserIdFromToken(refreshToken), null));
+                    }
+                    // 否则提示前端调用刷新令牌接口
                     log.debug("[{}]刷新令牌有效，请调用刷新令牌接口", path);
                     return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "刷新令牌有效，请调用刷新令牌接口");
                 } else {
@@ -138,8 +144,7 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
     private boolean isWhiteListPath(String path) {
         return "/auth/login".equals(path)
                 || "/users/login".equals(path)
-                || "/users/register".equals(path)
-                || "/users/base".equals(path);
+                || "/users/register".equals(path);
     }
 
     /**
