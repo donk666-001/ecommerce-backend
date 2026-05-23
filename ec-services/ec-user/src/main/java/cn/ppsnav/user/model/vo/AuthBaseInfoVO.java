@@ -10,7 +10,7 @@ import java.util.Set;
  */
 @Data
 @Accessors(chain = true)
-public class RegisterVO {
+public class AuthBaseInfoVO {
 
     /** 用户 ID */
     private Long id;

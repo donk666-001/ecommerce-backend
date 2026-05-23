@@ -2,25 +2,26 @@ package cn.ppsnav.user.service.impl;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
+import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.user.mapper.UserMapper;
+import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.entity.Role;
 import cn.ppsnav.user.model.entity.User;
-import cn.ppsnav.user.model.vo.RegisterVO;
+import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.RoleService;
 import cn.ppsnav.user.service.UserService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,7 +48,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public RegisterVO register(UserRegisterDTO dto) {
+    public AuthBaseInfoVO register(UserRegisterDTO dto) {
         log.info("开始注册用户：{}", dto.getUsername());
 
         // 1. 校验用户名唯一（排除已软删除的记录）
@@ -94,49 +95,53 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         // 5. 组装并返回注册结果 VO
         // 收集为 Set
-        return new RegisterVO().setId(user.getId()).setUsername(user.getUsername()).setNickname(user.getNickname()).setPrivileges(user.getRoles().stream().map(role -> role.getCode().intValue()).collect(java.util.stream.Collectors.toSet()));
+        return new AuthBaseInfoVO().setId(user.getId()).setUsername(user.getUsername()).setNickname(user.getNickname()).setPrivileges(user.getRoles().stream().map(role -> role.getCode().intValue()).collect(Collectors.toSet()));
     }
 
     @Override
-    public UserInfoVO getUserInfo(Long userId) {
-        if (userId == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+    public Response.Stream<AuthBaseInfoVO> login(LoginDTO dto) {
+        log.info("用户信息：{}", dto);
+        Response.Stream<AuthBaseInfoVO> response = Response.success();
+
+        // 非空校验
+        if (dto.getUsername().isEmpty() || dto.getPassword().isEmpty()) {
+            return response.paramError("用户名或密码不能为空");
         }
 
+        // 数据库校验
+        User user = lambdaQuery().eq(User::getUsername, dto.getUsername()).eq(User::getStatus, 1).one();
+        if (Objects.isNull(user)) {
+            return response.paramError("用户不存在");
+        } else {
+            // 校验密码
+            if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+                return response.paramError("密码错误");
+            } else {
+                // 查询权限列表
+                Set<Integer> roles = roleService.getRolesByUserId(user.getId()).stream().map(role -> role.getCode().intValue()).collect(Collectors.toSet());
+                return response.setData(new AuthBaseInfoVO().setId(user.getId()).setUsername(user.getUsername()).setNickname(user.getNickname()).setPrivileges(roles));
+            }
+        }
+    }
+
+    @Override
+    public Response.Stream<UserInfoVO> getUserInfo(Long userId) {
         log.info("获取用户信息，用户ID：{}", userId);
+        Response.Stream<UserInfoVO> response = Response.success();
 
         // 获取用户信息
         User user = getById(userId);
-        if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        if (Objects.isNull(user)) {
+            return response.paramError("用户不存在");
         }
 
         // 获取用户角色
         List<Role> userRoles = roleService.getRolesByUserId(userId);
-        List<String> roleNames = userRoles.stream()
-                .map(Role::getDescription)
-                .collect(Collectors.toList());
-        List<Long> roleCodes = userRoles.stream()
-                .map(Role::getCode)
-                .collect(Collectors.toList());
+        // 获取角色 Code 列表
+        List<Long> roleCodes = userRoles.stream().map(Role::getCode).collect(Collectors.toList());
 
         // 构建用户信息VO
-        UserInfoVO userInfo = new UserInfoVO();
-        userInfo.setId(user.getId());
-        userInfo.setUsername(user.getUsername());
-        userInfo.setNickname(user.getNickname());
-        userInfo.setAvatar(user.getAvatar());
-        userInfo.setGender(user.getGender());
-        userInfo.setEmail(user.getEmail());
-        userInfo.setPhone(user.getPhone());
-        userInfo.setStatus(user.getStatus());
-        userInfo.setLastLoginTime(user.getLastLoginTime());
-        userInfo.setCreatedAt(user.getCreatedAt());
-        userInfo.setUpdatedAt(user.getUpdatedAt());
-        userInfo.setRoles(roleNames);
-        userInfo.setRoleCodes(roleCodes);
-
-        return userInfo;
+        return response.setData(new UserInfoVO(user).setRoleCodes(roleCodes));
     }
 
     /**

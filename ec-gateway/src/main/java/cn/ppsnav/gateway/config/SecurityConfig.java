@@ -9,6 +9,7 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.AuthenticationWebFilter;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
+import reactor.core.publisher.Mono;
 
 @Slf4j
 @Configuration
@@ -39,13 +40,21 @@ public class SecurityConfig {
                 // 5. 配置授权规则
                 .authorizeExchange(exchanges -> exchanges
                         // 白名单接口允许匿名访问
-                        .pathMatchers("/auth/login", "/users/register", "/users/base").permitAll()
+                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/base").permitAll()
                         // 内部接口禁止从网关访问
-//                        .pathMatchers("/internal/**").denyAll()
+                        .pathMatchers("/internal/**").denyAll()
                         // 其他所有接口需要认证
                         .anyExchange().authenticated()
+                )
+                // 🔥 6. 核心修改：使用 Lambda 配置 exceptionHandling，替换默认的 401 和 403 处理器为空实现
+                .exceptionHandling(exceptions -> exceptions
+                        // 处理 401 未认证：什么都不做，防止修改已提交的 Response
+                        .authenticationEntryPoint((exchange, ex) -> Mono.empty())
+                        // 处理 403 无权限：什么都不做，防止修改已提交的 Response
+                        .accessDeniedHandler((exchange, denied) -> Mono.empty())
                 );
-        log.info("====== Spring Security WebFilterChain 初始化成功 ======"); // 添加这行
+
+        log.info("====== Spring Security WebFilterChain 初始化成功 ======");
         return http.build();
     }
 }

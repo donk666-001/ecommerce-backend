@@ -2,10 +2,13 @@ package cn.ppsnav.user.service;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
+import cn.ppsnav.backend.transport.Response;
+import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.entity.User;
-import cn.ppsnav.user.model.vo.RegisterVO;
+import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.validation.Valid;
 
 /**
  * 用户业务接口
@@ -18,7 +21,8 @@ public interface UserService extends IService<User> {
      * @param dto 注册请求参数
      * @return 注册成功的用户基本信息（id、username、nickname）
      */
-    RegisterVO register(UserRegisterDTO dto);
+    AuthBaseInfoVO register(UserRegisterDTO dto);
+    Response.Stream<AuthBaseInfoVO> login(@Valid LoginDTO dto);
 
     /**
      * 获取当前用户信息
@@ -26,7 +30,7 @@ public interface UserService extends IService<User> {
      * @param userId 用户ID
      * @return 用户信息
      */
-    UserInfoVO getUserInfo(Long userId);
+    Response.Stream<UserInfoVO> getUserInfo(Long userId);
 
     /**
      * 根据用户名查询用户信息（供 ec-auth Feign 调用）

@@ -1,8 +1,8 @@
 package cn.ppsnav.common.security.exception;
 
 import cn.ppsnav.common.core.enums.ResponseCode;
-import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.common.core.result.Result;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class ServiceExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public Result<Void> handleBusinessException(BusinessException e) {

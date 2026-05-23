@@ -1,7 +1,9 @@
 package cn.ppsnav.user.model.vo;
 
+import cn.ppsnav.user.model.entity.User;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -69,13 +71,24 @@ public class UserInfoVO {
     private LocalDateTime updatedAt;
 
     /**
-     * 角色列表
-     */
-    private List<String> roles;
-
-    /**
      * 角色代码列表
      */
     private List<Long> roleCodes;
+
+    public UserInfoVO(@NotNull User user) {
+        this.setId(user.getId());
+        this.setUsername(user.getUsername());
+        this.setNickname(user.getNickname());
+        this.setAvatar(user.getAvatar());
+        this.setGender(user.getGender());
+        this.setEmail(user.getEmail());
+        this.setPhone(user.getPhone());
+        this.setStatus(user.getStatus());
+        this.setLastLoginTime(user.getLastLoginTime());
+        this.setCreatedAt(user.getCreatedAt());
+        this.setUpdatedAt(user.getUpdatedAt());
+        // 注意：这里先不设置 roles 和 roleCodes
+        // 因为构造函数只传了 user 对象，没有角色信息
+    }
 }
 
