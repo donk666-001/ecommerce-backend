@@ -34,6 +34,4 @@ efs-dt:
 
 logging:
   level:
-    cn.ppsnav.gateway: debug
-    org.springframework.cloud.gateway: debug
-    org.springframework.web.reactive: debug
+    web: warn

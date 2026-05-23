@@ -42,17 +42,17 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
     public @NotNull Mono<@NotNull Authentication> convert(ServerWebExchange exchange) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
-        log.debug("JwtAuthenticationConverter 处理请求路径: {}", path);
+        log.info("JwtAuthenticationConverter 处理请求路径: {}", path);
 
         // 1. 白名单接口直接跳过认证
         if (isWhiteListPath(path)) {
-            log.debug("白名单接口，跳过认证: {}", path);
+            log.info("白名单接口，跳过认证: {}", path);
             return Mono.empty();
         }
 
         // 2. 内部接口直接返回空 Mono，后续 Security 的 denyAll 会拦截
         if (path.startsWith("/internal/")) {
-            log.debug("内部接口，跳过认证: {}", path);
+            log.info("内部接口，跳过认证: {}", path);
             return Mono.empty();
         }
 
@@ -60,7 +60,7 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
         // 检查访问令牌
         String accessToken = getAccessToken(exchange);
         if (Objects.isNull(accessToken)) {
-            log.debug("[{}]访问令牌不存在，查看刷新令牌是否有效……", path);
+            log.info("[{}]访问令牌不存在，查看刷新令牌是否有效……", path);
             String refreshToken = getRefreshToken(exchange);
             if (Objects.nonNull(refreshToken)) {
                 // 仅检查是否过期
@@ -71,10 +71,10 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
                         return Mono.just(new UsernamePasswordAuthenticationToken(jwt.getUserIdFromToken(refreshToken), null));
                     }
                     // 否则提示前端调用刷新令牌接口
-                    log.debug("[{}]刷新令牌有效，请调用刷新令牌接口", path);
+                    log.info("[{}]刷新令牌有效，请调用刷新令牌接口", path);
                     return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "刷新令牌有效，请调用刷新令牌接口");
                 } else {
-                    log.debug("[{}]刷新令牌已过期，请重新登录", path);
+                    log.info("[{}]刷新令牌已过期，请重新登录", path);
                     return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌已过期，请重新登录");
                 }
             } else {
@@ -82,9 +82,9 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
                 return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌不存在，请重新登录");
             }
         } else {
-            log.debug("[{}]访问令牌有效，开始解析 Token……", path);
+            log.info("[{}]访问令牌有效，开始解析 Token……", path);
             if (!jwt.hasValid(accessToken)) {
-                log.debug("JWT 令牌无效或已过期，路径为......: {}", path);
+                log.info("JWT 令牌无效或已过期，路径为......: {}", path);
                 return Mono.empty();
             }
 
@@ -92,11 +92,11 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
                 Claims claims = jwt.parseToken(accessToken);
                 String userId = claims.getSubject();
                 String privileges = claims.get("privileges", String.class);
-                log.debug("解析 Token 成功，用户ID: {}, 权限: {}", userId, privileges);
+                log.info("解析 Token 成功，用户ID: {}, 权限: {}", userId, privileges);
 
                 // 将权限字符串转换为 Spring Security 的 GrantedAuthority 列表
                 List<SimpleGrantedAuthority> authorities = Arrays.stream(privileges.split(",")).map(p -> new SimpleGrantedAuthority(p.trim())).collect(Collectors.toList());
-                log.debug("权限列表: {}", authorities);
+                log.info("权限列表: {}", authorities);
 
                 // 构造 Authentication 对象 (Principal, Credentials, Authorities)
                 Authentication auth = new UsernamePasswordAuthenticationToken(userId, null, authorities);
@@ -104,7 +104,7 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
                 // 返回认证对象，Spring Security 会处理后续流程
                 return Mono.just(auth);
             } catch (Exception e) {
-                log.debug("JWT 解析失败: {}", e.getMessage());
+                log.info("JWT 解析失败: {}", e.getMessage());
                 return Mono.empty();
             }
         }

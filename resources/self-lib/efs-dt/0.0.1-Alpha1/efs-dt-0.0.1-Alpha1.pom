@@ -26,12 +26,6 @@
 
     <dependencies>
         <!-- 基础模块 -->
-        <!-- SpringBoot Web 运行基础 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc</artifactId>
-            <version>4.1.0-RC1</version>
-        </dependency>
 
         <!-- 工具模块 -->
         <!-- JSON处理 -->
