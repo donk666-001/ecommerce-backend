@@ -1,12 +1,17 @@
 package cn.ppsnav.common.core.result;
 
-import cn.ppsnav.common.core.enums.ErrorCode;
+import cn.ppsnav.common.core.enums.ResponseCode;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
 
 @Data
+@NoArgsConstructor
 public class Result<T> implements Serializable {
 
     @Serial
@@ -16,29 +21,32 @@ public class Result<T> implements Serializable {
     private String message;
     private T data;
 
-    private Result(int code, String message, T data) {
+    @JsonCreator
+    public Result(@JsonProperty("code") int code,
+                  @JsonProperty("message") String message,
+                  @JsonProperty("data") T data) {
         this.code = code;
         this.message = message;
         this.data = data;
     }
 
     public static <T> Result<T> success() {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), ErrorCode.SUCCESS.getMessage(), null);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), null);
     }
 
     public static <T> Result<T> success(T data) {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), ErrorCode.SUCCESS.getMessage(), data);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), data);
     }
 
     public static <T> Result<T> success(String message, T data) {
-        return new Result<>(ErrorCode.SUCCESS.getCode(), message, data);
+        return new Result<>(ResponseCode.SUCCESS.getCode(), message, data);
     }
 
-    public static <T> Result<T> failed(ErrorCode errorCode) {
+    public static <T> Result<T> failed(ResponseCode errorCode) {
         return new Result<>(errorCode.getCode(), errorCode.getMessage(), null);
     }
 
-    public static <T> Result<T> failed(ErrorCode errorCode, String message) {
+    public static <T> Result<T> failed(ResponseCode errorCode, String message) {
         return new Result<>(errorCode.getCode(), message, null);
     }
 
@@ -46,7 +54,8 @@ public class Result<T> implements Serializable {
         return new Result<>(code, message, null);
     }
 
+    @JsonIgnore
     public boolean isSuccess() {
-        return this.code == ErrorCode.SUCCESS.getCode();
+        return this.code == ResponseCode.SUCCESS.getCode();
     }
 }

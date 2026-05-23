@@ -44,8 +44,13 @@
         </dependency>
         <dependency>
             <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-user</artifactId>
         </dependency>
+        <!-- efs-dt：提供 Cookie 工具类，用于写入 HttpOnly JWT Cookie -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -54,6 +59,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+            <version>2.2.47</version>
         </dependency>
     </dependencies>
 

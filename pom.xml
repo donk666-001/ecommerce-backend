@@ -26,7 +26,6 @@
         <module>ec-api</module>
         <module>ec-gateway</module>
         <module>ec-services</module>
-        <module>Provider</module><!-- 迁移中，步骤7完成后删除 -->
     </modules>
 
     <properties>
@@ -108,13 +107,13 @@
 
             <!-- ===== 第三方版本锁定 ===== -->
             <dependency>
-                <groupId>cn.ppsnav</groupId>
-                <artifactId>efs-dt</artifactId>
-                <version>0.0.1-Alpha1</version>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
@@ -145,6 +144,16 @@
     <!-- 全局依赖：仅放所有模块都需要的最小集合 -->
     <dependencies>
         <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>efs-dt-spring-boot-starter</artifactId>
+            <version>0.0.1-Alpha1</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>efs-dt-core</artifactId>
+            <version>0.0.1-Alpha1</version>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
@@ -161,17 +170,21 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
                 <configuration>
                     <source>25</source>
                     <target>25</target>
+                    <encoding>UTF-8</encoding>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
+                            <version>1.18.46</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+            <!-- 全局 skip=true；各业务服务模块覆盖为 false -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

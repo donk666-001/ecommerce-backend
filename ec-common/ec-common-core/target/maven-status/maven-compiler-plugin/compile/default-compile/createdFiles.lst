@@ -1,5 +1,0 @@
-cn\ppsnav\common\core\enums\ErrorCode.class
-cn\ppsnav\common\core\exception\BusinessException.class
-cn\ppsnav\common\core\util\PageResult.class
-cn\ppsnav\common\core\result\Result.class
-cn\ppsnav\common\core\constant\CommonConstants.class
