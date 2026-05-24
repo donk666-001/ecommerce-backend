@@ -32,8 +32,6 @@ public class SecurityConfig {
         authenticationWebFilter.setServerAuthenticationConverter(authenticationConverter);
 
         http
-                // 如果前端代理已处理跨域，这里可以 disable；但如果浏览器直接请求网关，需要配置源。为了安全起见，建议配合下面的 CorsWebFilter 使用
-                .cors(ServerHttpSecurity.CorsSpec::disable)
                 // 2. 关闭 CSRF (网关一般不需要)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 // 3. 关闭 Session，使用无状态

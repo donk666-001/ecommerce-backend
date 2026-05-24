@@ -14,9 +14,9 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         // 允许前端域名（开发环境）
-//        config.setAllowedOrigins(List.of("http://localhost:5173"));
-//        config.setAllowedOriginPatterns(List.of("*"));
-        config.addAllowedOriginPattern("*"); // 允许所有域名
+//        config.setAllowedOrigins(List.of("http://localhost:5173")); // 开发环境 1
+        config.addAllowedOriginPattern("*"); // 开发环境 2
+//        config.setAllowedOrigins(List.of("https://dev.ppsnav.cn")); // 生产环境
 
         // 允许的HTTP方法
         config.addAllowedMethod("*");
