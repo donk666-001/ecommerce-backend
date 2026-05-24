@@ -103,7 +103,7 @@ public class UserController {
     }
 
     @GetMapping("/internal/users/{username}")
-    @Operation(summary = "（内部）根据用户名查询用户", description = "仅供 ec-auth Feign 调用，不对外暴露")
+    @Operation(summary = "（内部）根据用户名查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
     public Result<UserInfoDTO> getUserByUsername(@PathVariable String username) {
         return Result.success(userService.getByUsername(username));
     }

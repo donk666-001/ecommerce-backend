@@ -168,7 +168,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 根据用户名查询用户完整信息，供 ec-auth 通过 Feign 调用
+     * 根据用户名查询用户完整信息，供内部服务通过 Feign 调用
      */
     @Override
     public UserInfoDTO getByUsername(String username) {
@@ -178,7 +178,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ResponseCode.USER_NOT_FOUND);
         }
 
-        // 映射到 DTO，包含密码哈希（ec-auth 需要用来做密码校验）
+        // 映射到 DTO，包含密码哈希（内部服务需要用来做密码校验）
         // 从角色集合中获取第一个角色的ID作为角色标识
         UserInfoDTO dto = new UserInfoDTO().setId(user.getId()).setUsername(user.getUsername()).setPassword(user.getPassword());
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {

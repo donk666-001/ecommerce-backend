@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>ec-api-user</artifactId>
-    <description>用户服务契约：UserFeignClient + DTO（供 ec-auth 调用）</description>
+    <description>用户服务契约：UserFeignClient + DTO</description>
 
     <dependencies>
         <dependency>

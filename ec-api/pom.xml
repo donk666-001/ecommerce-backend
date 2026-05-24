@@ -15,7 +15,6 @@
     <description>服务间 API 契约聚合（FeignClient + DTO）</description>
 
     <modules>
-        <module>ec-api-auth</module>
         <module>ec-api-user</module>
         <module>ec-api-product</module>
         <module>ec-api-order</module>
