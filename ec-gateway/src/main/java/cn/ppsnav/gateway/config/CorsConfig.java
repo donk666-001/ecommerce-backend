@@ -6,8 +6,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
 public class CorsConfig {
 
@@ -17,13 +15,14 @@ public class CorsConfig {
 
         // 允许前端域名（开发环境）
 //        config.setAllowedOrigins(List.of("http://localhost:5173"));
-        config.setAllowedOriginPatterns(List.of("*"));
+//        config.setAllowedOriginPatterns(List.of("*"));
+        config.addAllowedOriginPattern("*"); // 允许所有域名
 
         // 允许的HTTP方法
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
+        config.addAllowedMethod("*");
 
         // 允许的请求头
-        config.setAllowedHeaders(List.of("*"));
+        config.addAllowedHeader("*");
 
         // 允许携带凭证（Cookie、Authorization头等）
         config.setAllowCredentials(true);

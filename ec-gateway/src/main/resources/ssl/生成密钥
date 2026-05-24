@@ -1,0 +1,1 @@
+keytool -genkeypair -alias ec-gateway -keyalg RSA -keysize 2048 -storetype PKCS12 -validity 3650 -keystore keystore.p12 -storepass 123456 -keypass 123456 -dname "CN=ec-gateway,OU=dev,O=ppsnav,L=GZ,ST=GD,C=CN"

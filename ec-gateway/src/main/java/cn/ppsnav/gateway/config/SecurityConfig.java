@@ -3,6 +3,7 @@ package cn.ppsnav.gateway.config;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -31,6 +32,8 @@ public class SecurityConfig {
         authenticationWebFilter.setServerAuthenticationConverter(authenticationConverter);
 
         http
+                // 如果前端代理已处理跨域，这里可以 disable；但如果浏览器直接请求网关，需要配置源。为了安全起见，建议配合下面的 CorsWebFilter 使用
+                .cors(ServerHttpSecurity.CorsSpec::disable)
                 // 2. 关闭 CSRF (网关一般不需要)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 // 3. 关闭 Session，使用无状态
@@ -39,6 +42,7 @@ public class SecurityConfig {
                 .addFilterAt(authenticationWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 // 5. 配置授权规则
                 .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 白名单接口允许匿名访问
                         .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh").permitAll()
                         // 内部接口禁止从网关访问
