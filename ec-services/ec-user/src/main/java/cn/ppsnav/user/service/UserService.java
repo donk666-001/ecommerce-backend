@@ -2,7 +2,7 @@ package cn.ppsnav.user.service;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
-import cn.ppsnav.backend.transport.Response;
+import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;

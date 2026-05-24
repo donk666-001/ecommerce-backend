@@ -1,7 +1,7 @@
 package cn.ppsnav.user.util;
 
-import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
-import cn.ppsnav.starter.entity.security.cookie.E_SameSite;
+import cn.ppsnav.common.core.util.cookie.E_Cookie;
+import cn.ppsnav.common.core.util.cookie.E_SameSite;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.Data;
 import lombok.experimental.Accessors;

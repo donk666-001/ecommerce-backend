@@ -42,11 +42,6 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-efs-dt:
-  security:
-    jwt:
-      secret: YourSuperSecretKeyForECommerce2026ChangeThisInProduction
-
 logging:
   level:
     web: warn

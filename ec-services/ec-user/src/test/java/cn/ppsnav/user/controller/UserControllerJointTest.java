@@ -1,9 +1,9 @@
 package cn.ppsnav.user.controller;
 
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
-import cn.ppsnav.backend.transport.Response;
-import cn.ppsnav.starter.entity.security.JWT;
-import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
+import cn.ppsnav.common.core.util.JWT;
+import cn.ppsnav.common.core.util.Response;
+import cn.ppsnav.common.core.util.cookie.E_Cookie;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
@@ -34,6 +34,8 @@ class UserControllerJointTest {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
+    private static final JWT jwt = new JWT();
+
     @BeforeEach
     void initRestTemplate() {
         // 配置 RestTemplate 不抛出异常，允许返回 4xx/5xx 响应
@@ -45,9 +47,6 @@ class UserControllerJointTest {
 
     @Autowired
     private UserService userService;
-
-    @Autowired
-    private JWT jwt;
 
     private String accessToken;
     private String refreshToken;

@@ -1,7 +1,7 @@
 package cn.ppsnav.gateway.util;
 
-import cn.ppsnav.starter.entity.security.JWT;
-import cn.ppsnav.starter.entity.security.cookie.E_Cookie;
+import cn.ppsnav.common.core.util.JWT;
+import cn.ppsnav.common.core.util.cookie.E_Cookie;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpCookie;

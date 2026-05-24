@@ -2,11 +2,11 @@ package cn.ppsnav.user.controller;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
-import cn.ppsnav.backend.transport.Response;
-import cn.ppsnav.common.base.StringUtil.StringUtil;
 import cn.ppsnav.common.core.result.Result;
-import cn.ppsnav.starter.entity.security.JWT;
-import cn.ppsnav.starter.entity.security.cookie.E_SameSite;
+import cn.ppsnav.common.core.util.JWT;
+import cn.ppsnav.common.core.util.Response;
+import cn.ppsnav.common.core.util.StringUtil;
+import cn.ppsnav.common.core.util.cookie.E_SameSite;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
@@ -31,7 +31,7 @@ import java.util.Objects;
 public class UserController {
 
     private final UserService userService;
-    private final JWT jWT;
+    private final JWT jWT = new JWT();
 
     @PostMapping("/users/register")
     @Operation(summary = "用户注册", description = "注册成功后签发双 Token 写入 HttpOnly Cookie")

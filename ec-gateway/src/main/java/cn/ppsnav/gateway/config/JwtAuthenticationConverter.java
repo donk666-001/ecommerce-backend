@@ -1,12 +1,12 @@
 package cn.ppsnav.gateway.config;
 
-import cn.ppsnav.backend.transport.Response;
+import cn.ppsnav.common.core.util.JWT;
+import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.gateway.util.JwtUtil;
-import cn.ppsnav.starter.entity.security.JWT;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,12 +29,8 @@ import java.util.stream.Collectors;
 @Component
 public class JwtAuthenticationConverter implements ServerAuthenticationConverter {
 
-    private final JWT jwt;
+    private final JWT jwt = new JWT();
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    public JwtAuthenticationConverter(JWT jwt) {
-        this.jwt = jwt;
-    }
 
     @Override
     public @NotNull Mono<@NotNull Authentication> convert(ServerWebExchange exchange) {

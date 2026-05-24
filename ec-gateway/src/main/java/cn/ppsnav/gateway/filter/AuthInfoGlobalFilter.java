@@ -1,7 +1,7 @@
 package cn.ppsnav.gateway.filter;
 
+import cn.ppsnav.common.core.util.JWT;
 import cn.ppsnav.gateway.util.JwtUtil;
-import cn.ppsnav.starter.entity.security.JWT;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -21,16 +21,12 @@ import java.util.Set;
 @Component
 public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
 
-    private final JWT jwt;
+    private final JWT jwt = new JWT();
 
     // 过滤器特定的白名单（不需要传递用户信息的接口）
     private static final Set<String> FILTER_WHITE_LIST = Set.of(
             "/users/base"
     );
-
-    public AuthInfoGlobalFilter(JWT jwt) {
-        this.jwt = jwt;
-    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {

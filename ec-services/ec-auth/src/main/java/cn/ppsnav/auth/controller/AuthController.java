@@ -4,7 +4,7 @@ import cn.ppsnav.api.auth.dto.LoginRequestDTO;
 import cn.ppsnav.api.auth.dto.TokenResponseDTO;
 import cn.ppsnav.auth.service.AuthService;
 import cn.ppsnav.common.core.result.Result;
-import cn.ppsnav.starter.entity.security.cookie.Cookie;
+import cn.ppsnav.common.core.util.cookie.Cookie;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,7 +23,7 @@ import org.springframework.web.server.ServerWebExchange;
 @Tag(name = "认证", description = "用户登录、JWT 签发与刷新")
 public class AuthController {
 
-    private final Cookie cookie;
+    private final Cookie cookie = new Cookie();
     private final AuthService authService;
 
     @PostMapping("/login")

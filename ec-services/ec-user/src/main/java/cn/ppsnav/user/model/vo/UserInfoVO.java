@@ -1,9 +1,9 @@
 package cn.ppsnav.user.model.vo;
 
 import cn.ppsnav.user.model.entity.User;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.List;

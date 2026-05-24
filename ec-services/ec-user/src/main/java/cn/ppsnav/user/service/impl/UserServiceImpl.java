@@ -2,9 +2,9 @@ package cn.ppsnav.user.service.impl;
 
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
-import cn.ppsnav.backend.transport.Response;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.mapper.UserMapper;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.entity.Role;
