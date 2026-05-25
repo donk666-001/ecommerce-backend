@@ -17,12 +17,8 @@ public class ExpertCardDTO {
     private String avatar;
     /** 专家类型枚举名：DOCTOR / NUTRITIONIST / REHAB / GURU */
     private String roleType;
-    /** 短简介（≤30 中文字） */
-    private String bioShort;
-    /** 评分 */
-    private Double rating;
-    /** 咨询次数 */
-    private Integer consultCount;
+    /** 个人简介（认证时填写，卡片和详情页共用） */
+    private String bio;
     /** 最后活跃时间（ISO-8601） */
     private String lastActiveAt;
 }

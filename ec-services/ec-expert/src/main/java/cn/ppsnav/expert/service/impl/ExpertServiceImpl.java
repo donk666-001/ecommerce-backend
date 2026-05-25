@@ -21,13 +21,11 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
 
     @Override
     public List<ExpertCardDTO> getRecommendExperts(int limit) {
-        // limit 防护：最小 1，最大 20
         int safeLimit = Math.min(Math.max(limit, 1), 20);
 
         List<Expert> experts = lambdaQuery()
                 .eq(Expert::getStatus, ExpertStatus.APPROVED)
-                .orderByDesc(Expert::getRating)
-                .orderByDesc(Expert::getConsultCount)
+                .orderByDesc(Expert::getApprovedAt)
                 .last("LIMIT " + safeLimit)
                 .list();
 
@@ -41,9 +39,7 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .setRealName(expert.getRealName())
                 .setAvatar(expert.getAvatar())
                 .setRoleType(expert.getRoleType().name())
-                .setBioShort(expert.getBioShort())
-                .setRating(expert.getRating() != null ? expert.getRating().doubleValue() : 5.0)
-                .setConsultCount(expert.getConsultCount())
+                .setBio(expert.getBio())
                 .setLastActiveAt(expert.getLastActiveAt() != null
                         ? expert.getLastActiveAt().toString() : null);
     }

@@ -24,6 +24,6 @@ public class ExpertCardVO {
     @Schema(description = "职称", example = "执业医师")
     private String roleLabel;
 
-    @Schema(description = "短简介，≤30 中文字", example = "三十年中医临床经验，擅长养心安神")
-    private String bioShort;
+    @Schema(description = "个人简介", example = "三十年中医临床经验，擅长养心安神")
+    private String bio;
 }

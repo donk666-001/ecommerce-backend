@@ -42,7 +42,7 @@ public class CircleServiceImpl implements CircleService {
                 .setName(dto.getRealName())
                 .setAvatar(buildAvatarUrl(dto.getAvatar()))
                 .setRoleLabel(toRoleLabel(dto.getRoleType()))
-                .setBioShort(dto.getBioShort());
+                .setBio(dto.getBio());
     }
 
     /** objectKey → 完整 MinIO public URL */
