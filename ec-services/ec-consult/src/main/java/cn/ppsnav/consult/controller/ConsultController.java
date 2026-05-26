@@ -1,5 +1,7 @@
 package cn.ppsnav.consult.controller;
 
+import cn.ppsnav.api.expert.client.ExpertFeignClient;
+import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.consult.model.dto.CreateSessionRequest;
 import cn.ppsnav.consult.model.dto.ReviewRequest;
@@ -35,6 +37,7 @@ public class ConsultController {
     private final ConsultSessionService consultSessionService;
     private final ConsultMessageService consultMessageService;
     private final ConsultReviewService consultReviewService;
+    private final ExpertFeignClient expertFeignClient;
 
     /** 创建或获取会话（同一用户+专家唯一） */
     @Operation(summary = "创建/获取咨询会话",
@@ -58,13 +61,25 @@ public class ConsultController {
         return Result.success(consultSessionService.listSessions(userId, status, page, pageSize));
     }
 
-    /** 查询历史消息（游标分页） */
-    @Operation(summary = "查询历史消息", description = "before 为消息 ID，取更早消息；空则从最新开始")
+    /** 查询历史消息（游标分页），用户或对应专家均可查 */
+    @Operation(summary = "查询历史消息",
+            description = "before 为消息 ID，取更早消息；空则从最新开始。用户或会话对应专家均可访问")
     @GetMapping("/sessions/{id}/messages")
     public Result<List<MessageVO>> getMessages(
             @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
             @Parameter(description = "游标：只取 ID < before 的消息") @RequestParam(required = false) Long before,
             @RequestParam(defaultValue = "50") int pageSize) {
+        ConsultSession session = consultSessionService.getById(id);
+        if (session == null) return Result.failed(404, "会话不存在");
+        boolean isOwner = session.getUserId().equals(userId);
+        if (!isOwner) {
+            try {
+                ExpertBasicDTO expert = expertFeignClient.getExpertByUserId(userId).getData();
+                isOwner = expert != null && session.getExpertId().equals(expert.getId());
+            } catch (Exception ignored) {}
+        }
+        if (!isOwner) return Result.failed(403, "无权查看该会话消息");
         return Result.success(
                 consultMessageService.getHistory(id, before, pageSize).stream()
                         .map(m -> {
