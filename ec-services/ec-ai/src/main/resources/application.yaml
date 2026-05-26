@@ -27,6 +27,11 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
+deepseek:
+  base-url: https://api.deepseek.com
+  api-key: ${DEEPSEEK_API_KEY:sk-placeholder}
+  model: deepseek-chat
+
 logging:
   level:
     web: warn
