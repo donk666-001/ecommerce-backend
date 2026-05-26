@@ -102,10 +102,23 @@ public class UserController {
         }
     }
 
+    @PostMapping("/users/logout")
+    @Operation(summary = "退出登录", description = "清除双 Token Cookie")
+    public Response.Stream<Void> logout(HttpServletResponse response) {
+        clearDoubleToken(response);
+        return Response.success(null);
+    }
+
     @GetMapping("/internal/users/{username}")
     @Operation(summary = "（内部）根据用户名查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
     public Result<UserInfoDTO> getUserByUsername(@PathVariable String username) {
         return Result.success(userService.getByUsername(username));
+    }
+
+    @GetMapping("/internal/users/by-id/{userId}")
+    @Operation(summary = "（内部）根据 ID 查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
+    public Result<UserInfoDTO> getUserById(@PathVariable Long userId) {
+        return Result.success(userService.getUserById(userId));
     }
 
     // 设置双令牌

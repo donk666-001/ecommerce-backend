@@ -1,14 +1,30 @@
 package cn.ppsnav.api.user.client;
 
+import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.common.core.result.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @FeignClient(name = "ec-user", path = "/internal/users")
 public interface UserFeignClient {
 
     @GetMapping("/{username}")
     Result<UserInfoDTO> getUserByUsername(@PathVariable("username") String username);
+
+    /**
+     * 升级用户权限码（普通用户 300 → 认证专家 200），由 ec-expert 签约后调用
+     */
+    @PatchMapping("/{userId}/privileges")
+    Result<Void> updatePrivileges(@PathVariable("userId") Long userId,
+                                  @RequestBody UpdatePrivilegesDTO dto);
+
+    /**
+     * 根据 ID 查询用户基础信息（供 ec-consult 组装队列患者昵称）
+     */
+    @GetMapping("/by-id/{userId}")
+    Result<UserInfoDTO> getUserById(@PathVariable("userId") Long userId);
 }

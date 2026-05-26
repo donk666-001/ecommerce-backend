@@ -41,4 +41,12 @@ public interface UserService extends IService<User> {
      * @return 用户完整信息（含密码哈希、角色）
      */
     UserInfoDTO getByUsername(String username);
+
+    /**
+     * 根据 ID 查询用户信息（供内部服务 Feign 调用）
+     *
+     * @param userId 用户ID
+     * @return 用户基础信息
+     */
+    UserInfoDTO getUserById(Long userId);
 }

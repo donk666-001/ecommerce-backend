@@ -187,4 +187,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname());
         return dto;
     }
+
+    /**
+     * 根据 ID 查询用户基础信息，供内部服务通过 Feign 调用（如 ec-consult 组装队列患者昵称）
+     */
+    @Override
+    public UserInfoDTO getUserById(Long userId) {
+        // 只查未被软删除的用户
+        User user = lambdaQuery().eq(User::getId, userId).isNull(User::getDeletedAt).one();
+        if (user == null) {
+            throw new BusinessException(ResponseCode.USER_NOT_FOUND);
+        }
+        // 映射到 DTO，仅返回基础字段，不含密码哈希
+        UserInfoDTO dto = new UserInfoDTO()
+                .setId(user.getId())
+                .setUsername(user.getUsername())
+                .setEmail(user.getEmail())
+                .setNickname(user.getNickname())
+                .setStatus(user.getStatus());
+        return dto;
+    }
 }
