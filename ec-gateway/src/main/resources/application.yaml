@@ -26,6 +26,22 @@ spring:
               uri: lb://ec-user
               predicates:
                 - Path=/users/**
+            - id: ec-circle
+              uri: lb://ec-circle
+              predicates:
+                - Path=/circle/**
+            - id: ec-expert
+              uri: lb://ec-expert
+              predicates:
+                - Path=/experts/**
+            - id: ec-consult
+              uri: lb://ec-consult
+              predicates:
+                - Path=/consult/**
+            - id: consult-ws
+              uri: lb:ws://ec-consult
+              predicates:
+                - Path=/ws/**
 
 logging:
   level:

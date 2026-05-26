@@ -43,6 +43,10 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 白名单接口允许匿名访问
                         .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh").permitAll()
+                        // 公开内容接口（无需登录）
+                        .pathMatchers("/experts/recommend", "/circle/solar-term/current").permitAll()
+                        // WebSocket 升级请求不携带 Bearer header，鉴权在 ec-consult STOMP 层完成
+                        .pathMatchers("/ws/**").permitAll()
                         // 内部接口禁止从网关访问
                         .pathMatchers("/internal/**").denyAll()
                         // 其他所有接口需要认证
