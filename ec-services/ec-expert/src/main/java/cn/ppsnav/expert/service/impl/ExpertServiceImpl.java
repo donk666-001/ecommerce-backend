@@ -1,5 +1,6 @@
 package cn.ppsnav.expert.service.impl;
 
+import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.api.expert.dto.ExpertCardDTO;
 import cn.ppsnav.expert.mapper.ExpertMapper;
 import cn.ppsnav.expert.model.entity.Expert;
@@ -30,6 +31,32 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .list();
 
         return experts.stream().map(this::toCardDTO).toList();
+    }
+
+    @Override
+    public ExpertBasicDTO getExpertById(Long id) {
+        Expert expert = getById(id);
+        if (expert == null) return null;
+        return new ExpertBasicDTO()
+                .setId(expert.getId())
+                .setUserId(expert.getUserId())
+                .setRealName(expert.getRealName())
+                .setAvatar(expert.getAvatar())
+                .setRoleType(expert.getRoleType().name())
+                .setStatus(expert.getStatus().name());
+    }
+
+    @Override
+    public ExpertBasicDTO getExpertByUserId(Long userId) {
+        Expert expert = lambdaQuery().eq(Expert::getUserId, userId).one();
+        if (expert == null) return null;
+        return new ExpertBasicDTO()
+                .setId(expert.getId())
+                .setUserId(expert.getUserId())
+                .setRealName(expert.getRealName())
+                .setAvatar(expert.getAvatar())
+                .setRoleType(expert.getRoleType().name())
+                .setStatus(expert.getStatus().name());
     }
 
     /** Expert 实体 → ExpertCardDTO */
