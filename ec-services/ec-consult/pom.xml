@@ -50,10 +50,14 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
-        <!-- 消费：专家服务、AI 服务、通知服务 -->
+        <!-- 消费：专家服务、AI 服务、通知服务、用户服务 -->
         <dependency>
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-expert</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-user</artifactId>
         </dependency>
         <dependency>
             <groupId>cn.ppsnav</groupId>
