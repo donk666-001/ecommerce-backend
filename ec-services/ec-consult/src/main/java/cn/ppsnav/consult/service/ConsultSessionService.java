@@ -1,6 +1,7 @@
 package cn.ppsnav.consult.service;
 
 import cn.ppsnav.consult.model.entity.ConsultSession;
+import cn.ppsnav.consult.model.vo.ExpertQueueItemVO;
 import cn.ppsnav.consult.model.vo.SessionListItemVO;
 import cn.ppsnav.consult.model.vo.SessionVO;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -30,4 +31,14 @@ public interface ConsultSessionService extends IService<ConsultSession> {
 
     /** 关闭会话 */
     void closeSession(Long sessionId, Long userId);
+
+    /**
+     * 查询专家接诊队列（HUMAN_PENDING 待接诊 或 HUMAN_CHATTING 咨询中）
+     */
+    List<ExpertQueueItemVO> listExpertQueue(Long expertId, String status, int page, int pageSize);
+
+    /**
+     * 专家发消息：首次发消息自动将 HUMAN_PENDING → HUMAN_CHATTING，推送 STOMP 帧
+     */
+    Map<String, Object> expertReply(Long sessionId, Long expertId, String content);
 }

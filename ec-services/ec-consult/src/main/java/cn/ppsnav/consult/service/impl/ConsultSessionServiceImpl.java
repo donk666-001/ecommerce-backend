@@ -10,6 +10,8 @@ import cn.ppsnav.api.expert.client.ExpertFeignClient;
 import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.api.notification.client.NotificationFeignClient;
 import cn.ppsnav.api.notification.dto.NotificationCreateDTO;
+import cn.ppsnav.api.user.client.UserFeignClient;
+import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.consult.mapper.ConsultSessionMapper;
 import cn.ppsnav.consult.model.entity.ConsultMessage;
 import cn.ppsnav.consult.model.entity.ConsultSession;
@@ -41,11 +43,13 @@ import java.util.stream.Collectors;
 public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper, ConsultSession>
         implements ConsultSessionService {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private final ConsultMessageService consultMessageService;
     private final ExpertFeignClient expertFeignClient;
     private final AiFeignClient aiFeignClient;
     private final NotificationFeignClient notificationFeignClient;
-    private final ObjectMapper objectMapper;
+    private final UserFeignClient userFeignClient;
 
     /** 字段注入避免与 WebSocket 基础设施循环初始化 */
     @Autowired
@@ -188,7 +192,7 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
 
         // 将小结以 ai_summary 消息写入消息表
         try {
-            String json = objectMapper.writeValueAsString(aiSummary);
+            String json = OBJECT_MAPPER.writeValueAsString(aiSummary);
             consultMessageService.save(buildMsg(sessionId, "ai", null, "ai_summary", json));
         } catch (Exception e) {
             log.warn("AI 小结 JSON 序列化失败", e);
@@ -231,6 +235,66 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
         updateById(session);
 
         pushFrame("consult.closed", sessionId, Map.of("closedBy", "user"));
+    }
+
+    @Override
+    public List<ExpertQueueItemVO> listExpertQueue(Long expertId, String status, int page, int pageSize) {
+        LambdaQueryWrapper<ConsultSession> wrapper = new LambdaQueryWrapper<ConsultSession>()
+                .eq(ConsultSession::getExpertId, expertId)
+                .eq(ConsultSession::getStatus, SessionStatus.valueOf(status))
+                .orderByDesc(ConsultSession::getLastMessageAt)
+                .last("LIMIT " + pageSize + " OFFSET " + ((page - 1) * pageSize));
+
+        return list(wrapper).stream().map(s -> {
+            ExpertQueueItemVO vo = new ExpertQueueItemVO();
+            vo.setSessionId(s.getId());
+            vo.setStatus(s.getStatus().name());
+            vo.setUserId(s.getUserId());
+            try {
+                UserInfoDTO user = userFeignClient.getUserById(s.getUserId()).getData();
+                if (user != null) vo.setUserNickname(user.getNickname());
+            } catch (Exception e) {
+                log.warn("拉取用户昵称失败 userId={}", s.getUserId());
+            }
+            List<ConsultMessage> last = consultMessageService.getHistory(s.getId(), null, 1);
+            if (!last.isEmpty()) {
+                vo.setLastMessage(last.get(0).getContent());
+                vo.setLastMessageAt(last.get(0).getCreatedAt());
+            }
+            // aiSummary 仅对待接诊队列有意义
+            if (SessionStatus.HUMAN_PENDING.name().equals(status)) {
+                vo.setAiSummary(s.getAiSummary());
+            }
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> expertReply(Long sessionId, Long expertId, String content) {
+        ConsultSession session = getById(sessionId);
+        if (session == null || !session.getExpertId().equals(expertId)) {
+            throw new RuntimeException("会话不存在或无权操作");
+        }
+        if (session.getStatus() == SessionStatus.AI_CHATTING
+                || session.getStatus() == SessionStatus.CLOSED) {
+            throw new RuntimeException("当前会话状态不允许专家回复");
+        }
+        // 首次回复：HUMAN_PENDING → HUMAN_CHATTING，推送专家接入事件
+        if (session.getStatus() == SessionStatus.HUMAN_PENDING) {
+            session.setStatus(SessionStatus.HUMAN_CHATTING);
+            updateById(session);
+            pushFrame("consult.expert_joined", sessionId, Map.of("status", "HUMAN_CHATTING"));
+        }
+        ConsultMessage msg = buildMsg(sessionId, "expert", expertId, "text", content);
+        consultMessageService.save(msg);
+        refreshLastMessageAt(session, msg.getCreatedAt());
+        pushFrame("consult.expert_message", sessionId, Map.of("message", toMessageVO(msg)));
+        return Map.of(
+                "messageId", msg.getId(),
+                "createdAt", msg.getCreatedAt(),
+                "status", session.getStatus().name()
+        );
     }
 
     // ===== 私有工具方法 =====
