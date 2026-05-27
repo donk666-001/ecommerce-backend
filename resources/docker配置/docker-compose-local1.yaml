@@ -1,0 +1,137 @@
+# 定义公共网络
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+# 定义所有服务
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0.33
+    container_name: mysql
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: e_commerce
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+      - ./mysql/conf:/etc/mysql/conf.d
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  # ========== Nacos 集群节点1 ==========
+  nacos1:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos1
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - mysql
+    environment:
+      MODE: cluster
+      NACOS_SERVERS: "nacos1:8848 nacos2:8848 nacos3:8848"
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8080:8080"
+      - "8841:8848"
+      - "9841:9848"
+    volumes:
+      - ./nacos1/logs:/home/nacos/logs
+      - ./nacos1/data:/home/nacos/data
+
+  # ========== Nacos 集群节点2 ==========
+  nacos2:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos2
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - mysql
+    environment:
+      MODE: cluster
+      NACOS_SERVERS: "nacos1:8848 nacos2:8848 nacos3:8848"
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8849:8848"
+      - "9849:9848"
+    volumes:
+      - ./nacos2/logs:/home/nacos/logs
+      - ./nacos2/data:/home/nacos/data
+
+  # ========== Nacos 集群节点3 ==========
+  nacos3:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos3
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - mysql
+    environment:
+      MODE: cluster
+      NACOS_SERVERS: "nacos1:8848 nacos2:8848 nacos3:8848"
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8850:8848"
+      - "9850:9848"
+    volumes:
+      - ./nacos3/logs:/home/nacos/logs
+      - ./nacos3/data:/home/nacos/data
+
+  # ========== Nginx 负载均衡（Nacos 统一入口） ==========
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nginx
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos1
+      - nacos2
+      - nacos3
+    ports:
+      - "8848:8848"
+    volumes:
+      - ./nginx/nacos.conf:/etc/nginx/conf.d/nacos.conf:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
