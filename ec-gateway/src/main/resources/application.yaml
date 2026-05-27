@@ -1,32 +1,8 @@
 server:
   port: 9090
-#  ssl:
-#    enabled: true
-#    key-store: classpath:/ssl/keystore.p12  # 请确保文件名与实际一致
-#    key-store-password: 123456
-#    key-store-type: PKCS12 # 常见的类型是 PKCS12 或 JKS
 
 spring:
   application:
     name: ec-gateway
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 154.219.104.242:8848
-        username: nacos
-        password: 123456
-    gateway:
-      server:
-        webflux:
-          discovery:
-            locator:
-              enabled: false
-          routes:
-            - id: ec-user
-              uri: lb://ec-user
-              predicates:
-                - Path=/users/**
-
-logging:
-  level:
-    web: warn
+  profiles:
+    active: dev
