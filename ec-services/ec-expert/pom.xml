@@ -74,6 +74,12 @@
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-user</artifactId>
         </dependency>
+        <!-- MinIO 对象存储 SDK（认证附件上传） -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.17</version>
+        </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
