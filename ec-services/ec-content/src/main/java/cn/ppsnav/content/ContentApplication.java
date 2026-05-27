@@ -11,6 +11,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class ContentApplication {
     public static void main(String[] args) {
         SpringApplication.run(ContentApplication.class, args);
-        log.info("养生智库启动成功");
+        log.info("养生智库服务启动成功");
     }
 }

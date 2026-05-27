@@ -1,0 +1,72 @@
+package cn.ppsnav.content.model.entity;
+
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.IdType;
+import jakarta.persistence.*;
+import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Data
+@Entity
+@Table(name = "sleep_record", indexes = {
+        @Index(name = "idx_sleep_user_id", columnList = "user_id"),
+        @Index(name = "idx_sleep_record_date", columnList = "record_date"),
+        @Index(name = "idx_sleep_user_date", columnList = "user_id,record_date")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_sleep_user_date", columnNames = {"user_id", "record_date"})
+})
+@TableName("sleep_record")
+public class SleepRecord {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(type = IdType.AUTO)
+    @Column(name = "id", nullable = false, updatable = false)
+    private Long id;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Column(name = "record_date", nullable = false)
+    private LocalDate recordDate;
+
+    @Column(name = "sleep_time", nullable = false)
+    private LocalDateTime sleepTime;
+
+    @Column(name = "wake_time", nullable = false)
+    private LocalDateTime wakeTime;
+
+    @Column(name = "sleep_minutes", nullable = false)
+    private Integer sleepMinutes;
+
+    @Column(name = "sleep_quality", nullable = false)
+    private Integer sleepQuality;
+
+    /**
+     * 睡眠状态标签，JSON 数组字符串
+     * 示例：["入睡慢","多梦","沉睡"]
+     */
+    @Lob
+    @Column(name = "sleep_tags_json", columnDefinition = "TEXT")
+    private String sleepTagsJson;
+
+    @CreationTimestamp
+    @TableField(fill = FieldFill.INSERT)
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+}
