@@ -20,6 +20,7 @@ import cn.ppsnav.consult.model.vo.*;
 import cn.ppsnav.consult.service.ConsultMessageService;
 import cn.ppsnav.consult.service.ConsultSessionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -130,38 +131,42 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
         consultMessageService.save(userMsg);
         refreshLastMessageAt(session, userMsg.getCreatedAt());
 
-        // 推送用户消息（多端同步）
+        // 推送用户消息（多端同步，包括专家端实时收到）
         pushFrame("consult.user_message", sessionId, Map.of("message", toMessageVO(userMsg)));
 
-        try {
-            List<ConsultMessage> history = consultMessageService.getHistory(sessionId, null, 20);
-            List<AiMessageDTO> aiMessages = history.stream()
-                    .filter(m -> ("user".equals(m.getSenderType()) || "ai".equals(m.getSenderType()))
-                            && "text".equals(m.getContentType()))
-                    .map(m -> new AiMessageDTO()
-                            .setRole("user".equals(m.getSenderType()) ? "user" : "assistant")
-                            .setContent(m.getContent()))
-                    .collect(Collectors.toList());
+        // 仅 AI 预问诊阶段（AI_CHATTING）才调用 AI 回复；
+        // 转人工后（HUMAN_PENDING / HUMAN_CHATTING）直接返回，由专家负责回复
+        if (session.getStatus() == SessionStatus.AI_CHATTING) {
+            try {
+                List<ConsultMessage> history = consultMessageService.getHistory(sessionId, null, 20);
+                List<AiMessageDTO> aiMessages = history.stream()
+                        .filter(m -> ("user".equals(m.getSenderType()) || "ai".equals(m.getSenderType()))
+                                && "text".equals(m.getContentType()))
+                        .map(m -> new AiMessageDTO()
+                                .setRole("user".equals(m.getSenderType()) ? "user" : "assistant")
+                                .setContent(m.getContent()))
+                        .collect(Collectors.toList());
 
-            AiChatResponseDTO aiResp = aiFeignClient.chat(
-                    new AiChatRequestDTO().setSessionId(sessionId).setMessages(aiMessages)
-            ).getData();
+                AiChatResponseDTO aiResp = aiFeignClient.chat(
+                        new AiChatRequestDTO().setSessionId(sessionId).setMessages(aiMessages)
+                ).getData();
 
-            ConsultMessage aiMsg = buildMsg(sessionId, "ai", null, "text", aiResp.getContent());
-            consultMessageService.save(aiMsg);
-            refreshLastMessageAt(session, aiMsg.getCreatedAt());
-            pushFrame("consult.ai_message", sessionId, Map.of("message", toMessageVO(aiMsg)));
+                ConsultMessage aiMsg = buildMsg(sessionId, "ai", null, "text", aiResp.getContent());
+                consultMessageService.save(aiMsg);
+                refreshLastMessageAt(session, aiMsg.getCreatedAt());
+                pushFrame("consult.ai_message", sessionId, Map.of("message", toMessageVO(aiMsg)));
 
-        } catch (Exception e) {
-            log.error("AI 调用失败 sessionId={}", sessionId, e);
-            ConsultMessage errMsg = buildMsg(sessionId, "system", null, "system_event",
-                    "AI 暂时不可用，请稍后重试");
-            consultMessageService.save(errMsg);
-            pushFrame("consult.system_event", sessionId, Map.of("message", toMessageVO(errMsg)));
+            } catch (Exception e) {
+                log.error("AI 调用失败 sessionId={}", sessionId, e);
+                ConsultMessage errMsg = buildMsg(sessionId, "system", null, "system_event",
+                        "AI 暂时不可用，请稍后重试");
+                consultMessageService.save(errMsg);
+                pushFrame("consult.system_event", sessionId, Map.of("message", toMessageVO(errMsg)));
+            }
         }
 
         return Map.of("messageId", userMsg.getId(), "createdAt", userMsg.getCreatedAt(),
-                "aiReplyPending", true);
+                "aiReplyPending", session.getStatus() == SessionStatus.AI_CHATTING);
     }
 
     @Override
@@ -190,17 +195,30 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
 
         AiSummary aiSummary = toAiSummary(summaryDTO);
 
-        // 将小结以 ai_summary 消息写入消息表
+        // 原子状态更新：仅当状态仍为 AI_CHATTING 时才转为 HUMAN_PENDING，防止并发重复转人工
+        boolean updated = update(new LambdaUpdateWrapper<ConsultSession>()
+                .eq(ConsultSession::getId, sessionId)
+                .eq(ConsultSession::getStatus, SessionStatus.AI_CHATTING)
+                .set(ConsultSession::getStatus, SessionStatus.HUMAN_PENDING));
+        if (!updated) {
+            throw new RuntimeException("会话状态已变更，请刷新后重试");
+        }
+
+        // aiSummary 通过 entity 更新（走 JacksonTypeHandler 序列化为 JSON）
+        // 用新 entity 避免覆盖其他字段，但 status 有默认值 AI_CHATTING，必须显式置 null
+        ConsultSession aiSummaryUpdate = new ConsultSession();
+        aiSummaryUpdate.setId(sessionId);
+        aiSummaryUpdate.setStatus(null);
+        aiSummaryUpdate.setAiSummary(aiSummary);
+        updateById(aiSummaryUpdate);
+
+        // 状态更新成功后才写入 ai_summary 消息，避免并发重复写入
         try {
             String json = OBJECT_MAPPER.writeValueAsString(aiSummary);
             consultMessageService.save(buildMsg(sessionId, "ai", null, "ai_summary", json));
         } catch (Exception e) {
             log.warn("AI 小结 JSON 序列化失败", e);
         }
-
-        session.setStatus(SessionStatus.HUMAN_PENDING);
-        session.setAiSummary(aiSummary);
-        updateById(session);
 
         // 通知专家
         try {
@@ -212,6 +230,11 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
                         .setTitle("新的转人工请求")
                         .setBody("用户发起转人工咨询，请及时接入")
                         .setPayload(Map.of("sessionId", sessionId)));
+                // 实时推送到专家个人通知频道，触发前端接诊队列自动刷新
+                messagingTemplate.convertAndSend(
+                        "/topic/expert.user." + expert.getUserId(),
+                        new StompMessageFrame("consult.queue_updated", sessionId,
+                                Map.of("sessionId", sessionId), LocalDateTime.now().toString()));
             }
         } catch (Exception e) {
             log.warn("通知专家失败 sessionId={}", sessionId, e);
@@ -252,19 +275,26 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
             vo.setUserId(s.getUserId());
             try {
                 UserInfoDTO user = userFeignClient.getUserById(s.getUserId()).getData();
-                if (user != null) vo.setUserNickname(user.getNickname());
+                if (user != null) {
+                    vo.setUserNickname(user.getNickname());
+                    vo.setUserGender(user.getGender());
+                }
             } catch (Exception e) {
                 log.warn("拉取用户昵称失败 userId={}", s.getUserId());
             }
-            List<ConsultMessage> last = consultMessageService.getHistory(s.getId(), null, 1);
-            if (!last.isEmpty()) {
-                vo.setLastMessage(last.get(0).getContent());
-                vo.setLastMessageAt(last.get(0).getCreatedAt());
+            // 取最新一条普通文本消息（排除 ai_summary 和 system_event，避免卡片预览显示 JSON）
+            LambdaQueryWrapper<ConsultMessage> lastMsgWrapper = new LambdaQueryWrapper<ConsultMessage>()
+                    .eq(ConsultMessage::getSessionId, s.getId())
+                    .notIn(ConsultMessage::getContentType, "ai_summary", "system_event")
+                    .orderByDesc(ConsultMessage::getId)
+                    .last("LIMIT 1");
+            ConsultMessage lastMsg = consultMessageService.getOne(lastMsgWrapper);
+            if (lastMsg != null) {
+                vo.setLastMessage(lastMsg.getContent());
+                vo.setLastMessageAt(lastMsg.getCreatedAt());
             }
-            // aiSummary 仅对待接诊队列有意义
-            if (SessionStatus.HUMAN_PENDING.name().equals(status)) {
-                vo.setAiSummary(s.getAiSummary());
-            }
+            // 无论待接诊还是咨询中，AI 小结都应返回给专家
+            vo.setAiSummary(s.getAiSummary());
             return vo;
         }).collect(Collectors.toList());
     }
