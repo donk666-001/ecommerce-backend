@@ -50,6 +50,11 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
+        <!-- Feign 负载均衡（解析服务名 → IP:端口） -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
         <!-- 自身 API 契约（ExpertCardDTO、ExpertFeignClient 等） -->
         <dependency>
             <groupId>cn.ppsnav</groupId>
