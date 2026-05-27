@@ -12,10 +12,12 @@ import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.entity.Role;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
+import cn.ppsnav.user.model.vo.UserAdminVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.RoleService;
 import cn.ppsnav.user.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -260,5 +262,55 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 }
             }
         }
+    }
+
+    /**
+     * （管理员）分页搜索用户列表
+     */
+    @Override
+    public Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size) {
+        Page<UserAdminVO> pageReq = new Page<>(page, size);
+        Page<UserAdminVO> result = getBaseMapper().listUsersAdmin(pageReq, keyword);
+        // 生成展示用 ID：U + 5 位补零（如 U00001）
+        result.getRecords().forEach(vo ->
+                vo.setDisplayId("U" + String.format("%05d", vo.getUserId())));
+        return result;
+    }
+
+    /**
+     * （管理员）修改用户角色：先清空旧角色再插入新角色
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateUserRole(Long userId, Integer roleCode) {
+        // 1. 查找新角色
+        Role newRole = roleService.getByCode(roleCode.longValue());
+        if (newRole == null) {
+            throw new BusinessException(400, "角色不存在: " + roleCode);
+        }
+        // 2. 删除用户所有现有角色
+        List<Role> existingRoles = roleService.getRolesByUserId(userId);
+        for (Role r : existingRoles) {
+            getBaseMapper().deleteUserRoleRelation(userId, r.getId());
+        }
+        // 3. 插入新角色
+        getBaseMapper().insertUserRoleRelations(userId, List.of(newRole.getId()));
+        log.info("管理员更新用户角色 userId={}, newRoleCode={}", userId, roleCode);
+    }
+
+    /**
+     * （管理员）修改用户状态
+     */
+    @Override
+    public void updateUserStatus(Long userId, Integer status) {
+        boolean updated = lambdaUpdate()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt)
+                .set(User::getStatus, status)
+                .update();
+        if (!updated) {
+            throw new BusinessException(404, "用户不存在或已删除");
+        }
+        log.info("管理员更新用户状态 userId={}, newStatus={}", userId, status);
     }
 }
