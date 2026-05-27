@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/circle")
-@Tag(name = "圈内首页", description = "节气信息等圈内首页接口")
+@Tag(name = "名医健康圈-圈内首页", description = "节气信息等圈内首页接口")
 public class CircleController {
 
     private final CircleService circleService;

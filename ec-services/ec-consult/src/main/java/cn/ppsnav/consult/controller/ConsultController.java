@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 /**
  * 在线咨询 REST 接口（路径前缀 /consult，均需登录）
  */
-@Tag(name = "在线咨询", description = "会话创建、消息发送、转人工、评价接口")
+@Tag(name = "名医健康圈-在线咨询", description = "会话创建、消息发送、转人工、评价接口")
 @RestController
 @RequestMapping("/consult")
 @RequiredArgsConstructor

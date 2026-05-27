@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * 在线咨询 — 专家视角接口（路径前缀 /consult/expert，均需登录且请求者须有专家记录）
  */
-@Tag(name = "在线咨询-专家视角", description = "专家接诊队列查询与回复接口")
+@Tag(name = "名医健康圈-在线咨询-专家视角", description = "专家接诊队列查询与回复接口")
 @RestController
 @RequestMapping("/consult/expert")
 @RequiredArgsConstructor

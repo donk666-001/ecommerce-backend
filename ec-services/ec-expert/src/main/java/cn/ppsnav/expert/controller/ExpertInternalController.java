@@ -18,7 +18,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/internal/experts")
-@Tag(name = "专家内部接口", description = "仅供服务间 Feign 调用")
+@Tag(name = "名医健康圈-专家内部接口", description = "仅供服务间 Feign 调用")
 public class ExpertInternalController {
 
     private final ExpertService expertService;

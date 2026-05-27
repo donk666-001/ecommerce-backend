@@ -22,7 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/experts/apply")
-@Tag(name = "专家认证申请", description = "普通用户提交认证申请；管理员审核")
+@Tag(name = "名医健康圈-专家认证申请", description = "普通用户提交认证申请；管理员审核")
 public class ExpertApplicationController {
 
     private final ExpertApplicationService applicationService;
