@@ -1,5 +1,6 @@
 package cn.ppsnav.user.controller;
 
+import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.result.Result;
@@ -8,6 +9,7 @@ import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.common.core.util.StringUtil;
 import cn.ppsnav.common.core.util.cookie.E_SameSite;
 import cn.ppsnav.user.model.dto.LoginDTO;
+import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.UserService;
@@ -109,6 +111,19 @@ public class UserController {
         return Response.success(null);
     }
 
+    @PutMapping("/users/profile")
+    @Operation(summary = "更新个人资料", description = "支持更新昵称和性别，null 字段不更新")
+    public Result<Void> updateProfile(@RequestBody UpdateProfileDTO dto) {
+        // 从 SecurityContext 取当前登录用户 ID（与 getUserInfo 逻辑相同）
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getPrincipal() == null) {
+            return Result.failed(401, "用户未认证");
+        }
+        long userId = Long.parseLong(authentication.getPrincipal().toString());
+        userService.updateProfile(userId, dto);
+        return Result.success();
+    }
+
     @GetMapping("/internal/users/{username}")
     @Operation(summary = "（内部）根据用户名查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
     public Result<UserInfoDTO> getUserByUsername(@PathVariable String username) {
@@ -119,6 +134,14 @@ public class UserController {
     @Operation(summary = "（内部）根据 ID 查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
     public Result<UserInfoDTO> getUserById(@PathVariable Long userId) {
         return Result.success(userService.getUserById(userId));
+    }
+
+    @PatchMapping("/internal/users/{userId}/privileges")
+    @Operation(summary = "（内部）更新用户权限码", description = "仅供 ec-expert 审核通过后调用，网关不对外暴露")
+    public Result<Void> updatePrivileges(@PathVariable Long userId,
+                                         @RequestBody UpdatePrivilegesDTO dto) {
+        userService.updatePrivileges(userId, dto);
+        return Result.success();
     }
 
     // 设置双令牌

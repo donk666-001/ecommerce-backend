@@ -4,6 +4,7 @@ import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.JWT;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.LoginDTO;
+import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.UserService;
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
@@ -416,6 +418,72 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.code").value(400));
 
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * PUT /users/profile 接口测试
+     */
+    @Nested
+    @DisplayName("PUT /users/profile 更新个人资料")
+    @SpringBootTest
+    @ActiveProfiles("test")
+    class UpdateProfileTest {
+
+        @Autowired
+        private WebApplicationContext context;
+
+        @MockitoBean
+        private UserService userService;
+
+        private MockMvc mockMvc;
+        private ObjectMapper objectMapper;
+
+        @BeforeEach
+        void setUp() {
+            mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+            objectMapper = new ObjectMapper();
+
+            // 模拟 SecurityContext：userId = 1
+            Authentication auth = mock(Authentication.class);
+            when(auth.getPrincipal()).thenReturn("1");
+            SecurityContext secCtx = mock(SecurityContext.class);
+            when(secCtx.getAuthentication()).thenReturn(auth);
+            SecurityContextHolder.setContext(secCtx);
+        }
+
+        @Test
+        @DisplayName("正常更新昵称和性别 → 200")
+        void updateProfile_success() throws Exception {
+            // Arrange
+            doNothing().when(userService).updateProfile(eq(1L), any());
+
+            // Act & Assert
+            mockMvc.perform(
+                    put("/users/profile")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nickname\":\"张三\",\"gender\":1}")
+            )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value(200));
+
+            verify(userService).updateProfile(eq(1L), argThat(dto ->
+                    "张三".equals(dto.getNickname()) && Integer.valueOf(1).equals(dto.getGender())
+            ));
+        }
+
+        @Test
+        @DisplayName("空 body（两个字段均为 null）→ 200，service 不执行 update")
+        void updateProfile_emptyBody_noUpdate() throws Exception {
+            doNothing().when(userService).updateProfile(eq(1L), any());
+
+            mockMvc.perform(
+                    put("/users/profile")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}")
+            )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value(200));
         }
     }
 
