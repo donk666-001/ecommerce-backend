@@ -1,6 +1,5 @@
 package cn.ppsnav.user.service;
 
-import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.LoginDTO;
@@ -40,5 +39,5 @@ public interface UserService extends IService<User> {
      * @param username 用户名
      * @return 用户完整信息（含密码哈希、角色）
      */
-    UserInfoDTO getByUsername(String username);
+    UserInfoVO getByUsername(String username);
 }

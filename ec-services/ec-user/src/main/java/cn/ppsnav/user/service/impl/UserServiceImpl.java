@@ -1,6 +1,5 @@
 package cn.ppsnav.user.service.impl;
 
-import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
@@ -20,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -171,20 +171,27 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 根据用户名查询用户完整信息，供内部服务通过 Feign 调用
      */
     @Override
-    public UserInfoDTO getByUsername(String username) {
+    public UserInfoVO getByUsername(String username) {
         // 只查未被软删除的用户
-        User user = lambdaQuery().eq(User::getUsername, username).isNull(User::getDeletedAt).one();
-        if (user == null) {
-            throw new BusinessException(ResponseCode.USER_NOT_FOUND);
+        User user = lambdaQuery().eq(User::getUsername, username).isNull(User::getDeletedAt).oneOpt()
+                .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
+
+        // 确保角色被加载
+        if (user.getRoles() == null) {
+            user.setRoles(new HashSet<>());
         }
 
         // 映射到 DTO，包含密码哈希（内部服务需要用来做密码校验）
         // 从角色集合中获取第一个角色的ID作为角色标识
-        UserInfoDTO dto = new UserInfoDTO().setId(user.getId()).setUsername(user.getUsername()).setPassword(user.getPassword());
-        if (user.getRoles() != null && !user.getRoles().isEmpty()) {
-            dto.setRole(user.getRoles().iterator().next().getId().toString());
+        UserInfoVO vo = new UserInfoVO(user);
+        if (!user.getRoles().isEmpty()) {
+            vo.setRoleCodes(user.getRoles().stream()
+                    .map(Role::getCode)
+                    .collect(Collectors.toList()));
         }
-        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname());
-        return dto;
+        vo.setStatus(user.getStatus())
+                .setEmail(user.getEmail())
+                .setNickname(user.getNickname());
+        return vo;
     }
 }
