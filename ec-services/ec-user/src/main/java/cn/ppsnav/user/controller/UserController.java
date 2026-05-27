@@ -1,6 +1,5 @@
 package cn.ppsnav.user.controller;
 
-import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.core.util.JWT;
@@ -18,6 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -102,9 +102,11 @@ public class UserController {
         }
     }
 
-    @GetMapping("/internal/users/{username}")
-    @Operation(summary = "（内部）根据用户名查询用户", description = "仅供 ec-auth Feign 调用，不对外暴露")
-    public Result<UserInfoDTO> getUserByUsername(@PathVariable String username) {
+    @PreAuthorize("hasRole('100')")
+    @GetMapping("users/{username}")
+    @Operation(summary = "根据用户名查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
+    public Result<UserInfoVO> getUserByUsername(@PathVariable String username) {
+        log.info("已进入查询用户接口");
         return Result.success(userService.getByUsername(username));
     }
 

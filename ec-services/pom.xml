@@ -15,7 +15,6 @@
     <description>业务服务聚合</description>
 
     <modules>
-        <module>ec-auth</module>
         <module>ec-user</module>
         <module>ec-content</module>
         <module>ec-product</module>

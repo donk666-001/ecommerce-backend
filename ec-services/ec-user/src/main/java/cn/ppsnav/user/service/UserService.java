@@ -1,6 +1,5 @@
 package cn.ppsnav.user.service;
 
-import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.LoginDTO;
@@ -35,10 +34,10 @@ public interface UserService extends IService<User> {
     Response.Stream<AuthBaseInfoVO> refresh(Long userId);
 
     /**
-     * 根据用户名查询用户信息（供 ec-auth Feign 调用）
+     * 根据用户名查询用户信息（供内部服务 Feign 调用）
      *
      * @param username 用户名
      * @return 用户完整信息（含密码哈希、角色）
      */
-    UserInfoDTO getByUsername(String username);
+    UserInfoVO getByUsername(String username);
 }

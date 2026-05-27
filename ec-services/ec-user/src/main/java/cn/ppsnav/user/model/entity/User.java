@@ -3,6 +3,7 @@ package cn.ppsnav.user.model.entity;
 import com.baomidou.mybatisplus.annotation.*;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.experimental.Accessors;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -11,6 +12,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Data
+@Accessors(chain = true)
 @Entity
 @Table(name = "user", indexes = {
         @Index(name = "idx_username", columnList = "username"),

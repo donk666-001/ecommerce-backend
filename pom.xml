@@ -80,11 +80,6 @@
             <!-- ===== 内部 API 契约模块版本锁定 ===== -->
             <dependency>
                 <groupId>cn.ppsnav</groupId>
-                <artifactId>ec-api-auth</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>cn.ppsnav</groupId>
                 <artifactId>ec-api-user</artifactId>
                 <version>${project.version}</version>
             </dependency>
