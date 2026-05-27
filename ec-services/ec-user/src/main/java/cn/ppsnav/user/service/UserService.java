@@ -8,7 +8,9 @@ import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
+import cn.ppsnav.user.model.vo.UserAdminVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.Valid;
 
@@ -66,4 +68,30 @@ public interface UserService extends IService<User> {
      * @param dto 包含 remove（要移除的权限码）和 add（要添加的权限码）
      */
     void updatePrivileges(Long userId, UpdatePrivilegesDTO dto);
+
+    /**
+     * （管理员）分页搜索用户列表
+     *
+     * @param keyword 搜索词（模糊匹配 username / nickname / email），null 或空则查全部
+     * @param page 页码
+     * @param size 每页条数
+     * @return 分页 UserAdminVO
+     */
+    Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size);
+
+    /**
+     * （管理员）修改用户角色：先清空旧角色，再分配新角色
+     *
+     * @param userId   目标用户 ID
+     * @param roleCode 新角色码（100=管理员 200=专家 300=普通用户）
+     */
+    void updateUserRole(Long userId, Integer roleCode);
+
+    /**
+     * （管理员）修改用户状态
+     *
+     * @param userId 目标用户 ID
+     * @param status 新状态（0=禁用 1=正常 2=锁定）
+     */
+    void updateUserStatus(Long userId, Integer status);
 }
