@@ -1,5 +1,6 @@
 package cn.ppsnav.expert.service.impl;
 
+import cn.ppsnav.api.consult.client.ConsultFeignClient;
 import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.api.expert.dto.ExpertCardDTO;
 import cn.ppsnav.expert.mapper.ExpertMapper;
@@ -8,17 +9,22 @@ import cn.ppsnav.expert.model.enums.ExpertStatus;
 import cn.ppsnav.expert.service.ExpertService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 专家主表 Service 实现
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
         implements ExpertService {
+
+    private final ConsultFeignClient consultFeignClient;
 
     @Override
     public List<ExpertCardDTO> getRecommendExperts(int limit) {
@@ -30,7 +36,18 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .last("LIMIT " + safeLimit)
                 .list();
 
-        return experts.stream().map(this::toCardDTO).toList();
+        // 查询在线专家 ID（降级：Feign 失败时全部视为离线）
+        Set<Long> onlineIds;
+        try {
+            onlineIds = consultFeignClient.getOnlineExpertIds();
+            if (onlineIds == null) onlineIds = Set.of();
+        } catch (Exception e) {
+            log.warn("[ExpertService] 查询在线专家 ID 失败，降级为全部离线: {}", e.getMessage());
+            onlineIds = Set.of();
+        }
+
+        final Set<Long> finalOnlineIds = onlineIds;
+        return experts.stream().map(e -> toCardDTO(e, finalOnlineIds)).toList();
     }
 
     @Override
@@ -59,8 +76,8 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .setStatus(expert.getStatus().name());
     }
 
-    /** Expert 实体 → ExpertCardDTO */
-    private ExpertCardDTO toCardDTO(Expert expert) {
+    /** Expert 实体 → ExpertCardDTO（含在线状态） */
+    private ExpertCardDTO toCardDTO(Expert expert, Set<Long> onlineIds) {
         return new ExpertCardDTO()
                 .setId(expert.getId())
                 .setRealName(expert.getRealName())
@@ -68,6 +85,7 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .setRoleType(expert.getRoleType().name())
                 .setBio(expert.getBio())
                 .setLastActiveAt(expert.getLastActiveAt() != null
-                        ? expert.getLastActiveAt().toString() : null);
+                        ? expert.getLastActiveAt().toString() : null)
+                .setIsOnline(onlineIds.contains(expert.getId()));
     }
 }

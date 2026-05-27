@@ -55,6 +55,11 @@
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-expert</artifactId>
         </dependency>
+        <!-- 消费：咨询服务（查询在线专家 ID） -->
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-consult</artifactId>
+        </dependency>
         <!-- 消费：通知服务、用户服务 -->
         <dependency>
             <groupId>cn.ppsnav</groupId>

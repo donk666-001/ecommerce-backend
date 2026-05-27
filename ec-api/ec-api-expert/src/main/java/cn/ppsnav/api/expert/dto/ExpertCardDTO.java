@@ -21,4 +21,6 @@ public class ExpertCardDTO {
     private String bio;
     /** 最后活跃时间（ISO-8601） */
     private String lastActiveAt;
+    /** 当前是否在线（STOMP 连接活跃）；由消费方 ec-expert 调用 ec-consult 内部接口填充 */
+    private Boolean isOnline;
 }
