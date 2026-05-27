@@ -3,13 +3,14 @@ package cn.ppsnav.content.controller;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.content.model.dto.MenstrualCalendarQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualDayDetailQueryDTO;
-import cn.ppsnav.content.model.dto.MenstrualPredictQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualRecordCreateDTO;
 import cn.ppsnav.content.model.vo.MenstrualCalendarVO;
 import cn.ppsnav.content.model.vo.MenstrualDayDetailVO;
 import cn.ppsnav.content.model.vo.MenstrualPredictVO;
 import cn.ppsnav.content.model.vo.MenstrualRecordCreateVO;
 import cn.ppsnav.content.service.MenstrualService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,16 +19,19 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/menstrual")
 @RequiredArgsConstructor
+@Tag(name = "养生智库-经期管理", description = "经期记录、月历、日详情、经期预测")
 public class MenstrualController {
 
     private final MenstrualService menstrualService;
 
     @PostMapping("/record")
+    @Operation(summary = "新增经期记录", description = "记录某天的经期阶段、多个身体状态和各自痛苦程度")
     public Result<MenstrualRecordCreateVO> createRecord(@RequestBody MenstrualRecordCreateDTO request) {
         return Result.success(menstrualService.createRecord(request));
     }
 
     @GetMapping("/calendar")
+    @Operation(summary = "查询经期月历", description = "根据用户ID和年月查询整个月历及经期状态")
     public Result<MenstrualCalendarVO> calendar(@RequestParam Long userId,
                                                 @RequestParam Integer year,
                                                 @RequestParam Integer month) {
@@ -39,6 +43,7 @@ public class MenstrualController {
     }
 
     @GetMapping("/day-detail")
+    @Operation(summary = "查询经期日详情", description = "根据用户ID和日期查询当日经期详情及推荐方案")
     public Result<MenstrualDayDetailVO> dayDetail(@RequestParam Long userId,
                                                   @RequestParam LocalDate date) {
         MenstrualDayDetailQueryDTO dto = new MenstrualDayDetailQueryDTO();
@@ -48,9 +53,8 @@ public class MenstrualController {
     }
 
     @GetMapping("/predict")
+    @Operation(summary = "预测下次经期", description = "根据历史经期开始日预测下次经期开始时间、结束时间和置信度")
     public Result<MenstrualPredictVO> predict(@RequestParam Long userId) {
-        MenstrualPredictQueryDTO dto = new MenstrualPredictQueryDTO();
-        dto.setUserId(userId);
-        return Result.success(menstrualService.predict(dto));
+        return Result.success(menstrualService.predict(userId));
     }
 }

@@ -1,31 +1,31 @@
 package cn.ppsnav.content.model.vo;
 
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@Value
+@Data
 @Builder
 public class MenstrualCalendarVO {
-    Integer year;
-    Integer month;
-    LocalDate monthStart;
-    LocalDate monthEnd;
-    LocalDate calendarStart;
-    LocalDate calendarEnd;
-    List<DayVO> days;
+    private Integer year;
+    private Integer month;
+    private LocalDate monthStart;
+    private LocalDate monthEnd;
+    private LocalDate calendarStart;
+    private LocalDate calendarEnd;
+    private List<DayVO> days;
 
-    @Value
+    @Data
     @Builder
     public static class DayVO {
-        LocalDate date;
-        boolean currentMonth;
-        boolean hasRecord;
-        Integer cyclePhase;
-        Integer bodyStatus;
-        Integer painLevel;
-        String dayLabel;
+        private LocalDate date;
+        private boolean currentMonth;
+        private boolean hasRecord;
+        private Integer cyclePhase;
+        private Integer bodyStatus;
+        private Integer painLevel;
+        private String dayLabel;
     }
 }

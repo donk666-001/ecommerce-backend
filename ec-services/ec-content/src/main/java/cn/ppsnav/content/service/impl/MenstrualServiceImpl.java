@@ -5,7 +5,6 @@ import cn.ppsnav.content.mapper.MenstrualRecordItemMapper;
 import cn.ppsnav.content.mapper.MenstrualRecordMapper;
 import cn.ppsnav.content.model.dto.MenstrualCalendarQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualDayDetailQueryDTO;
-import cn.ppsnav.content.model.dto.MenstrualPredictQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualRecordCreateDTO;
 import cn.ppsnav.content.model.entity.MenstrualHealthPlan;
 import cn.ppsnav.content.model.entity.MenstrualRecord;
@@ -160,13 +159,13 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
     }
 
     @Override
-    public MenstrualPredictVO predict(MenstrualPredictQueryDTO dto) {
-        if (dto.getUserId() == null) {
+    public MenstrualPredictVO predict(Long userId) {
+        if (userId == null) {
             throw new IllegalArgumentException("userId 不能为空");
         }
 
         List<MenstrualRecord> periodStarts = menstrualRecordMapper.selectList(new LambdaQueryWrapper<MenstrualRecord>()
-                .eq(MenstrualRecord::getUserId, dto.getUserId())
+                .eq(MenstrualRecord::getUserId, userId)
                 .eq(MenstrualRecord::getCyclePhase, 1)
                 .orderByAsc(MenstrualRecord::getRecordDate));
 
@@ -192,7 +191,7 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
 
         LocalDate lastStart = periodStarts.get(periodStarts.size() - 1).getRecordDate();
         int averageCycleDays = cycleDaysList.isEmpty() ? 28 : (int) Math.round(cycleDaysList.stream().mapToInt(Integer::intValue).average().orElse(28));
-        int averagePeriodDays = estimatePeriodDays(dto.getUserId());
+        int averagePeriodDays = estimatePeriodDays(userId);
         LocalDate nextStart = lastStart.plusDays(averageCycleDays);
         LocalDate nextEnd = nextStart.plusDays(Math.max(averagePeriodDays - 1, 0));
 
@@ -200,7 +199,7 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
         String confidenceLevel = confidenceScore >= 0.85 ? "HIGH" : confidenceScore >= 0.65 ? "MEDIUM" : "LOW";
 
         return MenstrualPredictVO.builder()
-                .userId(dto.getUserId())
+                .userId(userId)
                 .lastPeriodStartDate(lastStart)
                 .predictedNextPeriodStartDate(nextStart)
                 .predictedNextPeriodEndDate(nextEnd)

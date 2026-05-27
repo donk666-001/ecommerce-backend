@@ -1,23 +1,23 @@
 package cn.ppsnav.content.model.vo;
 
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@Value
+@Data
 @Builder
 public class MenstrualRecordCreateVO {
-    Long userId;
-    LocalDate recordDate;
-    Integer cyclePhase;
-    List<BodyStatusItemVO> bodyStatuses;
+    private Long userId;
+    private LocalDate recordDate;
+    private Integer cyclePhase;
+    private List<BodyStatusItemVO> bodyStatuses;
 
-    @Value
+    @Data
     @Builder
     public static class BodyStatusItemVO {
-        Integer bodyStatus;
-        Integer painLevel;
+        private Integer bodyStatus;
+        private Integer painLevel;
     }
 }

@@ -1,28 +1,28 @@
 package cn.ppsnav.content.model.vo;
 
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@Value
+@Data
 @Builder
 public class MenstrualPredictVO {
-    Long userId;
-    LocalDate lastPeriodStartDate;
-    LocalDate predictedNextPeriodStartDate;
-    LocalDate predictedNextPeriodEndDate;
-    Integer averageCycleDays;
-    Integer averagePeriodDays;
-    String confidenceLevel;
-    Double confidenceScore;
-    List<CycleHistoryVO> historyCycles;
+    private Long userId;
+    private LocalDate lastPeriodStartDate;
+    private LocalDate predictedNextPeriodStartDate;
+    private LocalDate predictedNextPeriodEndDate;
+    private Integer averageCycleDays;
+    private Integer averagePeriodDays;
+    private String confidenceLevel;
+    private Double confidenceScore;
+    private List<CycleHistoryVO> historyCycles;
 
-    @Value
+    @Data
     @Builder
     public static class CycleHistoryVO {
-        LocalDate startDate;
-        Integer cycleDays;
+        private LocalDate startDate;
+        private Integer cycleDays;
     }
 }

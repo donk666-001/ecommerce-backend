@@ -4,19 +4,19 @@ import cn.ppsnav.content.model.entity.DietTherapyRecipe;
 import cn.ppsnav.content.model.entity.SolarTerm;
 import cn.ppsnav.content.model.entity.SolarTermHealthContent;
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Value
+@Data
 @Builder
 public class CurrentSolarTermVO {
-    LocalDateTime queryTime;
-    SolarTermVO solarTerm;
-    List<HealthContentVO> healthContents;
-    List<DietTherapyRecipeVO> dietTherapyRecipes;
+    private LocalDateTime queryTime;
+    private SolarTermVO solarTerm;
+    private List<HealthContentVO> healthContents;
+    private List<DietTherapyRecipeVO> dietTherapyRecipes;
 
     public static CurrentSolarTermVO of(
             SolarTerm term,
@@ -53,36 +53,36 @@ public class CurrentSolarTermVO {
                 .build();
     }
 
-    @Value
+    @Data
     @Builder
     public static class SolarTermVO {
-        Long id;
-        Integer termNo;
-        String termName;
-        LocalDateTime startTime;
-        LocalDateTime endTime;
-        String shortDesc;
-        String longDesc;
+        private Long id;
+        private Integer termNo;
+        private String termName;
+        private LocalDateTime startTime;
+        private LocalDateTime endTime;
+        private String shortDesc;
+        private String longDesc;
     }
 
-    @Value
+    @Data
     @Builder
     public static class HealthContentVO {
-        Long id;
-        Integer contentType;
-        String contentTitle;
-        String contentIcon;
-        String contentText;
-        Integer sortOrder;
+        private Long id;
+        private Integer contentType;
+        private String contentTitle;
+        private String contentIcon;
+        private String contentText;
+        private Integer sortOrder;
     }
 
-    @Value
+    @Data
     @Builder
     public static class DietTherapyRecipeVO {
-        Long id;
-        String foodName;
-        Integer propertyLevel;
-        String effectText;
-        String usageNote;
+        private Long id;
+        private String foodName;
+        private Integer propertyLevel;
+        private String effectText;
+        private String usageNote;
     }
 }
