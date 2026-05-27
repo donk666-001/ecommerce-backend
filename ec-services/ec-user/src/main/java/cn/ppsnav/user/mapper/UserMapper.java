@@ -25,4 +25,11 @@ public interface UserMapper extends BaseMapper<User> {
      * @param roleIds 角色ID列表
      */
     void insertUserRoleRelations(@Param("userId") Long userId, @Param("roleIds") List<Long> roleIds);
+
+    /**
+     * 删除用户角色关联
+     * @param userId 用户ID
+     * @param roleId 角色ID
+     */
+    void deleteUserRoleRelation(@Param("userId") Long userId, @Param("roleId") Long roleId);
 }

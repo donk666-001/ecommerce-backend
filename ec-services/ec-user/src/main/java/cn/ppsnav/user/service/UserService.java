@@ -1,5 +1,6 @@
 package cn.ppsnav.user.service;
 
+import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.Response;
@@ -58,4 +59,11 @@ public interface UserService extends IService<User> {
      * @param dto    昵称 + 性别（均可选）
      */
     void updateProfile(Long userId, UpdateProfileDTO dto);
+
+    /**
+     * 更新用户角色权限（供内部服务 Feign 调用）
+     * @param userId 目标用户 ID
+     * @param dto 包含 remove（要移除的权限码）和 add（要添加的权限码）
+     */
+    void updatePrivileges(Long userId, UpdatePrivilegesDTO dto);
 }

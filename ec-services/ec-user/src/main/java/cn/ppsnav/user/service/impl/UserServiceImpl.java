@@ -1,5 +1,6 @@
 package cn.ppsnav.user.service.impl;
 
+import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.enums.ResponseCode;
@@ -205,14 +206,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(ResponseCode.USER_NOT_FOUND);
         }
         // 映射到 DTO，仅返回基础字段，不含密码哈希
-        UserInfoDTO dto = new UserInfoDTO()
+        return new UserInfoDTO()
                 .setId(user.getId())
                 .setUsername(user.getUsername())
                 .setEmail(user.getEmail())
                 .setNickname(user.getNickname())
                 .setStatus(user.getStatus())
-                .setGender(user.getGender());
-        return dto;
+                .setGender(user.getGender())
+                .setPhone(user.getPhone());
     }
 
     /**
@@ -235,6 +236,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         if (hasUpdate) {
             update(wrapper);
+        }
+    }
+
+    /**
+     * 更新用户角色权限码，供专家审核通过时调用（remove=[300], add=[200]）
+     */
+    @Override
+    public void updatePrivileges(Long userId, UpdatePrivilegesDTO dto) {
+        if (dto.getRemove() != null) {
+            for (Integer code : dto.getRemove()) {
+                Role role = roleService.getByCode(code.longValue());
+                if (role != null) {
+                    getBaseMapper().deleteUserRoleRelation(userId, role.getId());
+                }
+            }
+        }
+        if (dto.getAdd() != null) {
+            for (Integer code : dto.getAdd()) {
+                Role role = roleService.getByCode(code.longValue());
+                if (role != null && !getBaseMapper().existsUserRoleRelation(userId, role.getId())) {
+                    getBaseMapper().insertUserRoleRelations(userId, List.of(role.getId()));
+                }
+            }
         }
     }
 }

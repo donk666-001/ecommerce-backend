@@ -14,4 +14,10 @@ public class UserInfoDTO {
     private Integer status;   // 0=正常, 1=禁用
     private String email;
     private String nickname;
+
+    /** 性别：0-未知，1-男，2-女 */
+    private Integer gender;
+
+    /** 手机号（供内部服务查询，如管理员审核面板） */
+    private String phone;
 }

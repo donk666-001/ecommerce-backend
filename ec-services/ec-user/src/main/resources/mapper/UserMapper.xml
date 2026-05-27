@@ -13,4 +13,9 @@
             (#{userId}, #{roleId})
         </foreach>
     </insert>
+
+    <!-- 删除用户角色关联关系 -->
+    <delete id="deleteUserRoleRelation">
+        DELETE FROM user_role WHERE user_id = #{userId} AND role_id = #{roleId}
+    </delete>
 </mapper>
