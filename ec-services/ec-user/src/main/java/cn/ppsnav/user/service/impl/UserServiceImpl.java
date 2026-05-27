@@ -7,12 +7,14 @@ import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.mapper.UserMapper;
 import cn.ppsnav.user.model.dto.LoginDTO;
+import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.entity.Role;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.RoleService;
 import cn.ppsnav.user.service.UserService;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -69,6 +71,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setEmail(dto.getEmail());
         user.setNickname(dto.getNickname() != null ? dto.getNickname() : dto.getUsername());
+        // 性别由注册表单传入，未传时沿用实体默认值 0（未知）
+        if (dto.getGender() != null) {
+            user.setGender(dto.getGender());
+        }
 
         // 4. 保存入库（status=1、gender=0 由实体字段默认值自动填充）
         save(user);
@@ -184,7 +190,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             dto.setRole(user.getRoles().iterator().next().getId().toString());
         }
-        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname());
+        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname()).setGender(user.getGender());
         return dto;
     }
 
@@ -204,7 +210,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .setUsername(user.getUsername())
                 .setEmail(user.getEmail())
                 .setNickname(user.getNickname())
-                .setStatus(user.getStatus());
+                .setStatus(user.getStatus())
+                .setGender(user.getGender());
         return dto;
+    }
+
+    /**
+     * 更新用户昵称与性别；仅更新非 null 字段，且至少有一个字段需更新。
+     * 使用 LambdaUpdateWrapper 避免覆盖其他字段。
+     */
+    @Override
+    public void updateProfile(Long userId, UpdateProfileDTO dto) {
+        LambdaUpdateWrapper<User> wrapper = new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt);
+        boolean hasUpdate = false;
+        if (dto.getNickname() != null) {
+            wrapper.set(User::getNickname, dto.getNickname());
+            hasUpdate = true;
+        }
+        if (dto.getGender() != null) {
+            wrapper.set(User::getGender, dto.getGender());
+            hasUpdate = true;
+        }
+        if (hasUpdate) {
+            update(wrapper);
+        }
     }
 }
