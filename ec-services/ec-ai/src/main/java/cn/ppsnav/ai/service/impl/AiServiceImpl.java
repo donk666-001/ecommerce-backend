@@ -23,8 +23,9 @@ import java.util.Map;
 @Service
 public class AiServiceImpl implements AiService {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
     private final String model;
 
     private static final String CHAT_SYSTEM =
@@ -35,18 +36,17 @@ public class AiServiceImpl implements AiService {
     private static final String SUMMARY_SYSTEM =
             "你是中医预问诊助手。根据对话历史，严格按如下 JSON 格式输出（不含任何其他内容）：\n" +
             "{\"mainComplaint\":\"\",\"courseOfDisease\":\"\",\"symptoms\":[],\"trigger\":\"\"," +
-            "\"riskLevel\":\"low|medium|high\",\"suggestionDirection\":\"\"}";
+            "\"riskLevel\":\"low|medium|high\",\"suggestionDirection\":\"\"}\n" +
+            "注意：对话中未提及的字段（如病程、诱因）请填写「未提及」，不要留空字符串。";
 
     public AiServiceImpl(
             @Value("${deepseek.base-url:https://api.deepseek.com}") String baseUrl,
             @Value("${deepseek.api-key:sk-placeholder}") String apiKey,
-            @Value("${deepseek.model:deepseek-chat}") String model,
-            ObjectMapper objectMapper) {
+            @Value("${deepseek.model:deepseek-chat}") String model) {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .defaultHeader("Authorization", "Bearer " + apiKey)
                 .build();
-        this.objectMapper = objectMapper;
         this.model = model;
     }
 
@@ -97,7 +97,7 @@ public class AiServiceImpl implements AiService {
                     .replaceAll("^```json\\s*", "")
                     .replaceAll("^```\\s*", "")
                     .replaceAll("```\\s*$", "");
-            return objectMapper.readValue(json, AiSummaryVO.class);
+            return OBJECT_MAPPER.readValue(json, AiSummaryVO.class);
         } catch (Exception e) {
             log.warn("AI 小结生成失败，使用兜底数据", e);
             AiSummaryVO fallback = new AiSummaryVO();

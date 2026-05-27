@@ -29,7 +29,7 @@ mybatis-plus:
 
 deepseek:
   base-url: https://api.deepseek.com
-  api-key: ${DEEPSEEK_API_KEY:sk-placeholder}
+  api-key: sk-a5c597d9525c446a942689044642dac9
   model: deepseek-chat
 
 logging:

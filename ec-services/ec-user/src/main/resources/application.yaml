@@ -24,7 +24,7 @@ spring:
       # create      - 每次启动删表重建，数据清空
       # create-drop - 启动时建表，服务关闭时删表（适合集成测试）
       # 生产环境务必改为 none 或 validate
-      ddl-auto: create
+      ddl-auto: update
     show-sql: false
     open-in-view: false
     properties:

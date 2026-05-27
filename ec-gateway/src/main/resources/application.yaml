@@ -9,6 +9,8 @@ server:
 spring:
   application:
     name: ec-gateway
+  codec:
+    max-in-memory-size: 10MB   # 网关文件上传大小限制（WebFlux 默认仅 256KB，413 错误即因此）
   cloud:
     nacos:
       discovery:

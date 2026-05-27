@@ -22,5 +22,8 @@
         <module>ec-payment</module>
         <module>ec-ai</module>
         <module>ec-notification</module>
+        <module>ec-expert</module>
+        <module>ec-consult</module>
+        <module>ec-circle</module>
     </modules>
 </project>

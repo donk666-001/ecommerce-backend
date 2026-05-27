@@ -1,9 +1,6 @@
 package cn.ppsnav.consult.model.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -59,6 +56,6 @@ public class ConsultMessage {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    @TableField("created_at")
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 }

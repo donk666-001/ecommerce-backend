@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: ec-expert
+  servlet:
+    multipart:
+      max-file-size: 10MB      # 单文件最大大小
+      max-request-size: 20MB   # 单次请求最大总大小
   cloud:
     nacos:
       discovery:
@@ -17,7 +21,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: create
+      ddl-auto: update
     show-sql: false
     open-in-view: false
     properties:

@@ -2,10 +2,8 @@ package cn.ppsnav.expert.model.entity;
 
 import cn.ppsnav.expert.model.enums.ExpertStatus;
 import cn.ppsnav.expert.model.enums.RoleType;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
+
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -43,15 +41,6 @@ public class Expert {
     @TableField("real_name")
     private String realName;
 
-    /** 所在医院/机构 */
-    @Column(name = "hospital", length = 128)
-    private String hospital;
-
-    /** 擅长方向 */
-    @Column(name = "good_at", length = 255)
-    @TableField("good_at")
-    private String goodAt;
-
     /** 个人简介（认证时填写，卡片和详情页共用） */
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;
@@ -76,11 +65,11 @@ public class Expert {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    @TableField("created_at")
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    @TableField("updated_at")
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 }

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>ec-circle</artifactId>
-    <description>圈内首页服务：推荐专家、搜索（端口 8089，无独立 DB，Feign 调 ec-expert）</description>
+    <description>圈内首页服务（端口 8089）</description>
 
     <dependencies>
         <dependency>
@@ -29,19 +29,6 @@
         <dependency>
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-common-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-openfeign</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
-        </dependency>
-        <!-- 消费：专家服务 -->
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-api-expert</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
