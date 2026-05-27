@@ -1,7 +1,9 @@
 package cn.ppsnav.user.mapper;
 
 import cn.ppsnav.user.model.entity.User;
+import cn.ppsnav.user.model.vo.UserAdminVO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -32,4 +34,9 @@ public interface UserMapper extends BaseMapper<User> {
      * @param roleId 角色ID
      */
     void deleteUserRoleRelation(@Param("userId") Long userId, @Param("roleId") Long roleId);
+
+    /**
+     * 管理员分页搜索用户（连角色表），返回 UserAdminVO
+     */
+    Page<UserAdminVO> listUsersAdmin(Page<UserAdminVO> page, @Param("keyword") String keyword);
 }

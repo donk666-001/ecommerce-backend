@@ -18,4 +18,27 @@
     <delete id="deleteUserRoleRelation">
         DELETE FROM user_role WHERE user_id = #{userId} AND role_id = #{roleId}
     </delete>
+
+    <!-- 管理员分页查询用户（含角色信息） -->
+    <select id="listUsersAdmin" resultType="cn.ppsnav.user.model.vo.UserAdminVO">
+        SELECT u.id             AS userId,
+               u.username,
+               u.nickname       AS nickname,
+               u.email,
+               u.status,
+               u.created_at     AS createdAt,
+               COALESCE(MIN(r.code), 300)          AS roleCode,
+               COALESCE(MIN(r.description), '普通用户') AS roleName
+        FROM user u
+        LEFT JOIN user_role ur ON u.id = ur.user_id
+        LEFT JOIN role r ON ur.role_id = r.id
+        WHERE u.deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">
+          AND (u.username LIKE CONCAT('%', #{keyword}, '%')
+               OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
+               OR u.email LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        GROUP BY u.id, u.username, u.nickname, u.email, u.status, u.created_at
+        ORDER BY u.id ASC
+    </select>
 </mapper>
