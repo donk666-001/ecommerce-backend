@@ -12,7 +12,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 154.219.104.242:8848
+        server-addr: 127.0.0.1:8848
         username: nacos
         password: 123456
     gateway:
@@ -29,7 +29,7 @@ spring:
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/seasonal-health/**
+                - Path=/seasonal-health/**,/sleep-records/**
 
 logging:
   level:
