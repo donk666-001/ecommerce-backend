@@ -11,5 +11,6 @@ public class SleepRecordUpdateDTO {
     private LocalDateTime sleepTime;
     private LocalDateTime wakeTime;
     private Integer sleepQuality;
+    private String sleepStage;
     private String sleepTagsJson;
 }

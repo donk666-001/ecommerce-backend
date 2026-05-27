@@ -1,26 +1,26 @@
 package cn.ppsnav.content.model.vo;
 
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@Value
+@Data
 @Builder
 public class WeeklySleepStatsVO {
-    Long userId;
-    LocalDate weekStart;
-    LocalDate weekEnd;
-    List<DailySleepVO> currentWeekRecords;
-    Integer currentWeekAverageSleepMinutes;
-    Integer lastWeekAverageSleepMinutes;
-    Integer avgDiffFromLastWeek;
+    private Long userId;
+    private LocalDate weekStart;
+    private LocalDate weekEnd;
+    private List<DailySleepVO> currentWeekRecords;
+    private Integer currentWeekAverageSleepMinutes;
+    private Integer lastWeekAverageSleepMinutes;
+    private Integer avgDiffFromLastWeek;
 
-    @Value
+    @Data
     @Builder
     public static class DailySleepVO {
-        LocalDate recordDate;
-        Integer sleepMinutes;
+        private LocalDate recordDate;
+        private Integer sleepMinutes;
     }
 }

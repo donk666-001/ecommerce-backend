@@ -1,10 +1,10 @@
 package cn.ppsnav.content.model.entity;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.annotation.IdType;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -18,9 +18,8 @@ import java.time.LocalDateTime;
 @Table(name = "sleep_record", indexes = {
         @Index(name = "idx_sleep_user_id", columnList = "user_id"),
         @Index(name = "idx_sleep_record_date", columnList = "record_date"),
-        @Index(name = "idx_sleep_user_date", columnList = "user_id,record_date")
-}, uniqueConstraints = {
-        @UniqueConstraint(name = "uk_sleep_user_date", columnNames = {"user_id", "record_date"})
+        @Index(name = "idx_sleep_user_date", columnList = "user_id,record_date"),
+        @Index(name = "idx_sleep_stage", columnList = "sleep_stage")
 })
 @TableName("sleep_record")
 public class SleepRecord {
@@ -50,9 +49,11 @@ public class SleepRecord {
     private Integer sleepQuality;
 
     /**
-     * 睡眠状态标签，JSON 数组字符串
-     * 示例：["入睡慢","多梦","沉睡"]
+     * awake / core / deep / rem
      */
+    @Column(name = "sleep_stage", nullable = false, length = 20)
+    private String sleepStage;
+
     @Lob
     @Column(name = "sleep_tags_json", columnDefinition = "TEXT")
     private String sleepTagsJson;

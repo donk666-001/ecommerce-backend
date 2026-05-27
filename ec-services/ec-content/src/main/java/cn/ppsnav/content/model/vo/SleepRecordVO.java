@@ -2,22 +2,23 @@ package cn.ppsnav.content.model.vo;
 
 import cn.ppsnav.content.model.entity.SleepRecord;
 import lombok.Builder;
-import lombok.Value;
+import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Value
+@Data
 @Builder
 public class SleepRecordVO {
-    Long id;
-    Long userId;
-    LocalDate recordDate;
-    LocalDateTime sleepTime;
-    LocalDateTime wakeTime;
-    Integer sleepMinutes;
-    Integer sleepQuality;
-    String sleepTagsJson;
+    private Long id;
+    private Long userId;
+    private LocalDate recordDate;
+    private LocalDateTime sleepTime;
+    private LocalDateTime wakeTime;
+    private Integer sleepMinutes;
+    private Integer sleepQuality;
+    private String sleepStage;
+    private String sleepTagsJson;
 
     public static SleepRecordVO from(SleepRecord e) {
         return SleepRecordVO.builder()
@@ -28,6 +29,7 @@ public class SleepRecordVO {
                 .wakeTime(e.getWakeTime())
                 .sleepMinutes(e.getSleepMinutes())
                 .sleepQuality(e.getSleepQuality())
+                .sleepStage(e.getSleepStage())
                 .sleepTagsJson(e.getSleepTagsJson())
                 .build();
     }
