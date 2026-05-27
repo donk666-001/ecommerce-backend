@@ -71,7 +71,7 @@ public class PredefinedDietTherapyRecipeConfig implements CommandLineRunner {
             for (int i = 0; i < needCount; i++) {
                 FoodTemplate t = templates.get(i % templates.size());
                 DietTherapyRecipe recipe = new DietTherapyRecipe();
-                recipe.setSolarTerm(term);
+                recipe.setSolarTermId(term.getId());
                 recipe.setFoodName(t.foodName());
                 recipe.setPropertyLevel(t.propertyLevel());
                 recipe.setEffectText(term.getTermName() + "时节建议：" + t.effectText());

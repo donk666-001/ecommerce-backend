@@ -1,4 +1,4 @@
-package cn.ppsnav.content.service;
+package cn.ppsnav.content.model.vo;
 
 import cn.ppsnav.content.model.entity.SleepRecord;
 import lombok.Builder;
@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 @Value
 @Builder
-public class SleepRecordResponse {
+public class SleepRecordVO {
     Long id;
     Long userId;
     LocalDate recordDate;
@@ -19,8 +19,8 @@ public class SleepRecordResponse {
     Integer sleepQuality;
     String sleepTagsJson;
 
-    public static SleepRecordResponse from(SleepRecord e) {
-        return SleepRecordResponse.builder()
+    public static SleepRecordVO from(SleepRecord e) {
+        return SleepRecordVO.builder()
                 .id(e.getId())
                 .userId(e.getUserId())
                 .recordDate(e.getRecordDate())

@@ -1,4 +1,4 @@
-package cn.ppsnav.content.service;
+package cn.ppsnav.content.model.vo;
 
 import lombok.Builder;
 import lombok.Value;
@@ -8,7 +8,7 @@ import java.util.List;
 
 @Value
 @Builder
-public class WeeklySleepStatsResponse {
+public class WeeklySleepStatsVO {
     Long userId;
     LocalDate weekStart;
     LocalDate weekEnd;

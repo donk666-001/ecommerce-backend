@@ -1,11 +1,11 @@
-package cn.ppsnav.content.service;
+package cn.ppsnav.content.model.dto;
 
 import lombok.Data;
 
 import java.time.LocalDateTime;
 
 @Data
-public class SleepRecordRequest {
+public class SleepRecordUpdateDTO {
     private Long id;
     private Long userId;
     private LocalDateTime sleepTime;

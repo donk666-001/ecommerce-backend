@@ -1,4 +1,4 @@
-package cn.ppsnav.content.service;
+package cn.ppsnav.content.model.vo;
 
 import cn.ppsnav.content.model.entity.DietTherapyRecipe;
 import cn.ppsnav.content.model.entity.SolarTerm;
@@ -12,19 +12,19 @@ import java.util.stream.Collectors;
 
 @Value
 @Builder
-public class CurrentSolarTermDataResponse {
+public class CurrentSolarTermVO {
     LocalDateTime queryTime;
     SolarTermVO solarTerm;
     List<HealthContentVO> healthContents;
     List<DietTherapyRecipeVO> dietTherapyRecipes;
 
-    public static CurrentSolarTermDataResponse of(
+    public static CurrentSolarTermVO of(
             SolarTerm term,
             List<SolarTermHealthContent> healthContents,
             List<DietTherapyRecipe> recipes,
             LocalDateTime queryTime
     ) {
-        return CurrentSolarTermDataResponse.builder()
+        return CurrentSolarTermVO.builder()
                 .queryTime(queryTime)
                 .solarTerm(SolarTermVO.builder()
                         .id(term.getId())

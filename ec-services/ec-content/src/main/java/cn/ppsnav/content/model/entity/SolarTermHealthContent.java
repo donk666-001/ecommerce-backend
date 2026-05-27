@@ -26,8 +26,11 @@ public class SolarTermHealthContent {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
+    @Column(name = "solar_term_id", nullable = false)
+    private Long solarTermId;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "solar_term_id", nullable = false)
+    @JoinColumn(name = "solar_term_id", insertable = false, updatable = false)
     @TableField(exist = false)
     private SolarTerm solarTerm;
 

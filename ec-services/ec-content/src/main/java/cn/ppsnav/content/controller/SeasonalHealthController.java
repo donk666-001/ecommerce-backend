@@ -1,6 +1,7 @@
 package cn.ppsnav.content.controller;
 
-import cn.ppsnav.content.service.CurrentSolarTermDataResponse;
+import cn.ppsnav.common.core.result.Result;
+import cn.ppsnav.content.model.vo.CurrentSolarTermVO;
 import cn.ppsnav.content.service.SeasonalHealthQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,12 +17,12 @@ public class SeasonalHealthController {
     private final SeasonalHealthQueryService seasonalHealthQueryService;
 
     @GetMapping("/current")
-    public CurrentSolarTermDataResponse getCurrentSolarTermData() {
-        return seasonalHealthQueryService.getCurrentSolarTermData();
+    public Result<CurrentSolarTermVO> getCurrentSolarTermData() {
+        return Result.success(seasonalHealthQueryService.getCurrentSolarTermData());
     }
 
     @GetMapping("/by-name")
-    public CurrentSolarTermDataResponse getSolarTermDataByName(@RequestParam("termName") String termName) {
-        return seasonalHealthQueryService.getSolarTermDataByName(termName);
+    public Result<CurrentSolarTermVO> getSolarTermDataByName(@RequestParam("termName") String termName) {
+        return Result.success(seasonalHealthQueryService.getSolarTermDataByName(termName));
     }
 }

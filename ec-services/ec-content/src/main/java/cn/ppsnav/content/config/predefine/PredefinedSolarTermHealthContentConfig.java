@@ -56,7 +56,7 @@ public class PredefinedSolarTermHealthContentConfig implements CommandLineRunner
         }
 
         SolarTermHealthContent content = new SolarTermHealthContent();
-        content.setSolarTerm(term);
+        content.setSolarTermId(term.getId());
         content.setContentType(contentType);
         content.setContentTitle(title);
         content.setContentIcon(icon);
