@@ -5,12 +5,14 @@ import cn.ppsnav.content.mapper.MenstrualRecordItemMapper;
 import cn.ppsnav.content.mapper.MenstrualRecordMapper;
 import cn.ppsnav.content.model.dto.MenstrualCalendarQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualDayDetailQueryDTO;
+import cn.ppsnav.content.model.dto.MenstrualPredictQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualRecordCreateDTO;
 import cn.ppsnav.content.model.entity.MenstrualHealthPlan;
 import cn.ppsnav.content.model.entity.MenstrualRecord;
 import cn.ppsnav.content.model.entity.MenstrualRecordItem;
 import cn.ppsnav.content.model.vo.MenstrualCalendarVO;
 import cn.ppsnav.content.model.vo.MenstrualDayDetailVO;
+import cn.ppsnav.content.model.vo.MenstrualPredictVO;
 import cn.ppsnav.content.model.vo.MenstrualRecordCreateVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -28,6 +32,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class MenstrualServiceImpl implements cn.ppsnav.content.service.MenstrualService {
+
+    private static final int MIN_CYCLES_FOR_PREDICTION = 3;
 
     private final MenstrualRecordMapper menstrualRecordMapper;
     private final MenstrualRecordItemMapper menstrualRecordItemMapper;
@@ -151,6 +157,77 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
                         .sortOrder(p.getSortOrder())
                         .build()).toList())
                 .build();
+    }
+
+    @Override
+    public MenstrualPredictVO predict(MenstrualPredictQueryDTO dto) {
+        if (dto.getUserId() == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+
+        List<MenstrualRecord> periodStarts = menstrualRecordMapper.selectList(new LambdaQueryWrapper<MenstrualRecord>()
+                .eq(MenstrualRecord::getUserId, dto.getUserId())
+                .eq(MenstrualRecord::getCyclePhase, 1)
+                .orderByAsc(MenstrualRecord::getRecordDate));
+
+        if (periodStarts.isEmpty()) {
+            throw new IllegalArgumentException("暂无足够经期记录，无法预测");
+        }
+
+        List<MenstrualPredictVO.CycleHistoryVO> histories = new ArrayList<>();
+        List<Integer> cycleDaysList = new ArrayList<>();
+        for (int i = 0; i < periodStarts.size(); i++) {
+            MenstrualRecord cur = periodStarts.get(i);
+            Integer cycleDays = null;
+            if (i > 0) {
+                MenstrualRecord prev = periodStarts.get(i - 1);
+                cycleDays = (int) Period.between(prev.getRecordDate(), cur.getRecordDate()).getDays();
+                cycleDaysList.add(cycleDays);
+            }
+            histories.add(MenstrualPredictVO.CycleHistoryVO.builder()
+                    .startDate(cur.getRecordDate())
+                    .cycleDays(cycleDays)
+                    .build());
+        }
+
+        LocalDate lastStart = periodStarts.get(periodStarts.size() - 1).getRecordDate();
+        int averageCycleDays = cycleDaysList.isEmpty() ? 28 : (int) Math.round(cycleDaysList.stream().mapToInt(Integer::intValue).average().orElse(28));
+        int averagePeriodDays = estimatePeriodDays(dto.getUserId());
+        LocalDate nextStart = lastStart.plusDays(averageCycleDays);
+        LocalDate nextEnd = nextStart.plusDays(Math.max(averagePeriodDays - 1, 0));
+
+        double confidenceScore = calculateConfidenceScore(cycleDaysList, averageCycleDays);
+        String confidenceLevel = confidenceScore >= 0.85 ? "HIGH" : confidenceScore >= 0.65 ? "MEDIUM" : "LOW";
+
+        return MenstrualPredictVO.builder()
+                .userId(dto.getUserId())
+                .lastPeriodStartDate(lastStart)
+                .predictedNextPeriodStartDate(nextStart)
+                .predictedNextPeriodEndDate(nextEnd)
+                .averageCycleDays(averageCycleDays)
+                .averagePeriodDays(averagePeriodDays)
+                .confidenceLevel(confidenceLevel)
+                .confidenceScore(confidenceScore)
+                .historyCycles(histories)
+                .build();
+    }
+
+    private int estimatePeriodDays(Long userId) {
+        List<MenstrualRecord> records = menstrualRecordMapper.selectList(new LambdaQueryWrapper<MenstrualRecord>()
+                .eq(MenstrualRecord::getUserId, userId)
+                .eq(MenstrualRecord::getCyclePhase, 1)
+                .orderByAsc(MenstrualRecord::getRecordDate));
+        return records.isEmpty() ? 5 : 5;
+    }
+
+    private double calculateConfidenceScore(List<Integer> cycles, int avg) {
+        if (cycles.size() < MIN_CYCLES_FOR_PREDICTION - 1) {
+            return 0.5;
+        }
+        double variance = cycles.stream().mapToDouble(c -> Math.pow(c - avg, 2)).average().orElse(0);
+        double std = Math.sqrt(variance);
+        double score = 1.0 - Math.min(std / 10.0, 0.5);
+        return Math.max(0.5, Math.min(0.99, score));
     }
 
     private Integer firstBodyStatus(MenstrualRecordCreateDTO dto) {
