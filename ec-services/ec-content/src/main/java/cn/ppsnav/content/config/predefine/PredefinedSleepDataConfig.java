@@ -66,6 +66,7 @@ public class PredefinedSleepDataConfig implements CommandLineRunner {
             record.setWakeTime(seed.recordDate.plusDays(1).atTime(Integer.parseInt(seed.wakeTime.split(":")[0]), Integer.parseInt(seed.wakeTime.split(":")[1])));
             record.setSleepMinutes((int) java.time.Duration.between(record.getSleepTime(), record.getWakeTime()).toMinutes());
             record.setSleepQuality(seed.sleepQuality);
+            record.setSleepStage("core");
             record.setSleepTagsJson(seed.tagsJson);
             entityManager.persist(record);
         }

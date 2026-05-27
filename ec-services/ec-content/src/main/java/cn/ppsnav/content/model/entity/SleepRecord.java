@@ -52,7 +52,7 @@ public class SleepRecord {
      * awake / core / deep / rem
      */
     @Column(name = "sleep_stage", nullable = false, length = 20)
-    private String sleepStage;
+    private String sleepStage = "core";
 
     @Lob
     @Column(name = "sleep_tags_json", columnDefinition = "TEXT")

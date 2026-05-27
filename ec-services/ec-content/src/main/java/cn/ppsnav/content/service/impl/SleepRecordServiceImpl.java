@@ -33,7 +33,7 @@ public class SleepRecordServiceImpl implements SleepRecordService {
     @Transactional
     public SleepRecordVO createSleepRecord(SleepRecordCreateDTO dto) {
         validateCreate(dto.getUserId(), dto.getSleepTime(), dto.getWakeTime(), dto.getSleepQuality(), dto.getSleepStage());
-        LocalDate recordDate = dto.getSleepTime().atZone(CN_ZONE).toLocalDate();
+        LocalDate recordDate = dto.getSleepTime().atZoneSameInstant(CN_ZONE).toLocalDate();
 
         SleepRecord entity = buildEntity(new SleepRecord(), dto.getUserId(), recordDate, dto.getSleepTime(), dto.getWakeTime(),
                 dto.getSleepQuality(), dto.getSleepStage(), dto.getSleepTagsJson());
@@ -54,7 +54,7 @@ public class SleepRecordServiceImpl implements SleepRecordService {
             throw new IllegalArgumentException("睡眠记录不存在，id=" + dto.getId());
         }
 
-        LocalDate recordDate = dto.getSleepTime().atZone(CN_ZONE).toLocalDate();
+        LocalDate recordDate = dto.getSleepTime().atZoneSameInstant(CN_ZONE).toLocalDate();
         buildEntity(entity, dto.getUserId(), recordDate, dto.getSleepTime(), dto.getWakeTime(), dto.getSleepQuality(), dto.getSleepStage(), dto.getSleepTagsJson());
         sleepRecordMapper.updateById(entity);
         return SleepRecordVO.from(entity);
