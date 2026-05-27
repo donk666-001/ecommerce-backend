@@ -4,6 +4,7 @@ import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.LoginDTO;
+import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
@@ -49,4 +50,12 @@ public interface UserService extends IService<User> {
      * @return 用户基础信息
      */
     UserInfoDTO getUserById(Long userId);
+
+    /**
+     * 更新用户昵称与性别（null 字段跳过不更新）
+     *
+     * @param userId 目标用户 ID
+     * @param dto    昵称 + 性别（均可选）
+     */
+    void updateProfile(Long userId, UpdateProfileDTO dto);
 }
