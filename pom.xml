@@ -98,6 +98,26 @@
                 <artifactId>ec-api-payment</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>cn.ppsnav</groupId>
+                <artifactId>ec-api-expert</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.ppsnav</groupId>
+                <artifactId>ec-api-notification</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.ppsnav</groupId>
+                <artifactId>ec-api-ai</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.ppsnav</groupId>
+                <artifactId>ec-api-consult</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- JWT 依赖版本管理 -->
             <dependency>

@@ -19,5 +19,9 @@
         <module>ec-api-product</module>
         <module>ec-api-order</module>
         <module>ec-api-payment</module>
+        <module>ec-api-expert</module>
+        <module>ec-api-notification</module>
+        <module>ec-api-ai</module>
+        <module>ec-api-consult</module>
     </modules>
 </project>
