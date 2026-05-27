@@ -25,4 +25,8 @@ public class UserRegisterDTO {
 
     @Schema(description = "昵称（可选）", example = "测试用户1")
     private String nickname;
+
+    /** 性别：0-未知，1-男，2-女（可选，不传默认 0） */
+    @Schema(description = "性别：0-未知，1-男，2-女", example = "1")
+    private Integer gender;
 }
