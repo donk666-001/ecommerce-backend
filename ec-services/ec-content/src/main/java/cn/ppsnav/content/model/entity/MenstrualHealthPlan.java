@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 经期养生方案表。
  * 对应数据库表：menstrual_health_plan
- * 用于存储不同经期阶段对应的养生建议、方案内容和排序。
+ * 用于存储月经期、卵泡期、排卵期、黄体期四个阶段对应的养生建议、方案内容和排序。
  */
 @Data
 @Entity
@@ -33,7 +33,7 @@ public class MenstrualHealthPlan {
     private Long id;
 
     /**
-     * 经期阶段：1=经期 2=排卵期 3=安全期 4=预测经期 5=经前期 6=经后恢复期
+     * 月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期
      */
     @Column(name = "cycle_phase", nullable = false)
     private Integer cyclePhase;

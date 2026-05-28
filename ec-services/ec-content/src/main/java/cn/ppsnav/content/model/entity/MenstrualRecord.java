@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 /**
  * 经期记录主表。
  * 对应数据库表：menstrual_record
- * 用于存储用户经期阶段、身体状态、痛苦程度等每日经期记录。
+ * 用于存储用户每天所属的月经周期阶段、身体状态和疼痛程度。
  */
 @Data
 @Entity
@@ -44,7 +44,7 @@ public class MenstrualRecord {
     private LocalDate recordDate;
 
     /**
-     * 经期阶段：1=经期 2=排卵期 3=安全期 4=预测经期 5=经前期 6=经后恢复期
+     * 月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期
      */
     @Column(name = "cycle_phase", nullable = false)
     private Integer cyclePhase;

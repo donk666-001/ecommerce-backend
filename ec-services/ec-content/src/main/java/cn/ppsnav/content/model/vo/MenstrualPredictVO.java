@@ -1,5 +1,6 @@
 package cn.ppsnav.content.model.vo;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -8,6 +9,7 @@ import java.util.List;
 
 @Data
 @Builder
+@Schema(description = "经期预测返回")
 public class MenstrualPredictVO {
     private Long userId;
     private LocalDate lastPeriodStartDate;

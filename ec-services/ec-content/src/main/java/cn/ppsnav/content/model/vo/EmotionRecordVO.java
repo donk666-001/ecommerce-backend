@@ -1,6 +1,7 @@
 package cn.ppsnav.content.model.vo;
 
 import cn.ppsnav.content.model.entity.EmotionRecord;
+import cn.ppsnav.content.model.enums.EmotionScoreType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
@@ -30,22 +31,8 @@ public class EmotionRecordVO {
                 .userId(e.getUserId())
                 .recordDate(e.getRecordDate())
                 .emotionScore(e.getEmotionScore())
-                .emotionText(toText(e.getEmotionScore()))
+                .emotionText(EmotionScoreType.toText(e.getEmotionScore()))
                 .note(e.getNote())
                 .build();
-    }
-
-    public static String toText(Integer score) {
-        if (score == null) {
-            return null;
-        }
-        return switch (score) {
-            case 1 -> "很差";
-            case 2 -> "低落";
-            case 3 -> "平静";
-            case 4 -> "愉悦";
-            case 5 -> "极佳";
-            default -> throw new IllegalArgumentException("emotionScore 必须在 1~5 之间");
-        };
     }
 }

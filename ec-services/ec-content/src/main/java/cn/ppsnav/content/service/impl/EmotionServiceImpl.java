@@ -3,6 +3,7 @@ package cn.ppsnav.content.service.impl;
 import cn.ppsnav.content.mapper.EmotionRecordMapper;
 import cn.ppsnav.content.model.dto.EmotionRecordCreateDTO;
 import cn.ppsnav.content.model.entity.EmotionRecord;
+import cn.ppsnav.content.model.enums.EmotionScoreType;
 import cn.ppsnav.content.model.vo.Emotion17DaysVO;
 import cn.ppsnav.content.model.vo.EmotionRecordVO;
 import cn.ppsnav.content.service.EmotionService;
@@ -57,7 +58,7 @@ public class EmotionServiceImpl implements EmotionService {
         List<Emotion17DaysVO.DayEmotionVO> days = records.stream().map(r -> Emotion17DaysVO.DayEmotionVO.builder()
                 .recordDate(r.getRecordDate())
                 .emotionScore(r.getEmotionScore())
-                .emotionText(EmotionRecordVO.toText(r.getEmotionScore()))
+                .emotionText(EmotionScoreType.toText(r.getEmotionScore()))
                 .build()).toList();
 
         double avg = records.isEmpty() ? 0D : records.stream().mapToInt(EmotionRecord::getEmotionScore).average().orElse(0D);
@@ -66,7 +67,7 @@ public class EmotionServiceImpl implements EmotionService {
                 .userId(userId)
                 .days(days)
                 .averageScore(round2(avg))
-                .averageText(toAverageText(avg))
+                .averageText(EmotionScoreType.toAverageText(avg))
                 .build();
     }
 
@@ -74,20 +75,10 @@ public class EmotionServiceImpl implements EmotionService {
         if (dto.getUserId() == null || dto.getRecordDate() == null || dto.getEmotionScore() == null) {
             throw new IllegalArgumentException("userId/recordDate/emotionScore 不能为空");
         }
-        if (dto.getEmotionScore() < 1 || dto.getEmotionScore() > 5) {
-            throw new IllegalArgumentException("emotionScore 必须在 1~5 之间");
-        }
+        EmotionScoreType.fromScore(dto.getEmotionScore());
     }
 
     private double round2(double v) {
         return Math.round(v * 100.0) / 100.0;
-    }
-
-    private String toAverageText(double avg) {
-        if (avg <= 1) return "很差";
-        if (avg <= 2) return "低落";
-        if (avg <= 3) return "平静";
-        if (avg <= 4) return "愉悦";
-        return "极佳";
     }
 }

@@ -9,10 +9,14 @@ import cn.ppsnav.content.model.dto.MenstrualRecordCreateDTO;
 import cn.ppsnav.content.model.entity.MenstrualHealthPlan;
 import cn.ppsnav.content.model.entity.MenstrualRecord;
 import cn.ppsnav.content.model.entity.MenstrualRecordItem;
+import cn.ppsnav.content.model.enums.MenstrualBodyStatus;
+import cn.ppsnav.content.model.enums.MenstrualCyclePhase;
+import cn.ppsnav.content.model.enums.MenstrualPainLevel;
 import cn.ppsnav.content.model.vo.MenstrualCalendarVO;
 import cn.ppsnav.content.model.vo.MenstrualDayDetailVO;
 import cn.ppsnav.content.model.vo.MenstrualPredictVO;
 import cn.ppsnav.content.model.vo.MenstrualRecordCreateVO;
+import cn.ppsnav.content.service.MenstrualService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,14 +27,13 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class MenstrualServiceImpl implements cn.ppsnav.content.service.MenstrualService {
+public class MenstrualServiceImpl implements MenstrualService {
 
     private static final int MIN_CYCLES_FOR_PREDICTION = 3;
 
@@ -166,7 +169,7 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
 
         List<MenstrualRecord> periodStarts = menstrualRecordMapper.selectList(new LambdaQueryWrapper<MenstrualRecord>()
                 .eq(MenstrualRecord::getUserId, userId)
-                .eq(MenstrualRecord::getCyclePhase, 1)
+                .eq(MenstrualRecord::getCyclePhase, MenstrualCyclePhase.MENSTRUAL.getCode())
                 .orderByAsc(MenstrualRecord::getRecordDate));
 
         if (periodStarts.isEmpty()) {
@@ -214,7 +217,7 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
     private int estimatePeriodDays(Long userId) {
         List<MenstrualRecord> records = menstrualRecordMapper.selectList(new LambdaQueryWrapper<MenstrualRecord>()
                 .eq(MenstrualRecord::getUserId, userId)
-                .eq(MenstrualRecord::getCyclePhase, 1)
+                .eq(MenstrualRecord::getCyclePhase, MenstrualCyclePhase.MENSTRUAL.getCode())
                 .orderByAsc(MenstrualRecord::getRecordDate));
         return records.isEmpty() ? 5 : 5;
     }
@@ -239,25 +242,20 @@ public class MenstrualServiceImpl implements cn.ppsnav.content.service.Menstrual
 
     private String labelOf(MenstrualRecord r) {
         if (r == null) return "";
-        return switch (r.getCyclePhase()) {
-            case 1 -> "经期";
-            case 2 -> "排卵期";
-            case 3 -> "安全期";
-            case 4 -> "预测经期";
-            case 5 -> "经前期";
-            case 6 -> "经后恢复期";
-            default -> "";
-        };
+        return MenstrualCyclePhase.toText(r.getCyclePhase());
     }
 
     private void validateCreate(MenstrualRecordCreateDTO dto) {
         if (dto.getUserId() == null || dto.getRecordDate() == null || dto.getCyclePhase() == null || dto.getBodyStatuses() == null || dto.getBodyStatuses().isEmpty()) {
             throw new IllegalArgumentException("userId/recordDate/cyclePhase/bodyStatuses 不能为空");
         }
+        MenstrualCyclePhase.fromCode(dto.getCyclePhase());
         for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
             if (item.getBodyStatus() == null || item.getPainLevel() == null) {
                 throw new IllegalArgumentException("bodyStatuses 中 bodyStatus/painLevel 不能为空");
             }
+            MenstrualBodyStatus.fromCode(item.getBodyStatus());
+            MenstrualPainLevel.fromCode(item.getPainLevel());
         }
     }
 

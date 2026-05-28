@@ -11,6 +11,7 @@ import cn.ppsnav.content.model.entity.PsychologicalScaleOption;
 import cn.ppsnav.content.model.entity.PsychologicalScaleQuestion;
 import cn.ppsnav.content.model.entity.PsychologicalScaleTestAnswer;
 import cn.ppsnav.content.model.entity.PsychologicalScaleTestRecord;
+import cn.ppsnav.content.model.enums.PsychologicalScaleCode;
 import cn.ppsnav.content.model.vo.PsychologicalScaleLatestVO;
 import cn.ppsnav.content.model.vo.PsychologicalScaleQuestionVO;
 import cn.ppsnav.content.model.vo.PsychologicalScaleTestResultVO;
@@ -228,6 +229,7 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
     }
 
     private PsychologicalScale getActiveScale(String scaleCode) {
+        PsychologicalScaleCode.fromCode(scaleCode);
         PsychologicalScale scale = scaleMapper.selectOne(new LambdaQueryWrapper<PsychologicalScale>()
                 .eq(PsychologicalScale::getScaleCode, scaleCode)
                 .eq(PsychologicalScale::getStatus, 1));
