@@ -1,15 +1,13 @@
 package cn.ppsnav.content.service.impl;
 
 import cn.ppsnav.content.mapper.MenstrualRecordMapper;
-import cn.ppsnav.content.mapper.SleepRecordMapper;
-import cn.ppsnav.content.mapper.SolarTermHealthContentMapper;
-import cn.ppsnav.content.mapper.SolarTermMapper;
 import cn.ppsnav.content.mapper.PsychologicalScaleTestRecordMapper;
+import cn.ppsnav.content.mapper.SleepRecordMapper;
+import cn.ppsnav.content.mapper.SolarTermMapper;
 import cn.ppsnav.content.model.entity.MenstrualRecord;
 import cn.ppsnav.content.model.entity.PsychologicalScaleTestRecord;
 import cn.ppsnav.content.model.entity.SleepRecord;
 import cn.ppsnav.content.model.entity.SolarTerm;
-import cn.ppsnav.content.model.entity.SolarTermHealthContent;
 import cn.ppsnav.content.model.enums.MenstrualCyclePhase;
 import cn.ppsnav.content.model.enums.SleepStageType;
 import cn.ppsnav.content.model.vo.UserProfileVO;
@@ -18,12 +16,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -33,7 +27,6 @@ import java.util.stream.Collectors;
 public class UserProfileServiceImpl implements UserProfileService {
 
     private final SolarTermMapper solarTermMapper;
-    private final SolarTermHealthContentMapper solarTermHealthContentMapper;
     private final PsychologicalScaleTestRecordMapper psychologicalScaleTestRecordMapper;
     private final MenstrualRecordMapper menstrualRecordMapper;
     private final SleepRecordMapper sleepRecordMapper;
@@ -73,11 +66,11 @@ public class UserProfileServiceImpl implements UserProfileService {
                 .eq(PsychologicalScaleTestRecord::getScaleCode, "CONSTITUTION")
                 .orderByDesc(PsychologicalScaleTestRecord::getTestDate)
                 .last("LIMIT 1"));
-        if (record == null) {
+        if (record == null || record.getResultJson() == null) {
             return "未测试体质";
         }
         String json = record.getResultJson();
-        if (json != null && json.contains("primaryConstitutionName")) {
+        if (json.contains("primaryConstitutionName")) {
             int idx = json.indexOf("primaryConstitutionName");
             String sub = json.substring(idx);
             int colon = sub.indexOf(':');
@@ -124,10 +117,10 @@ public class UserProfileServiceImpl implements UserProfileService {
             return "未记录睡眠";
         }
         double avg = records.stream().mapToInt(SleepRecord::getSleepMinutes).average().orElse(0);
-        long deepCount = records.stream().filter(r -> "deep".equalsIgnoreCase(r.getSleepStage())).count();
-        long remCount = records.stream().filter(r -> "rem".equalsIgnoreCase(r.getSleepStage())).count();
-        long coreCount = records.stream().filter(r -> "core".equalsIgnoreCase(r.getSleepStage())).count();
-        long awakeCount = records.stream().filter(r -> "awake".equalsIgnoreCase(r.getSleepStage())).count();
+        long deepCount = records.stream().filter(r -> SleepStageType.DEEP.getCode().equalsIgnoreCase(r.getSleepStage())).count();
+        long remCount = records.stream().filter(r -> SleepStageType.REM.getCode().equalsIgnoreCase(r.getSleepStage())).count();
+        long coreCount = records.stream().filter(r -> SleepStageType.CORE.getCode().equalsIgnoreCase(r.getSleepStage())).count();
+        long awakeCount = records.stream().filter(r -> SleepStageType.AWAKE.getCode().equalsIgnoreCase(r.getSleepStage())).count();
 
         if (avg < 360 || awakeCount > coreCount) return "浅睡型";
         if (deepCount >= remCount && deepCount >= coreCount) return "深睡型";
@@ -150,26 +143,35 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private List<UserProfileVO.RecommendationVO> buildRecommendations(String constitution, String solarTerm, String menstrualPhase, String sleepType) {
         List<UserProfileVO.RecommendationVO> list = new ArrayList<>();
-        list.add(UserProfileVO.RecommendationVO.builder()
-                .type("constitution")
-                .title(constitution + " 调理建议")
-                .desc("根据体质特征匹配相应饮食与作息建议")
-                .build());
-        list.add(UserProfileVO.RecommendationVO.builder()
-                .type("solar_term")
-                .title(solarTerm + " 养生方案")
-                .desc("结合当前节气生成节气养生内容")
-                .build());
-        list.add(UserProfileVO.RecommendationVO.builder()
-                .type("menstrual")
-                .title(menstrualPhase + " 养护提醒")
-                .desc("结合最近经期记录，给出阶段性建议")
-                .build());
-        list.add(UserProfileVO.RecommendationVO.builder()
-                .type("sleep")
-                .title(sleepType + " 睡眠优化")
-                .desc("结合最近睡眠数据，给出睡眠质量优化建议")
-                .build());
+        list.add(UserProfileVO.RecommendationVO.builder().type("constitution").title(constitution + " 调理建议").desc(buildConstitutionReason(constitution)).build());
+        list.add(UserProfileVO.RecommendationVO.builder().type("solar_term").title(solarTerm + " 养生方案").desc(buildSolarTermReason(solarTerm)).build());
+        list.add(UserProfileVO.RecommendationVO.builder().type("menstrual").title(menstrualPhase + " 养护提醒").desc(buildMenstrualReason(menstrualPhase)).build());
+        list.add(UserProfileVO.RecommendationVO.builder().type("sleep").title(sleepType + " 睡眠优化").desc(buildSleepReason(sleepType)).build());
         return list;
+    }
+
+    private String buildConstitutionReason(String constitution) {
+        if (constitution.contains("阴虚")) return "体质偏阴虚，优先推荐滋阴、少辛辣少熬夜的内容。";
+        if (constitution.contains("阳虚")) return "体质偏阳虚，优先推荐温补、保暖、规律作息的内容。";
+        return "基于最近一次体质测试结果生成调理建议。";
+    }
+
+    private String buildSolarTermReason(String solarTerm) {
+        return "结合当前节气 " + solarTerm + " 生成养生内容，优先展示顺应时令的调养建议。";
+    }
+
+    private String buildMenstrualReason(String menstrualPhase) {
+        if (menstrualPhase.contains("月经")) return "当前处于月经期，优先推荐温热饮食、补气养血与休息类内容。";
+        if (menstrualPhase.contains("卵泡")) return "当前处于卵泡期，优先推荐恢复体力、均衡饮食与舒展运动内容。";
+        if (menstrualPhase.contains("排卵")) return "当前处于排卵期，优先推荐疏肝解郁、适度运动与作息规律内容。";
+        if (menstrualPhase.contains("黄体")) return "当前处于黄体期，优先推荐缓解不适、少寒凉与情绪管理内容。";
+        return "基于最近经期记录生成阶段性养护建议。";
+    }
+
+    private String buildSleepReason(String sleepType) {
+        if (sleepType.contains("浅睡")) return "最近睡眠偏浅，优先推荐助眠音律与冥想引导。";
+        if (sleepType.contains("深睡")) return "最近深睡表现较好，推荐温和放松与维持节律类内容。";
+        if (sleepType.contains("梦境")) return "近期快速眼动较活跃，推荐舒缓压力与睡前放松内容。";
+        return "基于最近睡眠记录生成睡眠优化建议。";
     }
 }
