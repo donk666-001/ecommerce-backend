@@ -29,7 +29,7 @@ spring:
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**
 
 logging:
   level:

@@ -19,7 +19,10 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -80,31 +83,36 @@ public class SleepRecordServiceImpl implements SleepRecordService {
         LocalDate lastWeekStart = weekStart.minusWeeks(1);
         LocalDate lastWeekEnd = weekEnd.minusWeeks(1);
 
-        List<SleepRecord> currentWeekRecords = sleepRecordMapper.selectList(new LambdaQueryWrapper<SleepRecord>()
+        List<SleepRecord> currentWeekRecordsRaw = sleepRecordMapper.selectList(new LambdaQueryWrapper<SleepRecord>()
                 .eq(SleepRecord::getUserId, userId)
                 .between(SleepRecord::getRecordDate, weekStart, weekEnd)
+                .orderByAsc(SleepRecord::getRecordDate)
                 .orderByAsc(SleepRecord::getSleepTime));
-        List<SleepRecord> lastWeekRecords = sleepRecordMapper.selectList(new LambdaQueryWrapper<SleepRecord>()
+        List<SleepRecord> lastWeekRecordsRaw = sleepRecordMapper.selectList(new LambdaQueryWrapper<SleepRecord>()
                 .eq(SleepRecord::getUserId, userId)
                 .between(SleepRecord::getRecordDate, lastWeekStart, lastWeekEnd)
+                .orderByAsc(SleepRecord::getRecordDate)
                 .orderByAsc(SleepRecord::getSleepTime));
 
-        int currentAvg = avgMinutes(currentWeekRecords);
-        int lastAvg = avgMinutes(lastWeekRecords);
+        List<WeeklySleepStatsVO.DailySleepVO> currentWeekRecords = buildDailyCurve(weekStart, weekEnd, currentWeekRecordsRaw);
+        List<WeeklySleepStatsVO.DailySleepVO> lastWeekRecords = buildDailyCurve(lastWeekStart, lastWeekEnd, lastWeekRecordsRaw);
+
+        int currentTotal = currentWeekRecords.stream().mapToInt(v -> v.getSleepMinutes() == null ? 0 : v.getSleepMinutes()).sum();
+        int lastTotal = lastWeekRecords.stream().mapToInt(v -> v.getSleepMinutes() == null ? 0 : v.getSleepMinutes()).sum();
+        int currentAvg = currentWeekRecords.isEmpty() ? 0 : (int) Math.round((double) currentTotal / currentWeekRecords.size());
+        int lastAvg = lastWeekRecords.isEmpty() ? 0 : (int) Math.round((double) lastTotal / lastWeekRecords.size());
 
         return WeeklySleepStatsVO.builder()
                 .userId(userId)
                 .weekStart(weekStart)
                 .weekEnd(weekEnd)
-                .currentWeekRecords(currentWeekRecords.stream()
-                        .map(r -> WeeklySleepStatsVO.DailySleepVO.builder()
-                                .recordDate(r.getRecordDate())
-                                .sleepMinutes(r.getSleepMinutes())
-                                .build())
-                        .toList())
+                .currentWeekRecords(currentWeekRecords)
+                .lastWeekRecords(lastWeekRecords)
                 .currentWeekAverageSleepMinutes(currentAvg)
                 .lastWeekAverageSleepMinutes(lastAvg)
                 .avgDiffFromLastWeek(currentAvg - lastAvg)
+                .currentWeekTotalSleepMinutes(currentTotal)
+                .lastWeekTotalSleepMinutes(lastTotal)
                 .build();
     }
 
@@ -126,11 +134,22 @@ public class SleepRecordServiceImpl implements SleepRecordService {
         return AppleWatchSleepImportVO.builder().importedCount(importedCount).userId(dto.getUserId()).build();
     }
 
-    private int avgMinutes(List<SleepRecord> records) {
-        if (records == null || records.isEmpty()) {
-            return 0;
+    private List<WeeklySleepStatsVO.DailySleepVO> buildDailyCurve(LocalDate start, LocalDate end, List<SleepRecord> raw) {
+        Map<LocalDate, Integer> totalByDate = new LinkedHashMap<>();
+        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
+            totalByDate.put(d, 0);
         }
-        return (int) Math.round(records.stream().mapToInt(SleepRecord::getSleepMinutes).average().orElse(0));
+        for (SleepRecord r : raw) {
+            totalByDate.merge(r.getRecordDate(), r.getSleepMinutes(), Integer::sum);
+        }
+        List<WeeklySleepStatsVO.DailySleepVO> list = new ArrayList<>();
+        for (Map.Entry<LocalDate, Integer> entry : totalByDate.entrySet()) {
+            list.add(WeeklySleepStatsVO.DailySleepVO.builder()
+                    .recordDate(entry.getKey())
+                    .sleepMinutes(entry.getValue())
+                    .build());
+        }
+        return list;
     }
 
     private SleepRecord buildEntity(SleepRecord entity, Long userId, LocalDate recordDate, OffsetDateTime sleepTime, OffsetDateTime wakeTime,
