@@ -26,11 +26,11 @@ services:
     deploy:
       resources:
         limits:
-          memory: 700M
-          cpus: '1.0'
+          memory: 1G
+          cpus: '1.5'
         reservations:
-          memory: 384M
-          cpus: '0.25'
+          memory: 512M
+          cpus: '0.5'
 
   # Nacos 服务发现与配置中心
   nacos:
@@ -43,8 +43,10 @@ services:
       - mysql
     environment:
       MODE: standalone
-      JVM_XMS: 512m
-      JVM_XMX: 512m
+      JVM_XMS: 96m
+      JVM_XMX: 96m
+      JVM_MS: 48m
+      JVM_MMS: 48m
       # 以下是3.x版本必须添加的认证配置
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
@@ -59,10 +61,10 @@ services:
     deploy:
       resources:
         limits:
-          memory: 768M
+          memory: 320M
           cpus: '1.0'
         reservations:
-          memory: 512M
+          memory: 192M
           cpus: '0.5'
 
   # API网关服务
@@ -76,22 +78,24 @@ services:
       - nacos
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: dev
+      SPRING_PROFILES_ACTIVE: cloud
       SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
       SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
     ports:
       - "9090:9090"
     volumes:
       - /opt/serverPack/ec-gateway/ec-gateway-0.0.1-SNAPSHOT.jar:/app/ec-gateway.jar
-      - /opt/serverPack/ec-gateway/application-dev.yaml:/app/application-cloud.yaml
+      - /opt/serverPack/ec-gateway/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-gateway/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms256m -Xmx256m ec-gateway.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-gateway.jar
     deploy:
       resources:
         limits:
-          memory: 512M
+          memory: 400M
           cpus: '0.75'
         reservations:
           memory: 256M
@@ -109,10 +113,12 @@ services:
       - mysql
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: cloud
       SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
       SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
@@ -121,14 +127,14 @@ services:
       - "8082:8082"
     volumes:
       - /opt/serverPack/ec-user/ec-user-0.0.1-SNAPSHOT.jar:/app/ec-user.jar
-      - /opt/serverPack/ec-user/application-dev.yaml:/app/application-prod.yaml
+      - /opt/serverPack/ec-user/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-user/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms256m -Xmx256m ec-user.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-user.jar
     deploy:
       resources:
         limits:
-          memory: 512M
+          memory: 400M
           cpus: '0.75'
         reservations:
           memory: 256M

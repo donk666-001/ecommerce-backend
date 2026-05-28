@@ -1,0 +1,8 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: ec-user
+  profiles:
+    active: dev # 默认开发环境，生产环境通过环境变量 SPRING_PROFILES_ACTIVE=prod 覆盖

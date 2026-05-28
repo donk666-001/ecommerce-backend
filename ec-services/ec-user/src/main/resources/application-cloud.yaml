@@ -11,6 +11,8 @@ spring:
         server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:nacos:8848}
         username: ${SPRING_CLOUD_NACOS_DISCOVERY_USERNAME:nacos}
         password: ${SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD:123456}
+        access-key: ${NACOS_AUTH_IDENTITY_KEY:serverIdentity}
+        secret-key: ${NACOS_AUTH_IDENTITY_VALUE:security}
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_user?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     username: ${MYSQL_USERNAME:root}
