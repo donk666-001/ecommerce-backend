@@ -13,21 +13,21 @@ spring:
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
-#  jpa:
-#    hibernate:
-#      # DDL 策略：控制 Hibernate 如何管理表结构（注意：只管结构，不删数据）
-#      # none        - 不做任何操作，表结构完全手动维护
-#      # validate    - 启动时校验实体与表是否一致，不一致则启动失败
-#      # update      - 自动补全缺少的表/列，不删已有数据（开发环境推荐）
-#      # create      - 每次启动删表重建，数据清空
-#      # create-drop - 启动时建表，服务关闭时删表（适合集成测试）
-#      # 生产环境务必改为 none 或 validate
-#      ddl-auto: create
-#    show-sql: false
-#    open-in-view: false
-#    properties:
-#      hibernate:
-#        format_sql: true
+  jpa:
+    hibernate:
+      # DDL 策略：控制 Hibernate 如何管理表结构（注意：只管结构，不删数据）
+      # none        - 不做任何操作，表结构完全手动维护
+      # validate    - 启动时校验实体与表是否一致，不一致则启动失败
+      # update      - 自动补全缺少的表/列，不删已有数据（开发环境推荐）
+      # create      - 每次启动删表重建，数据清空
+      # create-drop - 启动时建表，服务关闭时删表（适合集成测试）
+      # 生产环境务必改为 none 或 validate
+      ddl-auto: create
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
