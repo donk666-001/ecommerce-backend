@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 经期记录明细表。
+ * 对应数据库表：menstrual_record_item
+ * 用于存储单次经期记录的多条身体状态明细。
+ */
 @Data
 @Entity
 @Table(name = "menstrual_record_item", indexes = {

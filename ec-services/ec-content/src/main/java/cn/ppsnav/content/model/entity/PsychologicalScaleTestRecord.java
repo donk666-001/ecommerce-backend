@@ -13,6 +13,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 统一量表测试记录表。
+ * 对应数据库表：psychological_scale_test_record
+ * 用于存储用户每次测试的总分、标准分、结果等级、结果描述及结果 JSON。
+ */
 @Data
 @Entity
 @Table(name = "psychological_scale_test_record", indexes = {

@@ -13,6 +13,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 经期记录主表。
+ * 对应数据库表：menstrual_record
+ * 用于存储用户经期阶段、身体状态、痛苦程度等每日经期记录。
+ */
 @Data
 @Entity
 @Table(name = "menstrual_record", indexes = {

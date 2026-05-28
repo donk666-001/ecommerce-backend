@@ -8,6 +8,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 节气养生内容表。
+ * 对应数据库表：solar_term_health_content
+ * 用于存储某个节气对应的养生建议、内容标题和展示顺序。
+ */
 @Data
 @Entity
 @Table(name = "solar_term_health_content", indexes = {

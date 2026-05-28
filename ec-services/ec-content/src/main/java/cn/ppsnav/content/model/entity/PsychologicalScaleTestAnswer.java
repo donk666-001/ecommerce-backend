@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 统一量表测试答案明细表。
+ * 对应数据库表：psychological_scale_test_answer
+ * 用于存储用户每次测试中每道题的答案、选项、得分及是否反向计分。
+ */
 @Data
 @Entity
 @Table(name = "psychological_scale_test_answer", indexes = {

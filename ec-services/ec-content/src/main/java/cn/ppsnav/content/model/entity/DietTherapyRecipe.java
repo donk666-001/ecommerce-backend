@@ -8,6 +8,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 食疗方资源表。
+ * 对应数据库表：diet_therapy_recipe
+ * 用于存储节气或体质对应的食疗方信息。
+ */
 @Data
 @Entity
 @Table(name = "diet_therapy_recipe", indexes = {

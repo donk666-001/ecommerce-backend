@@ -13,6 +13,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 情绪记录表。
+ * 对应数据库表：emotion_record
+ * 用于存储用户每日情绪评分（1~5）及备注，并支持近17日趋势查询。
+ */
 @Data
 @Entity
 @Table(name = "emotion_record", indexes = {

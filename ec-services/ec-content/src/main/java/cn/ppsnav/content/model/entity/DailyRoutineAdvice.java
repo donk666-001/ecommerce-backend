@@ -13,6 +13,11 @@ import java.time.LocalDateTime;
  * 每日作息建议表
  * 核心：将整天流程存入一个字段（routine_flow_json）
  */
+/**
+ * 每日作息建议表。
+ * 对应数据库表：daily_routine_advice
+ * 用于存储某一天的作息建议配置、内容及展示顺序。
+ */
 @Data
 @Entity
 @Table(name = "daily_routine_advice", indexes = {

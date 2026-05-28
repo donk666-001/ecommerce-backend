@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 养生智库媒体资源表。
+ * 对应数据库表：wellness_media_resource
+ * 用于存储助眠音律、冥想引导音频等媒体资源信息。
+ */
 @Data
 @Entity
 @Table(name = "wellness_media_resource", indexes = {

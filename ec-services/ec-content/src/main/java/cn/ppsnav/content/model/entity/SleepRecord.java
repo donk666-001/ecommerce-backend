@@ -13,6 +13,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 睡眠记录表。
+ * 对应数据库表：sleep_record
+ * 用于存储用户单次睡眠段记录，支持多次睡眠、苹果手表分段导入和周统计。
+ */
 @Data
 @Entity
 @Table(name = "sleep_record", indexes = {

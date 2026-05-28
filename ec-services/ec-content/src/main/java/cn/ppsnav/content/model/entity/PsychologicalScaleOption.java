@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 统一量表选项表。
+ * 对应数据库表：psychological_scale_option
+ * 用于存储题目选项、选项文字、分值及排序。
+ */
 @Data
 @Entity
 @Table(name = "psychological_scale_option", indexes = {

@@ -13,6 +13,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 作息建议表。
+ * 对应数据库表：routine_advice
+ * 用于存储用户某一天的完整作息建议时间线、摘要及适用节气。
+ */
 @Data
 @Entity
 @Table(name = "routine_advice", indexes = {

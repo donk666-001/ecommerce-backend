@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 经期养生方案表。
+ * 对应数据库表：menstrual_health_plan
+ * 用于存储不同经期阶段对应的养生建议、方案内容和排序。
+ */
 @Data
 @Entity
 @Table(name = "menstrual_health_plan", indexes = {

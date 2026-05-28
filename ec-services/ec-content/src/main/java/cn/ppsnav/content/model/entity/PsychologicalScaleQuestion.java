@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 统一量表题目表。
+ * 对应数据库表：psychological_scale_question
+ * 用于存储各量表下的题目、题号、排序以及是否反向计分。
+ */
 @Data
 @Entity
 @Table(name = "psychological_scale_question", indexes = {

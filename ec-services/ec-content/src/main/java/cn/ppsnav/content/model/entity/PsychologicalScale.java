@@ -12,6 +12,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 统一量表定义表。
+ * 对应数据库表：psychological_scale
+ * 用于存储 SAS、SDS、PSS、CONSTITUTION 等量表的基础信息。
+ */
 @Data
 @Entity
 @Table(name = "psychological_scale", indexes = {

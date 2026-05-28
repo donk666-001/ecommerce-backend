@@ -8,6 +8,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 节气主表。
+ * 对应数据库表：solar_term
+ * 用于存储二十四节气的基础信息、开始/结束时间及描述。
+ */
 @Data
 @Entity
 @Table(name = "solar_term", indexes = {
