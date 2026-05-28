@@ -1,0 +1,54 @@
+# ==========================================
+# 局域网双设备 Nacos 集群 - Mac 端
+# 部署：Nacos2（无 MySQL、无 Nginx）
+# IP：10.142.206.198 | 资源：4G 4核
+# ==========================================
+
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+services:
+  # ========== Nacos 集群节点2（Mac 端） ==========
+  nacos2:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos2
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MODE: cluster
+      # 三节点都用真实 IP:端口，确保跨主机互通
+      NACOS_SERVERS: "10.142.194.6:8841 10.142.206.198:8848"
+      # Mac 端使用默认 8848，直接映射到宿主机 8848
+      NACOS_APPLICATION_PORT: 8848
+      JVM_XMS: 128m
+      JVM_XMX: 256m
+      # 固定本机 IP，避免 Docker 容器自动获取到 172.x.x.x 内网 IP
+      JVM_EXT: "-Dnacos.inetutils.ip-address=10.142.206.198"
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      # 连接 Windows 端的 MySQL
+      MYSQL_SERVICE_HOST: 10.142.194.6
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8848:8848"   # HTTP
+      - "9848:9848"   # Client gRPC = 8848+1000
+      - "9849:9849"   # Raft gRPC  = 8848+1001
+    volumes:
+      - ./nacos2/logs:/home/nacos/logs
+      - ./nacos2/data:/home/nacos/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "1.0"
+        reservations:
+          memory: 256M
+          cpus: "0.5"

@@ -1,0 +1,54 @@
+# ==========================================
+# 双云服务器 Nacos 集群 - A 端（2核2G）
+# 部署：Nacos 单节点（无 MySQL、无 Nginx）
+# IP：112.74.58.181 | 资源：2C 2G
+# 目标内存用量：≤1.5G
+# ==========================================
+
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+services:
+  # ========== Nacos 集群节点（A 端） ==========
+  nacos-a:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos-a
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MODE: cluster
+      # 两个节点：F 端（154.219.104.242:8841）+ A 端（112.74.58.181:8848）
+      NACOS_SERVERS: "154.219.104.242:8841 112.74.58.181:8848"
+      NACOS_APPLICATION_PORT: 8848
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败
+      JVM_EXT: "-Dnacos.inetutils.ip-address=112.74.58.181"
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      # 连接 F 端 MySQL
+      MYSQL_SERVICE_HOST: 154.219.104.242
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8848:8848"   # HTTP
+      - "9848:9848"   # Client gRPC = 8848+1000
+      - "9849:9849"   # Raft gRPC  = 8848+1001
+    volumes:
+      - ./nacos-a/logs:/home/nacos/logs
+      - ./nacos-a/data:/home/nacos/data
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+        reservations:
+          memory: 512M
+          cpus: "0.5"

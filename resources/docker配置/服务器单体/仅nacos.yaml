@@ -1,0 +1,66 @@
+# 定义公共网络
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+# 定义所有服务
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0.33
+    container_name: mysql
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: e_commerce
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+      - ./mysql/conf:/etc/mysql/conf.d
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    deploy:
+      resources:
+        limits:
+          memory: 700M
+          cpus: '1.0'
+        reservations:
+          memory: 384M
+          cpus: '0.25'
+
+  # Nacos 服务发现与配置中心
+  nacos:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - mysql
+    environment:
+      MODE: standalone
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      # 以下是3.x版本必须添加的认证配置
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+    ports:
+      - "8848:8848"
+      - "8080:8080"
+      - "9848:9848"
+    volumes:
+      - ./nacos/logs:/home/nacos/logs
+      - ./nacos/data:/home/nacos/data
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
