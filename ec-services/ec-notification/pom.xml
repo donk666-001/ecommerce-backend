@@ -14,31 +14,6 @@
     <description>消息通知服务：站内信、推送、节气/经期提醒（端口 8088）</description>
 
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.alibaba.cloud</groupId>
-            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-mybatis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-        </dependency>
     </dependencies>
 
     <build>
