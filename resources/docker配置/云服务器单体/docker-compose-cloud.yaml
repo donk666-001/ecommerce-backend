@@ -26,7 +26,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 768M
           cpus: '1.5'
         reservations:
           memory: 512M
@@ -43,10 +43,10 @@ services:
       - mysql
     environment:
       MODE: standalone
-      JVM_XMS: 96m
-      JVM_XMX: 96m
-      JVM_MS: 48m
-      JVM_MMS: 48m
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_MS: 256m
+      JVM_MMS: 256m
       # 以下是3.x版本必须添加的认证配置
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
@@ -61,10 +61,10 @@ services:
     deploy:
       resources:
         limits:
-          memory: 320M
+          memory: 1G
           cpus: '1.0'
         reservations:
-          memory: 192M
+          memory: 512M
           cpus: '0.5'
 
   # API网关服务
