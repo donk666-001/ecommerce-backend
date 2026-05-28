@@ -18,7 +18,7 @@ public class SleepRecordUpdateDTO {
     private OffsetDateTime wakeTime;
     @Schema(description = "睡眠质量，1~5", example = "5")
     private Integer sleepQuality;
-    @Schema(description = "睡眠阶段：awake/core/deep/rem", example = "deep")
+    @Schema(description = "睡眠阶段：awake=清醒，core=浅睡/核心睡眠，deep=深睡，rem=快速眼动睡眠", example = "deep")
     private String sleepStage;
     @Schema(description = "睡眠标签JSON", example = "[\"多梦\"]")
     private String sleepTagsJson;

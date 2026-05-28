@@ -6,6 +6,7 @@ import cn.ppsnav.content.mapper.MenstrualRecordMapper;
 import cn.ppsnav.content.model.dto.MenstrualCalendarQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualDayDetailQueryDTO;
 import cn.ppsnav.content.model.dto.MenstrualRecordCreateDTO;
+import cn.ppsnav.content.model.dto.MenstrualRecordUpdateDTO;
 import cn.ppsnav.content.model.entity.MenstrualHealthPlan;
 import cn.ppsnav.content.model.entity.MenstrualRecord;
 import cn.ppsnav.content.model.entity.MenstrualRecordItem;
@@ -16,6 +17,7 @@ import cn.ppsnav.content.model.vo.MenstrualCalendarVO;
 import cn.ppsnav.content.model.vo.MenstrualDayDetailVO;
 import cn.ppsnav.content.model.vo.MenstrualPredictVO;
 import cn.ppsnav.content.model.vo.MenstrualRecordCreateVO;
+import cn.ppsnav.content.model.vo.MenstrualRecordUpdateVO;
 import cn.ppsnav.content.service.MenstrualService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
@@ -56,8 +58,8 @@ public class MenstrualServiceImpl implements MenstrualService {
         record.setUserId(dto.getUserId());
         record.setRecordDate(dto.getRecordDate());
         record.setCyclePhase(dto.getCyclePhase());
-        record.setBodyStatus(firstBodyStatus(dto));
-        record.setPainLevel(firstPainLevel(dto));
+        record.setBodyStatus(firstBodyStatus(dto.getBodyStatuses()));
+        record.setPainLevel(firstPainLevel(dto.getBodyStatuses()));
         menstrualRecordMapper.insert(record);
 
         for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
@@ -73,6 +75,54 @@ public class MenstrualServiceImpl implements MenstrualService {
                 .recordDate(dto.getRecordDate())
                 .cyclePhase(dto.getCyclePhase())
                 .bodyStatuses(dto.getBodyStatuses().stream().map(i -> MenstrualRecordCreateVO.BodyStatusItemVO.builder()
+                        .bodyStatus(i.getBodyStatus())
+                        .painLevel(i.getPainLevel())
+                        .build()).toList())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public MenstrualRecordUpdateVO updateRecord(MenstrualRecordUpdateDTO dto) {
+        validateUpdate(dto);
+
+        MenstrualRecord record = menstrualRecordMapper.selectById(dto.getId());
+        if (record == null) {
+            throw new IllegalArgumentException("经期记录不存在，id=" + dto.getId());
+        }
+        if (!record.getUserId().equals(dto.getUserId())) {
+            throw new IllegalArgumentException("无权限修改他人的经期记录");
+        }
+
+        MenstrualRecord duplicate = menstrualRecordMapper.selectOne(new LambdaQueryWrapper<MenstrualRecord>()
+                .eq(MenstrualRecord::getUserId, dto.getUserId())
+                .eq(MenstrualRecord::getRecordDate, dto.getRecordDate())
+                .ne(MenstrualRecord::getId, dto.getId()));
+        if (duplicate != null) {
+            throw new IllegalStateException("当天经期记录已存在，请勿重复修改到同一天");
+        }
+
+        record.setRecordDate(dto.getRecordDate());
+        record.setCyclePhase(dto.getCyclePhase());
+        record.setBodyStatus(firstBodyStatus(dto.getBodyStatuses()));
+        record.setPainLevel(firstPainLevel(dto.getBodyStatuses()));
+        menstrualRecordMapper.updateById(record);
+
+        menstrualRecordItemMapper.delete(new LambdaQueryWrapper<MenstrualRecordItem>().eq(MenstrualRecordItem::getRecordId, record.getId()));
+        for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
+            MenstrualRecordItem detail = new MenstrualRecordItem();
+            detail.setRecordId(record.getId());
+            detail.setBodyStatus(item.getBodyStatus());
+            detail.setPainLevel(item.getPainLevel());
+            menstrualRecordItemMapper.insert(detail);
+        }
+
+        return MenstrualRecordUpdateVO.builder()
+                .id(record.getId())
+                .userId(record.getUserId())
+                .recordDate(record.getRecordDate())
+                .cyclePhase(record.getCyclePhase())
+                .bodyStatuses(dto.getBodyStatuses().stream().map(i -> MenstrualRecordUpdateVO.BodyStatusItemVO.builder()
                         .bodyStatus(i.getBodyStatus())
                         .painLevel(i.getPainLevel())
                         .build()).toList())
@@ -236,8 +286,16 @@ public class MenstrualServiceImpl implements MenstrualService {
         return dto.getBodyStatuses().get(0).getBodyStatus();
     }
 
+    private Integer firstBodyStatus(List<MenstrualRecordCreateDTO.BodyStatusItemDTO> bodyStatuses) {
+        return bodyStatuses.get(0).getBodyStatus();
+    }
+
     private Integer firstPainLevel(MenstrualRecordCreateDTO dto) {
         return dto.getBodyStatuses().get(0).getPainLevel();
+    }
+
+    private Integer firstPainLevel(List<MenstrualRecordCreateDTO.BodyStatusItemDTO> bodyStatuses) {
+        return bodyStatuses.get(0).getPainLevel();
     }
 
     private String labelOf(MenstrualRecord r) {
@@ -246,6 +304,20 @@ public class MenstrualServiceImpl implements MenstrualService {
     }
 
     private void validateCreate(MenstrualRecordCreateDTO dto) {
+        if (dto.getUserId() == null || dto.getRecordDate() == null || dto.getCyclePhase() == null || dto.getBodyStatuses() == null || dto.getBodyStatuses().isEmpty()) {
+            throw new IllegalArgumentException("userId/recordDate/cyclePhase/bodyStatuses 不能为空");
+        }
+        MenstrualCyclePhase.fromCode(dto.getCyclePhase());
+        for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
+            if (item.getBodyStatus() == null || item.getPainLevel() == null) {
+                throw new IllegalArgumentException("bodyStatuses 中 bodyStatus/painLevel 不能为空");
+            }
+            MenstrualBodyStatus.fromCode(item.getBodyStatus());
+            MenstrualPainLevel.fromCode(item.getPainLevel());
+        }
+    }
+
+    private void validateUpdate(MenstrualRecordUpdateDTO dto) {
         if (dto.getUserId() == null || dto.getRecordDate() == null || dto.getCyclePhase() == null || dto.getBodyStatuses() == null || dto.getBodyStatuses().isEmpty()) {
             throw new IllegalArgumentException("userId/recordDate/cyclePhase/bodyStatuses 不能为空");
         }

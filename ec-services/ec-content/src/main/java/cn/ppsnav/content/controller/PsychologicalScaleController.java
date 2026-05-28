@@ -16,7 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/psych-scale")
 @RequiredArgsConstructor
-@Tag(name = "统一量表测评", description = "SAS、SDS、PSS、体质测试统一测评系统")
+@Tag(name = "养生智库-统一量表测评", description = "SAS、SDS、PSS、体质测试统一测评系统")
 public class PsychologicalScaleController {
 
     private final PsychologicalScaleService psychologicalScaleService;

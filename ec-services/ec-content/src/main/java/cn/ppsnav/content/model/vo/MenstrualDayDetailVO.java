@@ -14,12 +14,19 @@ import java.util.List;
 @Builder
 @Schema(description = "经期日详情返回")
 public class MenstrualDayDetailVO {
+    @Schema(description = "日期", example = "2026-05-28")
     private LocalDate date;
+    @Schema(description = "是否有记录", example = "true")
     private Boolean hasRecord;
+    @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
     private Integer cyclePhase;
+    @Schema(description = "身体状态：1=良好 2=疲惫 3=腹胀 4=情绪波动 5=腰酸 6=痛经 7=乏力", example = "2")
     private Integer bodyStatus;
+    @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
     private Integer painLevel;
+    @Schema(description = "身体状态明细")
     private List<BodyStatusItemVO> bodyStatuses;
+    @Schema(description = "推荐方案")
     private List<MenstrualHealthPlanVO> recommendations;
 
     @Schema(description = "阶段文字")
@@ -40,7 +47,9 @@ public class MenstrualDayDetailVO {
     @Data
     @Builder
     public static class BodyStatusItemVO {
+        @Schema(description = "身体状态", example = "2")
         private Integer bodyStatus;
+        @Schema(description = "疼痛程度", example = "1")
         private Integer painLevel;
 
         public String getBodyStatusText() {
@@ -55,10 +64,15 @@ public class MenstrualDayDetailVO {
     @Data
     @Builder
     public static class MenstrualHealthPlanVO {
+        @Schema(description = "方案ID", example = "1")
         private Long id;
+        @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
         private Integer cyclePhase;
+        @Schema(description = "方案名称", example = "温补脾胃")
         private String planName;
+        @Schema(description = "方案内容", example = "月经期宜温热饮食，少生冷，多温粥与汤羹。")
         private String planContent;
+        @Schema(description = "排序", example = "1")
         private Integer sortOrder;
     }
 }

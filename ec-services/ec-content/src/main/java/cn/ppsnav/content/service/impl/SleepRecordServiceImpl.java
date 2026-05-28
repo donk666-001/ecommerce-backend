@@ -5,6 +5,7 @@ import cn.ppsnav.content.model.dto.AppleWatchSleepImportDTO;
 import cn.ppsnav.content.model.dto.SleepRecordCreateDTO;
 import cn.ppsnav.content.model.dto.SleepRecordUpdateDTO;
 import cn.ppsnav.content.model.entity.SleepRecord;
+import cn.ppsnav.content.model.enums.SleepStageType;
 import cn.ppsnav.content.model.vo.AppleWatchSleepImportVO;
 import cn.ppsnav.content.model.vo.SleepRecordVO;
 import cn.ppsnav.content.model.vo.WeeklySleepStatsVO;
@@ -170,16 +171,7 @@ public class SleepRecordServiceImpl implements SleepRecordService {
     }
 
     private String normalizeStage(String stage) {
-        if (stage == null) {
-            throw new IllegalArgumentException("sleepStage 不能为空");
-        }
-        return switch (stage.toLowerCase()) {
-            case "awake" -> "awake";
-            case "light", "core" -> "core";
-            case "deep" -> "deep";
-            case "rem" -> "rem";
-            default -> throw new IllegalArgumentException("不支持的睡眠阶段：" + stage);
-        };
+        return SleepStageType.fromCode(stage).getCode();
     }
 
     private void validateCreate(Long userId, OffsetDateTime sleepTime, OffsetDateTime wakeTime, Integer sleepQuality, String sleepStage) {
@@ -192,13 +184,13 @@ public class SleepRecordServiceImpl implements SleepRecordService {
         if (sleepQuality == null || sleepQuality < 1 || sleepQuality > 5) {
             throw new IllegalArgumentException("sleepQuality 必须在 1~5 之间");
         }
-        normalizeStage(sleepStage);
+        SleepStageType.fromCode(sleepStage);
     }
 
     private void validateImportSegment(AppleWatchSleepImportDTO.SleepSegmentDTO segment) {
         if (segment.getStartTime() == null || segment.getEndTime() == null || segment.getType() == null) {
             throw new IllegalArgumentException("sleepData 中 startTime/endTime/type 不能为空");
         }
-        normalizeStage(segment.getType());
+        SleepStageType.fromCode(segment.getType());
     }
 }

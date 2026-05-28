@@ -23,10 +23,7 @@ public class AppleWatchSleepImportDTO {
         private OffsetDateTime startTime;
         @Schema(description = "结束时间(带时区)", example = "2026-05-27T01:06:00+08:00")
         private OffsetDateTime endTime;
-        /**
-         * awake / core / deep / rem
-         */
-        @Schema(description = "睡眠阶段：awake/core/deep/rem", example = "core")
+        @Schema(description = "睡眠阶段：awake=清醒，core=浅睡/核心睡眠，deep=深睡，rem=快速眼动睡眠", example = "core")
         private String type;
     }
 }

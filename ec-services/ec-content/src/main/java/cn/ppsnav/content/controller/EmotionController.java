@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/emotion")
 @RequiredArgsConstructor
-@Tag(name = "情绪疗愈", description = "情绪记录新增和近17日统计")
+@Tag(name = "养生智库-情绪疗愈", description = "情绪记录新增和近17日统计")
 public class EmotionController {
 
     private final EmotionService emotionService;

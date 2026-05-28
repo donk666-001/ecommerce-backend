@@ -1,6 +1,7 @@
 package cn.ppsnav.content.model.vo;
 
 import cn.ppsnav.content.model.entity.SleepRecord;
+import cn.ppsnav.content.model.enums.SleepStageType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
@@ -26,8 +27,10 @@ public class SleepRecordVO {
     private Integer sleepMinutes;
     @Schema(description = "睡眠质量，1~5", example = "5")
     private Integer sleepQuality;
-    @Schema(description = "睡眠阶段", example = "core")
+    @Schema(description = "睡眠阶段编码", example = "core")
     private String sleepStage;
+    @Schema(description = "睡眠阶段文字", example = "浅睡/核心睡眠")
+    private String sleepStageText;
     @Schema(description = "睡眠标签JSON", example = "[\"入睡顺利\"]")
     private String sleepTagsJson;
 
@@ -41,6 +44,7 @@ public class SleepRecordVO {
                 .sleepMinutes(e.getSleepMinutes())
                 .sleepQuality(e.getSleepQuality())
                 .sleepStage(e.getSleepStage())
+                .sleepStageText(SleepStageType.toText(e.getSleepStage()))
                 .sleepTagsJson(e.getSleepTagsJson())
                 .build();
     }
