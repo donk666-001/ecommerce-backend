@@ -24,6 +24,14 @@ spring:
       idle-timeout: 300000
       connection-timeout: 30000
       connection-test-query: SELECT 1
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
 # MyBatis-Plus 配置
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity

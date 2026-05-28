@@ -105,7 +105,7 @@ services:
   ec-user:
     image: eclipse-temurin:25-jdk-alpine
     container_name: ec-user
-    restart: no
+    restart: unless-stopped
     networks:
       - ec-net
     depends_on:
