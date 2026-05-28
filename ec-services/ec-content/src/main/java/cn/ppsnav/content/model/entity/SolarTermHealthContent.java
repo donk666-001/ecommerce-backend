@@ -39,6 +39,9 @@ public class SolarTermHealthContent {
     @TableField(exist = false)
     private SolarTerm solarTerm;
 
+    /**
+     * 内容类型：1=养生建议 2=食疗推荐 3=作息建议 4=情绪调理
+     */
     @Column(name = "content_type", nullable = false)
     private Integer contentType;
 

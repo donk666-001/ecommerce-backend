@@ -5,6 +5,7 @@ import cn.ppsnav.content.model.dto.AppleWatchSleepImportDTO;
 import cn.ppsnav.content.model.dto.SleepRecordCreateDTO;
 import cn.ppsnav.content.model.dto.SleepRecordUpdateDTO;
 import cn.ppsnav.content.model.entity.SleepRecord;
+import cn.ppsnav.content.model.enums.SleepQualityType;
 import cn.ppsnav.content.model.enums.SleepStageType;
 import cn.ppsnav.content.model.vo.AppleWatchSleepImportVO;
 import cn.ppsnav.content.model.vo.SleepRecordVO;
@@ -181,9 +182,7 @@ public class SleepRecordServiceImpl implements SleepRecordService {
         if (sleepTime == null || wakeTime == null) {
             throw new IllegalArgumentException("sleepTime/wakeTime 不能为空");
         }
-        if (sleepQuality == null || sleepQuality < 1 || sleepQuality > 5) {
-            throw new IllegalArgumentException("sleepQuality 必须在 1~5 之间");
-        }
+        SleepQualityType.fromCode(sleepQuality);
         SleepStageType.fromCode(sleepStage);
     }
 

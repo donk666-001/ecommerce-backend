@@ -50,6 +50,9 @@ public class SleepRecord {
     @Column(name = "sleep_minutes", nullable = false)
     private Integer sleepMinutes;
 
+    /**
+     * 睡眠质量：1=很差 2=较差 3=一般 4=较好 5=很好
+     */
     @Column(name = "sleep_quality", nullable = false)
     private Integer sleepQuality;
 
