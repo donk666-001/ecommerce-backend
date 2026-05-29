@@ -149,6 +149,7 @@ public class MenstrualServiceImpl implements MenstrualService {
         for (LocalDate d = calendarStart; !d.isAfter(calendarEnd); d = d.plusDays(1)) {
             MenstrualRecord r = recordMap.get(d);
             days.add(MenstrualCalendarVO.DayVO.builder()
+                    .id(r == null ? null : r.getId())
                     .date(d)
                     .currentMonth(!d.isBefore(monthStart) && !d.isAfter(monthEnd))
                     .hasRecord(r != null)

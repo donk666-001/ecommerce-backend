@@ -32,6 +32,8 @@ public class MenstrualCalendarVO {
     @Data
     @Builder
     public static class DayVO {
+        @Schema(description = "记录ID", example = "100")
+        private Long id;
         @Schema(description = "日期", example = "2026-05-28")
         private LocalDate date;
         @Schema(description = "是否属于当前月", example = "true")
