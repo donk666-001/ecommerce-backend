@@ -4,6 +4,7 @@ import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.util.Response;
+import cn.ppsnav.user.model.dto.ChangePasswordDTO;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.entity.User;
@@ -65,6 +66,8 @@ public interface UserService extends IService<User> {
      * @param dto    昵称 + 性别（均可选）
      */
     void updateProfile(Long userId, UpdateProfileDTO dto);
+
+    void changePassword(Long userId, ChangePasswordDTO dto);
 
     /**
      * 上传并更新当前用户头像。

@@ -6,6 +6,7 @@ import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.common.core.util.Response;
+import cn.ppsnav.user.model.dto.ChangePasswordDTO;
 import cn.ppsnav.user.mapper.UserMapper;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.dto.UpdateProfileDTO;
@@ -288,6 +289,32 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         if (hasUpdate) {
             update(wrapper);
+        }
+    }
+
+    @Override
+    public void changePassword(Long userId, ChangePasswordDTO dto) {
+        User user = lambdaQuery()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt)
+                .one();
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        if (!passwordEncoder.matches(dto.getOldPassword(), user.getPassword())) {
+            throw new BusinessException(400, "当前密码错误");
+        }
+        if (passwordEncoder.matches(dto.getNewPassword(), user.getPassword())) {
+            throw new BusinessException(400, "新密码不能与当前密码相同");
+        }
+
+        boolean updated = lambdaUpdate()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt)
+                .set(User::getPassword, passwordEncoder.encode(dto.getNewPassword()))
+                .update();
+        if (!updated) {
+            throw new BusinessException(500, "密码修改失败");
         }
     }
 
