@@ -21,7 +21,8 @@ public class JwtUtil {
             "/auth/login",
             "/users/login",
             "/users/register",
-            "/circle/solar-term/current"
+            "/circle/solar-term/current",
+            "/sleep-records/apple-watch/import"
     );
 
     /**

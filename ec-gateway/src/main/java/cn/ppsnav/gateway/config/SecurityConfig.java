@@ -46,27 +46,23 @@ public class SecurityConfig {
                 // 4. 注入自定义的 JWT 认证过滤器 (在 AUTHENTICATION 之前执行)
                 .addFilterAt(authenticationWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 // 5. 配置授权规则
-                .authorizeExchange(exchanges -> exchanges
-                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .authorizeExchange(exchanges -> exchanges.pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 白名单接口允许匿名访问
-                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh", "/users/logout").permitAll()
+                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh", "/sleep-records/apple-watch/import", "/users/logout").permitAll()
                         // 公开内容接口（无需登录）
-                        .pathMatchers("/circle/solar-term/current").permitAll()
-                        .pathMatchers("/experts/recommend").permitAll()
+                        .pathMatchers("/circle/solar-term/current").permitAll().pathMatchers("/experts/recommend").permitAll()
                         // WebSocket 升级请求不携带 Bearer header，鉴权在 ec-consult STOMP 层完成
                         .pathMatchers("/ws/**").permitAll()
                         // 内部接口禁止从网关访问
                         .pathMatchers("/internal/**").denyAll()
                         // 其他所有接口需要认证
-                        .anyExchange().authenticated()
-                )
+                        .anyExchange().authenticated())
                 // 🔥 6. 核心修改：使用 Lambda 配置 exceptionHandling，替换默认的 401 和 403 处理器为空实现
                 .exceptionHandling(exceptions -> exceptions
                         // 处理 401 未认证：什么都不做，防止修改已提交的 Response
                         .authenticationEntryPoint((exchange, ex) -> Mono.empty())
                         // 处理 403 无权限：什么都不做，防止修改已提交的 Response
-                        .accessDeniedHandler((exchange, denied) -> Mono.empty())
-                );
+                        .accessDeniedHandler((exchange, denied) -> Mono.empty()));
 
         log.info("====== Spring Security WebFilterChain 初始化成功 ======");
         return http.build();
