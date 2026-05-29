@@ -4,33 +4,8 @@ server:
 spring:
   application:
     name: ec-consult
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 127.0.0.1:8848
-        username: nacos
-        password: 123456
-  datasource:
-    url: jdbc:mysql://127.0.0.1:3307/ec_consultation?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
-    username: root
-    password: 123456
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: create
-    show-sql: false
-    open-in-view: false
-    properties:
-      hibernate:
-        format_sql: true
-
-mybatis-plus:
-  type-aliases-package: cn.ppsnav.consult.model.entity
-  configuration:
-    map-underscore-to-camel-case: true
-  global-config:
-    db-config:
-      id-type: auto
+  profiles:
+    active: dev
 
 logging:
   level:

@@ -4,34 +4,5 @@ server:
 spring:
   application:
     name: ec-ai
-  cloud:
-    nacos:
-      discovery:
-        server-addr: localhost:8848
-        username: nacos
-        password: 123456
-  datasource:
-    url: jdbc:mysql://localhost:3307/ec_ai?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
-    username: root
-    password: 123456
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
-mybatis-plus:
-  type-aliases-package: cn.ppsnav.ai.model.entity
-  configuration:
-    map-underscore-to-camel-case: true
-  global-config:
-    db-config:
-      id-type: auto
-      logic-delete-field: logicDelete
-      logic-delete-value: 1
-      logic-not-delete-value: 0
-
-deepseek:
-  base-url: https://api.deepseek.com
-  api-key: sk-a5c597d9525c446a942689044642dac9
-  model: deepseek-chat
-
-logging:
-  level:
-    web: warn
+  profiles:
+    active: dev

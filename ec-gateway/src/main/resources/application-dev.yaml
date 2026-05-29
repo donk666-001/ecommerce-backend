@@ -3,6 +3,8 @@ spring:
   config:
     activate:
       on-profile: dev
+  codec:
+    max-in-memory-size: 10MB   # 网关文件上传大小限制（WebFlux 默认仅 256KB，413 错误即因此）
   cloud:
     nacos:
       discovery:
@@ -20,30 +22,34 @@ spring:
               uri: lb://ec-user
               predicates:
                 - Path=/users/**
-            - id: ec-product
-              uri: lb://ec-product
+            - id: ec-circle
+              uri: lb://ec-circle
               predicates:
-                - Path=/products/**
-            - id: ec-order
-              uri: lb://ec-order
+                - Path=/circle/**
+            - id: ec-expert
+              uri: lb://ec-expert
               predicates:
-                - Path=/orders/**
-            - id: ec-payment
-              uri: lb://ec-payment
+                - Path=/experts/**
+            - id: ec-consult
+              uri: lb://ec-consult
               predicates:
-                - Path=/payments/**
-            - id: ec-content
-              uri: lb://ec-content
-              predicates:
-                - Path=/content/**
-            - id: ec-ai
-              uri: lb://ec-ai
-              predicates:
-                - Path=/ai/**
+                - Path=/consult/**
             - id: ec-notification
               uri: lb://ec-notification
               predicates:
                 - Path=/notifications/**
+            - id: notifications-ws
+              uri: lb:ws://ec-notification
+              predicates:
+                - Path=/ws/notifications
+            - id: consult-ws
+              uri: lb:ws://ec-consult
+              predicates:
+                - Path=/ws/**
+            - id: ec-content
+              uri: lb://ec-content
+              predicates:
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**
 
 logging:
   level:

@@ -1,0 +1,15 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        username: nacos
+        password: 123456
+  # 无独立数据库，不配置 datasource
+
+logging:
+  level:
+    web: warn

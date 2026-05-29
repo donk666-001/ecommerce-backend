@@ -2,6 +2,10 @@ spring:
   config:
     activate:
       on-profile: dev
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
   cloud:
     nacos:
       discovery:
@@ -28,6 +32,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket: mingyi-public
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
