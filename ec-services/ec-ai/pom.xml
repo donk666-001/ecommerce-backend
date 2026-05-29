@@ -14,7 +14,10 @@
     <description>AI 养生服务：养生问答、个性化计划、商品推荐（端口 8087）</description>
 
     <dependencies>
-
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-common-mybatis</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
