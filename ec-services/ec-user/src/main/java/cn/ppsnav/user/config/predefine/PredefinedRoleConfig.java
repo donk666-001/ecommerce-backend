@@ -27,7 +27,7 @@ public class PredefinedRoleConfig implements CommandLineRunner {
     @Transactional
     public void run(String @NotNull ... args) throws Exception {
         // 检查是否已存在预定义角色
-        Long roleCount = entityManager.createQuery("SELECT COUNT(r) FROM Role r WHERE r.code IN (100, 200, 300)", Long.class)
+        Long roleCount = entityManager.createQuery("SELECT COUNT(r) FROM Role r WHERE r.code IN (100, 200, 300,400)", Long.class)
                 .getSingleResult();
 
         if (roleCount < 3) {
@@ -35,7 +35,8 @@ public class PredefinedRoleConfig implements CommandLineRunner {
             List<Role> predefinedRoles = Arrays.asList(
                     createRole(100L, "系统管理员角色"),
                     createRole(200L, "系统专家角色"),
-                    createRole(300L, "系统普通用户角色")
+                    createRole(300L, "系统普通用户角色"),
+                    createRole(400L, "客服")
             );
 
             // 保存预定义角色
