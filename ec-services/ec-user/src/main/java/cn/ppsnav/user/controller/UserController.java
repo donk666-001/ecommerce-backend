@@ -9,6 +9,7 @@ import cn.ppsnav.common.core.util.JWT;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.common.core.util.StringUtil;
 import cn.ppsnav.common.core.util.cookie.E_SameSite;
+import cn.ppsnav.user.model.dto.ChangePasswordDTO;
 import cn.ppsnav.user.model.dto.LoginDTO;
 import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
@@ -123,6 +124,14 @@ public class UserController {
     public Result<Void> updateProfile(@RequestBody UpdateProfileDTO dto) {
         long userId = getAuthenticatedUserId();
         userService.updateProfile(userId, dto);
+        return Result.success();
+    }
+
+    @PutMapping("/users/password")
+    @Operation(summary = "修改密码", description = "校验当前密码后更新为新密码")
+    public Result<Void> changePassword(@Valid @RequestBody ChangePasswordDTO dto) {
+        long userId = getAuthenticatedUserId();
+        userService.changePassword(userId, dto);
         return Result.success();
     }
 

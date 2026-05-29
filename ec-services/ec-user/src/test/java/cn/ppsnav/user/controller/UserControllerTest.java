@@ -3,8 +3,8 @@
 //import cn.ppsnav.api.user.dto.UserRegisterDTO;
 //import cn.ppsnav.common.core.util.JWT;
 //import cn.ppsnav.common.core.util.Response;
+//import cn.ppsnav.user.model.dto.ChangePasswordDTO;
 //import cn.ppsnav.user.model.dto.LoginDTO;
-//import cn.ppsnav.user.model.dto.UpdateProfileDTO;
 //import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 //import cn.ppsnav.user.model.vo.UserInfoVO;
 //import cn.ppsnav.user.service.UserService;
@@ -484,6 +484,52 @@
 //            )
 //                    .andExpect(status().isOk())
 //                    .andExpect(jsonPath("$.code").value(200));
+//        }
+//    }
+//
+//    @Nested
+//    @DisplayName("PUT /users/password 修改密码")
+//    @SpringBootTest
+//    @ActiveProfiles("test")
+//    class ChangePasswordTest {
+//
+//        @Autowired
+//        private WebApplicationContext context;
+//
+//        @MockitoBean
+//        private UserService userService;
+//
+//        private MockMvc mockMvc;
+//        private ObjectMapper objectMapper;
+//
+//        @BeforeEach
+//        void setUp() {
+//            mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+//            objectMapper = new ObjectMapper();
+//
+//            Authentication auth = mock(Authentication.class);
+//            when(auth.getPrincipal()).thenReturn("1");
+//            SecurityContext secCtx = mock(SecurityContext.class);
+//            when(secCtx.getAuthentication()).thenReturn(auth);
+//            SecurityContextHolder.setContext(secCtx);
+//        }
+//
+//        @Test
+//        @DisplayName("当前密码正确时修改成功 -> 200")
+//        void changePassword_success() throws Exception {
+//            doNothing().when(userService).changePassword(eq(1L), any(ChangePasswordDTO.class));
+//
+//            mockMvc.perform(
+//                    put("/users/password")
+//                            .contentType(MediaType.APPLICATION_JSON)
+//                            .content("{\"oldPassword\":\"123456\",\"newPassword\":\"654321\"}")
+//            )
+//                    .andExpect(status().isOk())
+//                    .andExpect(jsonPath("$.code").value(200));
+//
+//            verify(userService).changePassword(eq(1L), argThat(dto ->
+//                    "123456".equals(dto.getOldPassword()) && "654321".equals(dto.getNewPassword())
+//            ));
 //        }
 //    }
 //
