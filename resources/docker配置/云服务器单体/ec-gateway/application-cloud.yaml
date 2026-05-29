@@ -1,0 +1,50 @@
+# 云环境配置
+spring:
+  config:
+    activate:
+      on-profile: cloud
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:nacos:8848}
+        username: ${SPRING_CLOUD_NACOS_DISCOVERY_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD:123456}
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            - id: ec-user
+              uri: lb://ec-user
+              predicates:
+                - Path=/users/**
+            - id: ec-product
+              uri: lb://ec-product
+              predicates:
+                - Path=/products/**
+            - id: ec-order
+              uri: lb://ec-order
+              predicates:
+                - Path=/orders/**
+            - id: ec-payment
+              uri: lb://ec-payment
+              predicates:
+                - Path=/payments/**
+            - id: ec-content
+              uri: lb://ec-content
+              predicates:
+                - Path=/content/**
+            - id: ec-ai
+              uri: lb://ec-ai
+              predicates:
+                - Path=/ai/**
+            - id: ec-notification
+              uri: lb://ec-notification
+              predicates:
+                - Path=//**
+
+logging:
+  level:
+    web: warn

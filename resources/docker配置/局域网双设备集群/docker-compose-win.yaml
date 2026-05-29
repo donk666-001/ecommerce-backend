@@ -1,0 +1,81 @@
+# ==========================================
+# 局域网双设备 Nacos 集群 - Windows 端
+# 部署：MySQL + Nacos1
+# IP：10.142.194.6 | 资源：8G 8核
+# ==========================================
+
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+services:
+  # ========== MySQL 数据库（数据源，Mac 的 Nacos3 通过局域网访问） ==========
+  mysql:
+    image: mysql:8.0.33
+    container_name: mysql
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: e_commerce
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+      - ./mysql/conf:/etc/mysql/conf.d
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+        reservations:
+          memory: 256M
+          cpus: "0.5"
+
+  # ========== Nacos 集群节点1（Windows 端） ==========
+  nacos1:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos1
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - mysql
+    environment:
+      MODE: cluster
+      # 三节点都用真实 IP:端口，确保跨主机互通
+      NACOS_SERVERS: "10.142.194.6:8841 10.142.206.198:8848"
+      # 使用自定义端口，使容器内部端口 = 外部映射端口，避免集群 gRPC 通信端口错位
+      NACOS_APPLICATION_PORT: 8841
+      JVM_XMS: 128m
+      JVM_XMX: 256m
+      # 固定本机 IP，避免 Docker 容器自动获取到 172.x.x.x 内网 IP
+      JVM_EXT: "-Dnacos.inetutils.ip-address=10.142.194.6"
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: 10.142.194.6
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: e_commerce
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+    ports:
+      - "8841:8841"   # HTTP
+      - "9841:9841"   # Client gRPC = 8841+1000
+      - "9842:9842"   # Raft gRPC  = 8841+1001
+    volumes:
+      - ./nacos1/logs:/home/nacos/logs
+      - ./nacos1/data:/home/nacos/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "1.0"
+        reservations:
+          memory: 256M
+          cpus: "0.5"

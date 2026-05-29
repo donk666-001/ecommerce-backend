@@ -1,14 +1,11 @@
 server:
   port: 9090
-#  ssl:
-#    enabled: true
-#    key-store: classpath:/ssl/keystore.p12  # 请确保文件名与实际一致
-#    key-store-password: 123456
-#    key-store-type: PKCS12 # 常见的类型是 PKCS12 或 JKS
 
 spring:
   application:
     name: ec-gateway
+  profiles:
+    active: dev
   codec:
     max-in-memory-size: 10MB   # 网关文件上传大小限制（WebFlux 默认仅 256KB，413 错误即因此）
   cloud:

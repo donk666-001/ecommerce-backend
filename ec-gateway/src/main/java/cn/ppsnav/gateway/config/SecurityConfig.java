@@ -34,7 +34,12 @@ public class SecurityConfig {
         authenticationWebFilter.setServerAuthenticationConverter(authenticationConverter);
 
         http
-                // 2. 关闭 CSRF (网关一般不需要)
+                // 🔥 2. 启用 CORS 支持（必须在 csrf 之前）
+                .cors(cors -> cors.configurationSource(request -> {
+                    // 使用 CorsConfig 中定义的 CORS 配置
+                    return null; // 让 CorsWebFilter 处理
+                }))
+                // 3. 关闭 CSRF (网关一般不需要)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 // 3. 关闭 Session，使用无状态
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())

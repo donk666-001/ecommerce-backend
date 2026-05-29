@@ -2,20 +2,28 @@ package cn.ppsnav.gateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 public class CorsConfig {
 
     @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // 允许前端域名（开发环境）
-//        config.setAllowedOrigins(List.of("http://localhost:5173")); // 开发环境 1
-        config.addAllowedOriginPattern("*"); // 开发环境 2
+        // 允许前端域名
+        config.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "http://154.219.104.242:*",
+                "https://154.219.104.242:*"
+        ));
 //        config.setAllowedOrigins(List.of("https://dev.ppsnav.cn")); // 生产环境
 
         // 允许的HTTP方法
