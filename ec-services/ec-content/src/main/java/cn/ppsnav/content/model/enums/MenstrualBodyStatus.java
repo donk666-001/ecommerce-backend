@@ -4,13 +4,12 @@ import lombok.Getter;
 
 @Getter
 public enum MenstrualBodyStatus {
-    GOOD(1, "良好"),
-    TIRED(2, "疲惫"),
-    BLOATED(3, "腹胀"),
-    MOOD_SWING(4, "情绪波动"),
-    LOW_BACK_PAIN(5, "腰酸"),
-    DYSMENORRHEA(6, "痛经"),
-    FATIGUE(7, "乏力");
+    TIRED(1, "疲惫"),
+    BLOATED(2, "腹胀"),
+    MOOD_SWING(3, "情绪波动"),
+    LOW_BACK_PAIN(4, "腰酸"),
+    DYSMENORRHEA(5, "痛经"),
+    FATIGUE(6, "乏力");
 
     private final int code;
     private final String desc;

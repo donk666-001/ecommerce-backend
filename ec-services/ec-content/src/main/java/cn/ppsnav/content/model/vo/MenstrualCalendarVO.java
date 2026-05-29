@@ -32,6 +32,8 @@ public class MenstrualCalendarVO {
     @Data
     @Builder
     public static class DayVO {
+        @Schema(description = "记录ID", example = "100")
+        private Long id;
         @Schema(description = "日期", example = "2026-05-28")
         private LocalDate date;
         @Schema(description = "是否属于当前月", example = "true")
@@ -40,7 +42,7 @@ public class MenstrualCalendarVO {
         private Boolean hasRecord;
         @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
         private Integer cyclePhase;
-        @Schema(description = "身体状态：1=良好 2=疲惫 3=腹胀 4=情绪波动 5=腰酸 6=痛经 7=乏力", example = "2")
+        @Schema(description = "身体状态：1=疲惫 2=腹胀 3=情绪波动 4=腰酸 5=痛经 6=乏力", example = "1")
         private Integer bodyStatus;
         @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
         private Integer painLevel;

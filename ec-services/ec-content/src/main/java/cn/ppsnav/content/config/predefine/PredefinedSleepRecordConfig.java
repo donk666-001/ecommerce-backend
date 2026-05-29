@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * 预定义睡眠记录种子数据。
- * 将原始 sleep_record.sql 中的数据按 userId=1/2/3 初始化。
+ * 严格只为 userId=1/2/3 初始化睡眠记录。
  */
 @Component
 @Order(8)

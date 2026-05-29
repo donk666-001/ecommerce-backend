@@ -15,15 +15,15 @@ public class MenstrualRecordCreateDTO {
     private LocalDate recordDate;
     @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
     private Integer cyclePhase;
-    @Schema(description = "身体状态列表")
+    @Schema(description = "身体状态列表（月经期可选痛经；非月经期不可选痛经）")
     private List<BodyStatusItemDTO> bodyStatuses;
 
     @Data
     @Schema(description = "身体状态项")
     public static class BodyStatusItemDTO {
-        @Schema(description = "身体状态：1=良好 2=疲惫 3=腹胀 4=情绪波动 5=腰酸 6=痛经 7=乏力（受枚举限制）", example = "2")
+        @Schema(description = "身体状态：1=疲惫 2=腹胀 3=情绪波动 4=腰酸 5=痛经 6=乏力；其中痛经仅月经期可选", example = "1")
         private Integer bodyStatus;
-        @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重（受枚举限制）", example = "1")
+        @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
         private Integer painLevel;
     }
 }
