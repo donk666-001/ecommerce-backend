@@ -82,8 +82,6 @@ services:
       SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
       SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
-      NACOS_AUTH_IDENTITY_KEY: serverIdentity
-      NACOS_AUTH_IDENTITY_VALUE: security
     ports:
       - "9090:9090"
     volumes:
@@ -117,12 +115,12 @@ services:
       SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
       SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
-      NACOS_AUTH_IDENTITY_KEY: serverIdentity
-      NACOS_AUTH_IDENTITY_VALUE: security
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: 123456
+      MAX_FILE_SIZE: 5MB
+      MAX_REQUEST_SIZE: 5MB
     ports:
       - "8082:8082"
     volumes:
@@ -156,8 +154,6 @@ services:
       SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
       SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
-      NACOS_AUTH_IDENTITY_KEY: serverIdentity
-      NACOS_AUTH_IDENTITY_VALUE: security
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
@@ -170,6 +166,43 @@ services:
       - /opt/serverPack/ec-content/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-content.jar
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+          cpus: '0.75'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # 消息服务
+  ec-notification:
+    image: eclipse-temurin:25-jdk-alpine
+    container_name: ec-notification
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos
+      - mysql
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: cloud
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
+      SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "8088:8088"
+    volumes:
+      - /opt/serverPack/ec-notification/ec-notification-0.0.1-SNAPSHOT.jar:/app/ec-notification.jar
+      - /opt/serverPack/ec-notification/application-cloud.yaml:/app/application-cloud.yaml
+      - /opt/serverPack/ec-notification/application.yaml:/app/application.yaml
+    working_dir: /app
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-notification.jar
     deploy:
       resources:
         limits:
