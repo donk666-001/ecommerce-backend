@@ -22,16 +22,32 @@ public class AdminUserController {
 
     private final UserService userService;
 
+    @GetMapping("/stats")
+    @Operation(summary = "用户统计（总数 + 今日新增）")
+    public Result<Map<String, Long>> userStats(
+            @RequestHeader("X-User-Privileges") String privileges) {
+        checkAdmin(privileges);
+        return Result.success(userService.getUserStats());
+    }
+
     @GetMapping("/list")
     @Operation(summary = "分页搜索用户列表")
     public Result<Page<UserAdminVO>> listUsers(
             @RequestHeader("X-User-Privileges") String privileges,
-            @Parameter(description = "搜索关键字（用户名/昵称/邮箱）")
+            @Parameter(description = "搜索关键字（用户名/昵称/邮箱/用户ID）")
             @RequestParam(required = false) String keyword,
+            @Parameter(description = "账号状态：0=禁用，1=启用，2=锁定")
+            @RequestParam(required = false) Integer status,
+            @Parameter(description = "角色码：100=管理员，200=专家，300=普通用户")
+            @RequestParam(required = false) Integer roleCode,
+            @Parameter(description = "排序：desc/asc")
+            @RequestParam(required = false) String orderBy,
+            @Parameter(description = "注册日期 yyyy-MM-dd")
+            @RequestParam(required = false) String date,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
         checkAdmin(privileges);
-        return Result.success(userService.listUsersAdmin(keyword, page, size));
+        return Result.success(userService.listUsersAdmin(keyword, page, size, status, roleCode, orderBy, date));
     }
 
     @PutMapping("/{userId}/role")

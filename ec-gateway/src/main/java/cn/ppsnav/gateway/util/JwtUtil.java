@@ -16,11 +16,12 @@ import java.util.Set;
 @Slf4j
 public class JwtUtil {
 
-    // 公共白名单路径
+    // 公共白名单路径（无需任何认证凭证即可访问）
     private static final Set<String> COMMON_WHITE_LIST = Set.of(
             "/auth/login",
             "/users/login",
-            "/users/register"
+            "/users/register",
+            "/circle/solar-term/current"
     );
 
     /**

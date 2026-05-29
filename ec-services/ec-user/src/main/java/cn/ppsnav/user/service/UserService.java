@@ -13,6 +13,10 @@ import cn.ppsnav.user.model.vo.UserInfoVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 /**
  * 用户业务接口
@@ -63,6 +67,31 @@ public interface UserService extends IService<User> {
     void updateProfile(Long userId, UpdateProfileDTO dto);
 
     /**
+     * 上传并更新当前用户头像。
+     *
+     * @param userId 当前登录用户 ID
+     * @param file   头像文件
+     * @return 可通过网关访问的头像路径
+     */
+    String updateAvatar(Long userId, MultipartFile file);
+
+    /**
+     * 读取已上传头像文件。
+     *
+     * @param filename 文件名
+     * @return 文件资源
+     */
+    Resource loadAvatar(String filename);
+
+    /**
+     * 获取头像文件 Content-Type。
+     *
+     * @param filename 文件名
+     * @return MIME 类型
+     */
+    String getAvatarContentType(String filename);
+
+    /**
      * 更新用户角色权限（供内部服务 Feign 调用）
      * @param userId 目标用户 ID
      * @param dto 包含 remove（要移除的权限码）和 add（要添加的权限码）
@@ -72,12 +101,18 @@ public interface UserService extends IService<User> {
     /**
      * （管理员）分页搜索用户列表
      *
-     * @param keyword 搜索词（模糊匹配 username / nickname / email），null 或空则查全部
+     * @param keyword 搜索词（模糊匹配 username / nickname / email，支持 U00001 用户编号），null 或空则查全部
      * @param page 页码
      * @param size 每页条数
+     * @param status 账号状态（0=禁用，1=启用，2=锁定）
+     * @param roleCode 角色码（100=管理员，200=专家，300=普通用户）
+     * @param orderBy 注册时间排序（desc/asc）
+     * @param date 注册日期 yyyy-MM-dd
      * @return 分页 UserAdminVO
      */
-    Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size);
+    Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size,
+                                     Integer status, Integer roleCode,
+                                     String orderBy, String date);
 
     /**
      * （管理员）修改用户角色：先清空旧角色，再分配新角色
@@ -94,4 +129,11 @@ public interface UserService extends IService<User> {
      * @param status 新状态（0=禁用 1=正常 2=锁定）
      */
     void updateUserStatus(Long userId, Integer status);
+
+    /**
+     * （管理员）用户统计：平台总用户数 + 今日新增
+     *
+     * @return { "total": 总数, "todayNew": 今日新增数 }
+     */
+    Map<String, Long> getUserStats();
 }

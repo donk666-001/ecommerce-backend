@@ -3,6 +3,7 @@ package cn.ppsnav.user.controller;
 import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
+import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.core.util.JWT;
 import cn.ppsnav.common.core.util.Response;
@@ -20,9 +21,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Objects;
 
@@ -112,16 +118,28 @@ public class UserController {
     }
 
     @PutMapping("/users/profile")
-    @Operation(summary = "更新个人资料", description = "支持更新昵称和性别，null 字段不更新")
+    @Operation(summary = "更新个人资料", description = "支持更新昵称、性别、邮箱和手机号，null 字段不更新")
     public Result<Void> updateProfile(@RequestBody UpdateProfileDTO dto) {
-        // 从 SecurityContext 取当前登录用户 ID（与 getUserInfo 逻辑相同）
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || authentication.getPrincipal() == null) {
-            return Result.failed(401, "用户未认证");
-        }
-        long userId = Long.parseLong(authentication.getPrincipal().toString());
+        long userId = getAuthenticatedUserId();
         userService.updateProfile(userId, dto);
         return Result.success();
+    }
+
+    @PostMapping(value = "/users/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "上传头像", description = "上传当前登录用户头像，支持 JPG、PNG、WEBP、GIF，最大 5MB")
+    public Result<String> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        long userId = getAuthenticatedUserId();
+        return Result.success(userService.updateAvatar(userId, file));
+    }
+
+    @GetMapping("/users/avatar-files/{filename:.+}")
+    @Operation(summary = "访问头像文件", description = "返回用户上传的头像图片")
+    public ResponseEntity<Resource> getAvatar(@PathVariable String filename) {
+        Resource resource = userService.loadAvatar(filename);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(userService.getAvatarContentType(filename)))
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=604800")
+                .body(resource);
     }
 
     @GetMapping("/internal/users/{username}")
@@ -136,7 +154,7 @@ public class UserController {
         return Result.success(userService.getUserById(userId));
     }
 
-    @PatchMapping("/internal/users/{userId}/privileges")
+    @PutMapping("/internal/users/{userId}/privileges")
     @Operation(summary = "（内部）更新用户权限码", description = "仅供 ec-expert 审核通过后调用，网关不对外暴露")
     public Result<Void> updatePrivileges(@PathVariable Long userId,
                                          @RequestBody UpdatePrivilegesDTO dto) {
@@ -175,5 +193,17 @@ public class UserController {
                 .setRefreshExp(0)
                 .setSameSite(E_SameSite.STRICT)
                 .setRefreshCookie();
+    }
+
+    private long getAuthenticatedUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw new BusinessException(401, "用户未认证");
+        }
+        try {
+            return Long.parseLong(authentication.getPrincipal().toString());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(401, "用户认证信息无效");
+        }
     }
 }

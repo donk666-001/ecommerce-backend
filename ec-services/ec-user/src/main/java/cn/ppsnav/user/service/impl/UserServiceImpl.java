@@ -14,6 +14,7 @@ import cn.ppsnav.user.model.entity.User;
 import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserAdminVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
+import cn.ppsnav.user.service.MinioService;
 import cn.ppsnav.user.service.RoleService;
 import cn.ppsnav.user.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -21,11 +22,17 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,6 +45,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
 
+    private static final long MAX_AVATAR_SIZE = 5 * 1024 * 1024L;
+    private static final String AVATAR_URL_PREFIX = "/users/avatar-files";
+    private static final Set<String> AVATAR_CONTENT_TYPES = Set.of(
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+    );
+
     /**
      * 密码加密器
      */
@@ -47,6 +63,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * 角色服务
      */
     private final RoleService roleService;
+    private final MinioService minioService;
 
     /**
      * 用户注册：校验唯一性 → 构建用户 → 入库 → 返回基本信息
@@ -193,7 +210,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             dto.setRole(user.getRoles().iterator().next().getId().toString());
         }
-        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname()).setGender(user.getGender());
+        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname()).setGender(user.getGender()).setPhone(user.getPhone());
         return dto;
     }
 
@@ -219,7 +236,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 更新用户昵称与性别；仅更新非 null 字段，且至少有一个字段需更新。
+     * 更新用户资料；仅更新非 null 字段，且至少有一个字段需更新。
      * 使用 LambdaUpdateWrapper 避免覆盖其他字段。
      */
     @Override
@@ -229,11 +246,44 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .isNull(User::getDeletedAt);
         boolean hasUpdate = false;
         if (dto.getNickname() != null) {
-            wrapper.set(User::getNickname, dto.getNickname());
+            wrapper.set(User::getNickname, dto.getNickname().trim());
             hasUpdate = true;
         }
         if (dto.getGender() != null) {
             wrapper.set(User::getGender, dto.getGender());
+            hasUpdate = true;
+        }
+        if (dto.getEmail() != null) {
+            String email = dto.getEmail().trim();
+            if (email.isBlank()) {
+                throw new BusinessException(400, "邮箱不能为空");
+            }
+            boolean emailExists = lambdaQuery()
+                    .eq(User::getEmail, email)
+                    .ne(User::getId, userId)
+                    .isNull(User::getDeletedAt)
+                    .exists();
+            if (emailExists) {
+                throw new BusinessException(400, "邮箱已被使用");
+            }
+            wrapper.set(User::getEmail, email);
+            hasUpdate = true;
+        }
+        if (dto.getPhone() != null) {
+            String phone = dto.getPhone().trim();
+            if (phone.isBlank()) {
+                wrapper.set(User::getPhone, null);
+            } else {
+                boolean phoneExists = lambdaQuery()
+                        .eq(User::getPhone, phone)
+                        .ne(User::getId, userId)
+                        .isNull(User::getDeletedAt)
+                        .exists();
+                if (phoneExists) {
+                    throw new BusinessException(400, "手机号已被使用");
+                }
+                wrapper.set(User::getPhone, phone);
+            }
             hasUpdate = true;
         }
         if (hasUpdate) {
@@ -241,22 +291,69 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
     }
 
+    @Override
+    public String updateAvatar(Long userId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(400, "请选择要上传的头像");
+        }
+        if (file.getSize() > MAX_AVATAR_SIZE) {
+            throw new BusinessException(400, "头像不能超过 5MB");
+        }
+
+        String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
+        if (!AVATAR_CONTENT_TYPES.contains(contentType)) {
+            throw new BusinessException(400, "仅支持 JPG、PNG、WEBP 或 GIF 图片");
+        }
+
+        String filename = minioService.uploadAvatar(file, userId, contentType);
+        String avatarUrl = AVATAR_URL_PREFIX + "/" + filename;
+        boolean updated = update(new LambdaUpdateWrapper<User>()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt)
+                .set(User::getAvatar, avatarUrl));
+        if (!updated) {
+            throw new BusinessException(404, "用户不存在或已删除");
+        }
+
+        return avatarUrl;
+    }
+
+    @Override
+    public Resource loadAvatar(String filename) {
+        return minioService.loadAvatar(sanitizeAvatarFilename(filename));
+    }
+
+    @Override
+    public String getAvatarContentType(String filename) {
+        return minioService.getAvatarContentType(sanitizeAvatarFilename(filename));
+    }
+
+    private String sanitizeAvatarFilename(String filename) {
+        if (filename == null || filename.isBlank()) {
+            throw new BusinessException(404, "头像不存在");
+        }
+        String safeFilename = filename.replaceAll("[^A-Za-z0-9._-]", "");
+        if (safeFilename.isBlank() || !safeFilename.equals(filename)) {
+            throw new BusinessException(404, "头像不存在");
+        }
+        return safeFilename;
+    }
+
     /**
      * 更新用户角色权限码，供专家审核通过时调用（remove=[300], add=[200]）
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updatePrivileges(Long userId, UpdatePrivilegesDTO dto) {
         if (dto.getRemove() != null) {
             for (Integer code : dto.getRemove()) {
-                Role role = roleService.getByCode(code.longValue());
-                if (role != null) {
-                    getBaseMapper().deleteUserRoleRelation(userId, role.getId());
-                }
+                Role role = requireRole(code);
+                getBaseMapper().deleteUserRoleRelation(userId, role.getId());
             }
         }
         if (dto.getAdd() != null) {
             for (Integer code : dto.getAdd()) {
-                Role role = roleService.getByCode(code.longValue());
+                Role role = requireRole(code);
                 if (role != null && !getBaseMapper().existsUserRoleRelation(userId, role.getId())) {
                     getBaseMapper().insertUserRoleRelations(userId, List.of(role.getId()));
                 }
@@ -264,17 +361,96 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
     }
 
+    private Role requireRole(Integer code) {
+        Role role = roleService.getByCode(code.longValue());
+        if (role == null) {
+            throw new BusinessException(400, "角色不存在: " + code);
+        }
+        return role;
+    }
+
     /**
      * （管理员）分页搜索用户列表
      */
     @Override
-    public Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size) {
+    public Page<UserAdminVO> listUsersAdmin(String keyword, int page, int size,
+                                            Integer status, Integer roleCode,
+                                            String orderBy, String date) {
         Page<UserAdminVO> pageReq = new Page<>(page, size);
-        Page<UserAdminVO> result = getBaseMapper().listUsersAdmin(pageReq, keyword);
+        validateAdminUserFilters(status, roleCode);
+
+        String searchKeyword = keyword == null ? null : keyword.trim();
+        if (searchKeyword != null && searchKeyword.isBlank()) {
+            searchKeyword = null;
+        }
+        String userCodeKeyword = buildUserCodeKeyword(searchKeyword);
+        Long searchId = userCodeKeyword == null ? parseSearchId(searchKeyword) : null;
+
+        LocalDateTime dateStart = null;
+        LocalDateTime dateEnd = null;
+        if (date != null && !date.isBlank()) {
+            try {
+                LocalDate day = LocalDate.parse(date);
+                dateStart = day.atStartOfDay();
+                dateEnd = day.plusDays(1).atStartOfDay();
+            } catch (DateTimeParseException e) {
+                throw new BusinessException(400, "无效的日期筛选：" + date);
+            }
+        }
+
+        String normalizedOrder = "asc".equalsIgnoreCase(orderBy) ? "asc" : "desc";
+        Page<UserAdminVO> result = getBaseMapper().listUsersAdmin(
+                pageReq,
+                userCodeKeyword == null ? searchKeyword : null,
+                searchId,
+                userCodeKeyword,
+                status,
+                roleCode,
+                normalizedOrder,
+                dateStart,
+                dateEnd);
         // 生成展示用 ID：U + 5 位补零（如 U00001）
         result.getRecords().forEach(vo ->
                 vo.setDisplayId("U" + String.format("%05d", vo.getUserId())));
         return result;
+    }
+
+    private void validateAdminUserFilters(Integer status, Integer roleCode) {
+        if (status != null && status != 0 && status != 1 && status != 2) {
+            throw new BusinessException(400, "无效的状态筛选：" + status);
+        }
+        if (roleCode != null && !Set.of(100, 200, 300).contains(roleCode)) {
+            throw new BusinessException(400, "无效的角色筛选：" + roleCode);
+        }
+    }
+
+    private String buildUserCodeKeyword(String keyword) {
+        if (keyword == null) return null;
+        String upper = keyword.toUpperCase();
+        if ("U".equals(upper)) {
+            return "U%";
+        }
+        if (!upper.matches("^U\\d+$")) {
+            return null;
+        }
+        String digits = upper.substring(1);
+        if (digits.length() >= 5) {
+            return upper;
+        }
+        if (digits.startsWith("0")) {
+            return upper + "%";
+        }
+        return "U" + String.format("%05d", Long.parseLong(digits)) + "%";
+    }
+
+    /** 从搜索词中提取数字 ID，支持纯数字（如"12"）和 U 前缀格式（如"U00012"） */
+    private Long parseSearchId(String keyword) {
+        if (keyword == null || keyword.isBlank()) return null;
+        String s = keyword.trim().replaceFirst("(?i)^U0*", "");
+        if (s.matches("\\d+")) {
+            try { return Long.parseLong(s); } catch (NumberFormatException e) { return null; }
+        }
+        return null;
     }
 
     /**
@@ -296,6 +472,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 3. 插入新角色
         getBaseMapper().insertUserRoleRelations(userId, List.of(newRole.getId()));
         log.info("管理员更新用户角色 userId={}, newRoleCode={}", userId, roleCode);
+    }
+
+    /**
+     * （管理员）用户统计：平台总数 + 今日新增 + 昨日新增
+     */
+    @Override
+    public Map<String, Long> getUserStats() {
+        long total = lambdaQuery().isNull(User::getDeletedAt).count();
+        LocalDateTime todayStart     = LocalDate.now().atStartOfDay();
+        LocalDateTime yesterdayStart = todayStart.minusDays(1);
+        long todayNew = lambdaQuery()
+                .ge(User::getCreatedAt, todayStart)
+                .isNull(User::getDeletedAt)
+                .count();
+        long yesterdayNew = lambdaQuery()
+                .ge(User::getCreatedAt, yesterdayStart)
+                .lt(User::getCreatedAt, todayStart)
+                .isNull(User::getDeletedAt)
+                .count();
+        return Map.of("total", total, "todayNew", todayNew, "yesterdayNew", yesterdayNew);
     }
 
     /**

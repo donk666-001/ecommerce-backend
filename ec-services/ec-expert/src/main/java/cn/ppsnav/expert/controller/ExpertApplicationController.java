@@ -62,7 +62,23 @@ public class ExpertApplicationController {
         return Result.success();
     }
 
+    @PostMapping("/{appId}/sign")
+    @Operation(summary = "签署专家入驻合同", description = "审核通过后用户确认签约，签约成功即开通专家权限")
+    public Result<MyApplicationVO> signContract(
+            @RequestHeader("X-User-Id") Long userId,
+            @Parameter(description = "申请 ID") @PathVariable Long appId) {
+        return Result.success(applicationService.signContract(userId, appId));
+    }
+
     // ──────────────────────── 管理员端 ────────────────────────
+
+    @GetMapping("/admin/stats")
+    @Operation(summary = "（管理员）专家统计（已入驻总数 + 今日新增）")
+    public Result<java.util.Map<String, Long>> adminStats(
+            @RequestHeader("X-User-Privileges") String privileges) {
+        checkAdmin(privileges);
+        return Result.success(applicationService.getExpertStats());
+    }
 
     @GetMapping("/admin/list")
     @Operation(summary = "（管理员）申请列表", description = "status 参数可选，默认返回 SUBMITTED+REVIEWING")
@@ -70,9 +86,14 @@ public class ExpertApplicationController {
             @RequestHeader("X-User-Privileges") String privileges,
             @Parameter(description = "状态筛选") @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "关键词：姓名或用户 ID") @RequestParam(required = false) String keyword,
+            @Parameter(description = "角色筛选") @RequestParam(required = false) String roleType,
+            @Parameter(description = "排序：desc/asc") @RequestParam(required = false) String orderBy,
+            @Parameter(description = "提交日期 yyyy-MM-dd") @RequestParam(required = false) String date) {
         checkAdmin(privileges);
-        return Result.success(applicationService.listApplicationsForAdmin(status, page, size));
+        return Result.success(applicationService.listApplicationsForAdmin(
+                status, page, size, keyword, roleType, orderBy, date));
     }
 
     @GetMapping("/admin/{appId}")

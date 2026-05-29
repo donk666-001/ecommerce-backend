@@ -2,6 +2,8 @@ package cn.ppsnav.expert.service;
 
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
+import io.minio.BucketExistsArgs;
+import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class MinioService {
                 ? file.getOriginalFilename() : "attachment";
         String objectKey = "expert-apply/" + userId + "/" + UUID.randomUUID() + "-" + originalName;
         try {
+            ensureBucketExists();
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucket)
@@ -50,6 +53,22 @@ public class MinioService {
         } catch (Exception e) {
             log.error("[MinioService] 上传失败: {}", e.getMessage(), e);
             throw new BusinessException(ResponseCode.FAILED, "附件上传失败，请重试");
+        }
+    }
+
+    private void ensureBucketExists() throws Exception {
+        boolean exists = minioClient.bucketExists(
+                BucketExistsArgs.builder()
+                        .bucket(bucket)
+                        .build()
+        );
+        if (!exists) {
+            minioClient.makeBucket(
+                    MakeBucketArgs.builder()
+                            .bucket(bucket)
+                            .build()
+            );
+            log.info("[MinioService] bucket created: {}", bucket);
         }
     }
 }

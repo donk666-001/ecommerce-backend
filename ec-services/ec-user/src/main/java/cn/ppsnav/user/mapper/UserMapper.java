@@ -6,8 +6,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -38,5 +38,13 @@ public interface UserMapper extends BaseMapper<User> {
     /**
      * 管理员分页搜索用户（连角色表），返回 UserAdminVO
      */
-    Page<UserAdminVO> listUsersAdmin(Page<UserAdminVO> page, @Param("keyword") String keyword);
+    Page<UserAdminVO> listUsersAdmin(Page<UserAdminVO> page,
+                                     @Param("keyword") String keyword,
+                                     @Param("searchId") Long searchId,
+                                     @Param("userCodeKeyword") String userCodeKeyword,
+                                     @Param("status") Integer status,
+                                     @Param("roleCode") Integer roleCode,
+                                     @Param("orderBy") String orderBy,
+                                     @Param("dateStart") LocalDateTime dateStart,
+                                     @Param("dateEnd") LocalDateTime dateEnd);
 }

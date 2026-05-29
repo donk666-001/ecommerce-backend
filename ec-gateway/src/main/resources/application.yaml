@@ -40,6 +40,14 @@ spring:
               uri: lb://ec-consult
               predicates:
                 - Path=/consult/**
+            - id: ec-notification
+              uri: lb://ec-notification
+              predicates:
+                - Path=/notifications/**
+            - id: notifications-ws
+              uri: lb:ws://ec-notification
+              predicates:
+                - Path=/ws/notifications
             - id: consult-ws
               uri: lb:ws://ec-consult
               predicates:

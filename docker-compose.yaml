@@ -87,7 +87,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       mc alias set local http://minio:9000 minioadmin minioadmin123 &&
-      mc mb --ignore-existing local/expert-application &&
-      mc anonymous set download local/expert-application &&
+      mc mb --ignore-existing local/mingyi-public &&
+      mc anonymous set download local/mingyi-public &&
       echo 'MinIO 初始化完成'
       "

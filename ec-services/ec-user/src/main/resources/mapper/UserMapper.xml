@@ -33,12 +33,40 @@
         LEFT JOIN user_role ur ON u.id = ur.user_id
         LEFT JOIN role r ON ur.role_id = r.id
         WHERE u.deleted_at IS NULL
-        <if test="keyword != null and keyword != ''">
+        <if test="status != null">
+          AND u.status = #{status}
+        </if>
+        <if test="dateStart != null">
+          AND u.created_at &gt;= #{dateStart}
+        </if>
+        <if test="dateEnd != null">
+          AND u.created_at &lt; #{dateEnd}
+        </if>
+        <if test="userCodeKeyword != null and userCodeKeyword != ''">
+          AND CONCAT('U', CASE WHEN CHAR_LENGTH(CAST(u.id AS CHAR)) &gt;= 5
+                               THEN CAST(u.id AS CHAR)
+                               ELSE LPAD(u.id, 5, '0')
+                          END) LIKE #{userCodeKeyword}
+        </if>
+        <if test="userCodeKeyword == null and keyword != null and keyword != ''">
           AND (u.username LIKE CONCAT('%', #{keyword}, '%')
                OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
-               OR u.email LIKE CONCAT('%', #{keyword}, '%'))
+               OR u.email LIKE CONCAT('%', #{keyword}, '%')
+               <if test="searchId != null">
+                 OR u.id = #{searchId}
+               </if>)
         </if>
         GROUP BY u.id, u.username, u.nickname, u.email, u.status, u.created_at
-        ORDER BY u.id ASC
+        <if test="roleCode != null">
+          HAVING COALESCE(MIN(r.code), 300) = #{roleCode}
+        </if>
+        <choose>
+            <when test="orderBy == 'asc'">
+                ORDER BY u.created_at ASC, u.id ASC
+            </when>
+            <otherwise>
+                ORDER BY u.created_at DESC, u.id DESC
+            </otherwise>
+        </choose>
     </select>
 </mapper>

@@ -31,7 +31,7 @@ class ExpertApplicationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ExpertApplicationServiceImpl(null, null, null);
+        service = new ExpertApplicationServiceImpl(null, null, null, null);
 
         // 反射注入 baseMapper（CrudRepository 的 protected 字段）
         setField(service, "baseMapper", baseMapper);

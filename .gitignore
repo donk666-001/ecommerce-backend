@@ -119,5 +119,6 @@ logs/
 *.backup
 .claude/
 .superpowers/
+.docs/
 docs/
 CLAUDE.md

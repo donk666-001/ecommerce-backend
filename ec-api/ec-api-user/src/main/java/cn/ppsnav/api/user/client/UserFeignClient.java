@@ -5,8 +5,8 @@ import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.common.core.result.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @FeignClient(name = "ec-user", path = "/internal/users")
@@ -18,7 +18,7 @@ public interface UserFeignClient {
     /**
      * 升级用户权限码（普通用户 300 → 认证专家 200），由 ec-expert 签约后调用
      */
-    @PatchMapping("/{userId}/privileges")
+    @PutMapping("/{userId}/privileges")
     Result<Void> updatePrivileges(@PathVariable("userId") Long userId,
                                   @RequestBody UpdatePrivilegesDTO dto);
 

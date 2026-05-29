@@ -27,13 +27,7 @@ public class NotificationInternalController {
      */
     @PostMapping
     public Result<Map<String, Long>> createNotification(@RequestBody NotificationCreateDTO dto) {
-        Notification notification = new Notification();
-        notification.setUserId(dto.getUserId());
-        notification.setType(dto.getType());
-        notification.setTitle(dto.getTitle());
-        notification.setBody(dto.getBody());
-        notification.setPayload(dto.getPayload());
-        notificationService.save(notification);
+        Notification notification = notificationService.createNotification(dto);
         return Result.success(Map.of("notificationId", notification.getId()));
     }
 }

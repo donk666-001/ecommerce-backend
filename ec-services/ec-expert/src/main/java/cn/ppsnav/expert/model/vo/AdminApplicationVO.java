@@ -34,6 +34,9 @@ public class AdminApplicationVO {
     @Schema(description = "手机号（Feign 从 ec-user 获取）")
     private String phone;
 
+    @Schema(description = "邮箱（Feign 从 ec-user 获取）")
+    private String email;
+
     @Schema(description = "上传的附件列表")
     private List<Attachment> attachments;
 
@@ -48,4 +51,13 @@ public class AdminApplicationVO {
 
     @Schema(description = "审核时间")
     private LocalDateTime reviewedAt;
+
+    @Schema(description = "签约协议版本")
+    private String agreementVersion;
+
+    @Schema(description = "签约时间")
+    private LocalDateTime signedAt;
+
+    @Schema(description = "开通时间")
+    private LocalDateTime activatedAt;
 }

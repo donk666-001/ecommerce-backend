@@ -22,7 +22,7 @@ import java.util.List;
 @Slf4j
 @SpringBootTest
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=none")
-class ExpertSeedDataTest {
+class User_Expert_SeedDataTest {
 
     @Autowired
     private UserMapper userMapper;

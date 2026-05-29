@@ -45,6 +45,7 @@ public class SecurityConfig {
                         .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh", "/users/logout").permitAll()
                         // 公开内容接口（无需登录）
                         .pathMatchers("/circle/solar-term/current").permitAll()
+                        .pathMatchers("/experts/recommend").permitAll()
                         // WebSocket 升级请求不携带 Bearer header，鉴权在 ec-consult STOMP 层完成
                         .pathMatchers("/ws/**").permitAll()
                         // 内部接口禁止从网关访问

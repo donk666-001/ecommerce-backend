@@ -43,4 +43,13 @@ public class MyApplicationVO {
 
     @Schema(description = "审核时间")
     private LocalDateTime reviewedAt;
+
+    @Schema(description = "签约协议版本")
+    private String agreementVersion;
+
+    @Schema(description = "签约时间")
+    private LocalDateTime signedAt;
+
+    @Schema(description = "开通时间")
+    private LocalDateTime activatedAt;
 }
