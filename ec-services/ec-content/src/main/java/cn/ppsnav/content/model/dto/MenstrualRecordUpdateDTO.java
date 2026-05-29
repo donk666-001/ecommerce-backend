@@ -17,6 +17,6 @@ public class MenstrualRecordUpdateDTO {
     private LocalDate recordDate;
     @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
     private Integer cyclePhase;
-    @Schema(description = "身体状态列表")
+    @Schema(description = "身体状态列表（月经期可选痛经；非月经期不可选痛经）")
     private List<MenstrualRecordCreateDTO.BodyStatusItemDTO> bodyStatuses;
 }

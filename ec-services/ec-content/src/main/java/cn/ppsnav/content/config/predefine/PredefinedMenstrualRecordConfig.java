@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * 预定义经期记录种子数据。
- * 将原始 menstrual_seed_user4_130_records.sql 中数据改为 user_id=1/2/3 的初始化数据。
+ * 只插入 user_id=1/2/3 的初始化数据，且三者按轮转方式尽量均衡分布。
  */
 @Component
 @Order(9)
@@ -36,14 +36,15 @@ public class PredefinedMenstrualRecordConfig implements CommandLineRunner {
         }
 
         LocalDate start = LocalDate.of(2026, 1, 19);
+        int cursor = 0;
         while (!start.isAfter(LocalDate.of(2026, 5, 28))) {
-            int dayOfMonth = start.getDayOfMonth();
-            Long userId = switch (dayOfMonth % 3) {
-                case 1 -> 1L;
-                case 2 -> 2L;
+            Long userId = switch (cursor % 3) {
+                case 0 -> 1L;
+                case 1 -> 2L;
                 default -> 3L;
             };
 
+            int dayOfMonth = start.getDayOfMonth();
             Integer cyclePhase = switch (dayOfMonth % 4) {
                 case 1 -> 1;
                 case 2 -> 2;
@@ -51,10 +52,10 @@ public class PredefinedMenstrualRecordConfig implements CommandLineRunner {
                 default -> 4;
             };
             Integer bodyStatus = switch (cyclePhase) {
-                case 1 -> 6;
-                case 2 -> 1;
-                case 3 -> 4;
-                default -> 2;
+                case 1 -> 5; // 痛经
+                case 2 -> 1; // 疲惫
+                case 3 -> 3; // 情绪波动
+                default -> 2; // 腹胀
             };
             Integer painLevel = switch (cyclePhase) {
                 case 1 -> 3;
@@ -65,6 +66,7 @@ public class PredefinedMenstrualRecordConfig implements CommandLineRunner {
             MenstrualRecord record = upsertRecord(userId, start, cyclePhase, bodyStatus, painLevel);
             upsertItem(record.getId(), bodyStatus, painLevel);
             start = start.plusDays(1);
+            cursor++;
         }
 
         entityManager.flush();
