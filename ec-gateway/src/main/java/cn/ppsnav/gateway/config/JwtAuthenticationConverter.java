@@ -45,10 +45,10 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
         }
 
         // 2. 内部接口直接返回空 Mono，后续 Security 的 denyAll 会拦截
-        if (path.startsWith("/internal/")) {
-            log.info("内部接口，跳过认证: {}", path);
-            return Mono.empty();
-        }
+//        if (path.startsWith("/internal/")) {
+//            log.info("内部接口，跳过认证: {}", path);
+//            return Mono.empty();
+//        }
 
         // 双令牌解析机制
         String accessToken = JwtUtil.getAccessToken(exchange);

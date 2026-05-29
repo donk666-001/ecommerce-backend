@@ -14,31 +14,7 @@
     <description>AI 养生服务：养生问答、个性化计划、商品推荐（端口 8087）</description>
 
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.alibaba.cloud</groupId>
-            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>cn.ppsnav</groupId>
-            <artifactId>ec-common-mybatis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-        </dependency>
+
     </dependencies>
 
     <build>

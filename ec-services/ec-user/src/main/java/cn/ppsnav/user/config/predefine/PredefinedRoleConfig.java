@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.util.List;
  * 在应用启动时自动创建预定义的角色数据
  */
 @Component
+@Order(1) // 确保角色先创建
 public class PredefinedRoleConfig implements CommandLineRunner {
 
     @PersistenceContext

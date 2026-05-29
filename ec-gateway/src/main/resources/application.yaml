@@ -52,6 +52,10 @@ spring:
               uri: lb:ws://ec-consult
               predicates:
                 - Path=/ws/**
+            - id: ec-content
+              uri: lb://ec-content
+              predicates:
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**
 
 logging:
   level:
