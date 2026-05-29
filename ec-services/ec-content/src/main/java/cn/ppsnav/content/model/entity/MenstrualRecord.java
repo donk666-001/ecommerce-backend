@@ -14,17 +14,16 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 经期记录主表。
+ * 经期记录表。
  * 对应数据库表：menstrual_record
- * 用于存储用户每天所属的月经周期阶段、身体状态和疼痛程度。
+ * 用于记录用户每日经期阶段、身体状态和疼痛程度。
  */
 @Data
 @Entity
 @Table(name = "menstrual_record", indexes = {
         @Index(name = "idx_mr_user_id", columnList = "user_id"),
         @Index(name = "idx_mr_record_date", columnList = "record_date"),
-        @Index(name = "idx_mr_user_date", columnList = "user_id,record_date"),
-        @Index(name = "idx_mr_cycle_phase", columnList = "cycle_phase")
+        @Index(name = "idx_mr_user_date", columnList = "user_id,record_date")
 }, uniqueConstraints = {
         @UniqueConstraint(name = "uk_mr_user_date", columnNames = {"user_id", "record_date"})
 })
@@ -50,7 +49,7 @@ public class MenstrualRecord {
     private Integer cyclePhase;
 
     /**
-     * 身体状态：1=良好 2=疲惫 3=腹胀 4=情绪波动 5=腰酸 6=痛经 7=乏力
+     * 身体状态：1=疲惫 2=腹胀 3=情绪波动 4=腰酸 5=痛经 6=乏力
      */
     @Column(name = "body_status", nullable = false)
     private Integer bodyStatus;

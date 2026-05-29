@@ -20,42 +20,39 @@ public class MenstrualDayDetailVO {
     private Boolean hasRecord;
     @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
     private Integer cyclePhase;
-    @Schema(description = "身体状态：1=良好 2=疲惫 3=腹胀 4=情绪波动 5=腰酸 6=痛经 7=乏力", example = "2")
-    private Integer bodyStatus;
-    @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
-    private Integer painLevel;
-    @Schema(description = "身体状态明细")
-    private List<BodyStatusItemVO> bodyStatuses;
-    @Schema(description = "推荐方案")
-    private List<MenstrualHealthPlanVO> recommendations;
-
     @Schema(description = "阶段文字")
     public String getCyclePhaseText() {
         return MenstrualCyclePhase.toText(cyclePhase);
     }
-
+    @Schema(description = "身体状态：1=疲惫 2=腹胀 3=情绪波动 4=腰酸 5=痛经 6=乏力", example = "1")
+    private Integer bodyStatus;
     @Schema(description = "身体状态文字")
     public String getBodyStatusText() {
         return MenstrualBodyStatus.toText(bodyStatus);
     }
-
+    @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
+    private Integer painLevel;
     @Schema(description = "疼痛程度文字")
     public String getPainLevelText() {
         return MenstrualPainLevel.toText(painLevel);
     }
+    @Schema(description = "身体状态列表")
+    private List<BodyStatusItemVO> bodyStatuses;
+    @Schema(description = "养生建议列表")
+    private List<MenstrualHealthPlanVO> recommendations;
 
     @Data
     @Builder
     public static class BodyStatusItemVO {
-        @Schema(description = "身体状态", example = "2")
+        @Schema(description = "身体状态：1=疲惫 2=腹胀 3=情绪波动 4=腰酸 5=痛经 6=乏力", example = "1")
         private Integer bodyStatus;
-        @Schema(description = "疼痛程度", example = "1")
-        private Integer painLevel;
-
+        @Schema(description = "身体状态文字")
         public String getBodyStatusText() {
             return MenstrualBodyStatus.toText(bodyStatus);
         }
-
+        @Schema(description = "疼痛程度：1=无痛 2=轻微 3=中等 4=较重 5=严重", example = "1")
+        private Integer painLevel;
+        @Schema(description = "疼痛程度文字")
         public String getPainLevelText() {
             return MenstrualPainLevel.toText(painLevel);
         }
@@ -64,13 +61,13 @@ public class MenstrualDayDetailVO {
     @Data
     @Builder
     public static class MenstrualHealthPlanVO {
-        @Schema(description = "方案ID", example = "1")
+        @Schema(description = "方案ID", example = "10")
         private Long id;
-        @Schema(description = "月经周期阶段：1=月经期 2=卵泡期 3=排卵期 4=黄体期", example = "1")
+        @Schema(description = "月经周期阶段", example = "1")
         private Integer cyclePhase;
-        @Schema(description = "方案名称", example = "温补脾胃")
+        @Schema(description = "方案名称", example = "经期保暖建议")
         private String planName;
-        @Schema(description = "方案内容", example = "月经期宜温热饮食，少生冷，多温粥与汤羹。")
+        @Schema(description = "方案内容", example = "注意保暖，避免生冷刺激")
         private String planContent;
         @Schema(description = "排序", example = "1")
         private Integer sortOrder;

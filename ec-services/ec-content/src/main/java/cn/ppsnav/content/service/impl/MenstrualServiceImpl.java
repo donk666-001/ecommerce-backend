@@ -282,16 +282,8 @@ public class MenstrualServiceImpl implements MenstrualService {
         return Math.max(0.5, Math.min(0.99, score));
     }
 
-    private Integer firstBodyStatus(MenstrualRecordCreateDTO dto) {
-        return dto.getBodyStatuses().get(0).getBodyStatus();
-    }
-
     private Integer firstBodyStatus(List<MenstrualRecordCreateDTO.BodyStatusItemDTO> bodyStatuses) {
         return bodyStatuses.get(0).getBodyStatus();
-    }
-
-    private Integer firstPainLevel(MenstrualRecordCreateDTO dto) {
-        return dto.getBodyStatuses().get(0).getPainLevel();
     }
 
     private Integer firstPainLevel(List<MenstrualRecordCreateDTO.BodyStatusItemDTO> bodyStatuses) {
@@ -309,11 +301,7 @@ public class MenstrualServiceImpl implements MenstrualService {
         }
         MenstrualCyclePhase.fromCode(dto.getCyclePhase());
         for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
-            if (item.getBodyStatus() == null || item.getPainLevel() == null) {
-                throw new IllegalArgumentException("bodyStatuses 中 bodyStatus/painLevel 不能为空");
-            }
-            MenstrualBodyStatus.fromCode(item.getBodyStatus());
-            MenstrualPainLevel.fromCode(item.getPainLevel());
+            validateBodyStatusItem(dto.getCyclePhase(), item);
         }
     }
 
@@ -323,11 +311,19 @@ public class MenstrualServiceImpl implements MenstrualService {
         }
         MenstrualCyclePhase.fromCode(dto.getCyclePhase());
         for (MenstrualRecordCreateDTO.BodyStatusItemDTO item : dto.getBodyStatuses()) {
-            if (item.getBodyStatus() == null || item.getPainLevel() == null) {
-                throw new IllegalArgumentException("bodyStatuses 中 bodyStatus/painLevel 不能为空");
-            }
-            MenstrualBodyStatus.fromCode(item.getBodyStatus());
-            MenstrualPainLevel.fromCode(item.getPainLevel());
+            validateBodyStatusItem(dto.getCyclePhase(), item);
+        }
+    }
+
+    private void validateBodyStatusItem(Integer cyclePhase, MenstrualRecordCreateDTO.BodyStatusItemDTO item) {
+        if (item.getBodyStatus() == null || item.getPainLevel() == null) {
+            throw new IllegalArgumentException("bodyStatuses 中 bodyStatus/painLevel 不能为空");
+        }
+        MenstrualBodyStatus.fromCode(item.getBodyStatus());
+        MenstrualPainLevel.fromCode(item.getPainLevel());
+        if (MenstrualBodyStatus.DYSMENORRHEA.getCode() == item.getBodyStatus()
+                && (cyclePhase == null || cyclePhase.intValue() != MenstrualCyclePhase.MENSTRUAL.getCode())) {
+            throw new IllegalArgumentException("只有月经期才可以选择痛经身体状态");
         }
     }
 
