@@ -22,34 +22,30 @@ spring:
               uri: lb://ec-user
               predicates:
                 - Path=/users/**
-            - id: ec-circle
-              uri: lb://ec-circle
+            - id: ec-product
+              uri: lb://ec-product
               predicates:
-                - Path=/circle/**
-            - id: ec-expert
-              uri: lb://ec-expert
+                - Path=/products/**,/categories/**,/cart/**
+            - id: ec-order
+              uri: lb://ec-order
               predicates:
-                - Path=/experts/**
-            - id: ec-consult
-              uri: lb://ec-consult
+                - Path=/orders/**
+            - id: ec-payment
+              uri: lb://ec-payment
               predicates:
-                - Path=/consult/**
-            - id: ec-notification
-              uri: lb://ec-notification
-              predicates:
-                - Path=/notifications/**
-            - id: notifications-ws
-              uri: lb:ws://ec-notification
-              predicates:
-                - Path=/ws/notifications
-            - id: consult-ws
-              uri: lb:ws://ec-consult
-              predicates:
-                - Path=/ws/**
+                - Path=/payments/**
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/recommendation/**
+            - id: ec-ai
+              uri: lb://ec-ai
+              predicates:
+                - Path=/ai/**
+            - id: ec-notification
+              uri: lb://ec-notification
+              predicates:
+                - Path=//**
 
 logging:
   level:

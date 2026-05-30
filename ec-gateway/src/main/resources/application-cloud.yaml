@@ -25,7 +25,7 @@ spring:
             - id: ec-product
               uri: lb://ec-product
               predicates:
-                - Path=/products/**
+                - Path=/products/**,/categories/**,/cart/**
             - id: ec-order
               uri: lb://ec-order
               predicates:
