@@ -42,9 +42,10 @@ public class PredefinedUserConfig implements CommandLineRunner {
             Role adminRole = entityManager.createQuery("SELECT r FROM Role r WHERE r.code = 100", Role.class).getSingleResult();
             Role expertRole = entityManager.createQuery("SELECT r FROM Role r WHERE r.code = 200", Role.class).getSingleResult();
             Role userRole = entityManager.createQuery("SELECT r FROM Role r WHERE r.code = 300", Role.class).getSingleResult();
+            Role customerRole = entityManager.createQuery("SELECT r FROM Role r WHERE r.code = 400", Role.class).getSingleResult();
 
             // 创建预定义用户
-            List<User> predefinedUsers = Arrays.asList(createUser("admin", "admin@163.com", "管理员"), createUser("expert", "expert@163.com", "专家"), createUser("user", "user@163.com", "普通用户"));
+            List<User> predefinedUsers = Arrays.asList(createUser("admin", "admin@163.com", "管理员"), createUser("expert", "expert@163.com", "专家"), createUser("user", "user@163.com", "普通用户"), createUser("CS001", "customer@163.com", "客服"));
 
             // 保存预定义用户
             for (User user : predefinedUsers) {
@@ -60,6 +61,8 @@ public class PredefinedUserConfig implements CommandLineRunner {
                     user.getRoles().add(expertRole);
                 } else if ("user".equals(username)) {
                     user.getRoles().add(userRole);
+                } else if ("CS001".equals(username)) {
+                    user.getRoles().add(customerRole);
                 }
             }
 
