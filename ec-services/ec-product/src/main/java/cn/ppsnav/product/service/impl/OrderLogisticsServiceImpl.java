@@ -14,7 +14,6 @@ import cn.ppsnav.product.service.OrderLogisticsService;
 import cn.ppsnav.product.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +27,17 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper, OrderLogistics> implements OrderLogisticsService {
 
     private final OrderService orderService;
     private final OrderLogisticsDetailMapper logisticsDetailMapper;
+
+    public OrderLogisticsServiceImpl(
+            OrderService orderService,
+            OrderLogisticsDetailMapper logisticsDetailMapper) {
+        this.orderService = orderService;
+        this.logisticsDetailMapper = logisticsDetailMapper;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -53,11 +58,49 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
                 .eq(OrderLogistics::getOrderId, orderId)
                 .isNull(OrderLogistics::getDeletedAt)
                 .one();
+        
         if (existing != null) {
-            throw new BusinessException(400, "该订单已发货");
+            // 如果已有物流记录且状态为待发货（0），则更新它
+            if (existing.getStatus() == 0) {
+                log.info("订单已有待发货物流记录，更新物流信息");
+                boolean updated = lambdaUpdate()
+                        .eq(OrderLogistics::getId, existing.getId())
+                        .set(OrderLogistics::getTrackingNo, dto.getTrackingNo())
+                        .set(OrderLogistics::getLogisticsCompany, dto.getLogisticsCompany())
+                        .set(OrderLogistics::getStatus, 1) // 已发货
+                        .set(OrderLogistics::getRemark, dto.getRemark())
+                        .set(OrderLogistics::getOperatorId, adminId)
+                        .update();
+                
+                if (!updated) {
+                    throw new BusinessException(500, "更新物流信息失败");
+                }
+                
+                // 添加发货轨迹
+                OrderLogisticsDetail detail = new OrderLogisticsDetail()
+                        .setLogisticsId(existing.getId())
+                        .setTime(LocalDateTime.now())
+                        .setLocation("发货地")
+                        .setDescription("商家已发货");
+                logisticsDetailMapper.insert(detail);
+                
+                // 更新订单状态为已发货
+                orderService.lambdaUpdate()
+                        .eq(Order::getId, orderId)
+                        .set(Order::getStatus, 2) // 已发货
+                        .set(Order::getDeliveryTime, LocalDateTime.now())
+                        .set(Order::getTrackingNo, dto.getTrackingNo())
+                        .set(Order::getLogisticsCompany, dto.getLogisticsCompany())
+                        .update();
+                
+                log.info("发货成功，物流ID：{}", existing.getId());
+                return buildLogisticsVO(getById(existing.getId()));
+            } else {
+                throw new BusinessException(400, "该订单已发货");
+            }
         }
 
-        // 3. 创建物流记录
+        // 3. 创建新的物流记录
         OrderLogistics logistics = new OrderLogistics()
                 .setOrderId(orderId)
                 .setTrackingNo(dto.getTrackingNo())
@@ -198,6 +241,54 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
                 .update();
 
         log.info("确认收货成功");
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderLogisticsVO createInitialLogistics(Long orderId) {
+        log.info("创建初始物流记录，订单ID：{}", orderId);
+
+        // 1. 验证订单是否存在且已付款
+        Order order = orderService.getById(orderId);
+        if (order == null || order.getDeletedAt() != null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        if (order.getStatus() != 1) {
+            throw new BusinessException(400, "只有已付款的订单可以创建物流记录");
+        }
+
+        // 2. 检查是否已有物流记录
+        OrderLogistics existing = lambdaQuery()
+                .eq(OrderLogistics::getOrderId, orderId)
+                .isNull(OrderLogistics::getDeletedAt)
+                .one();
+        
+        if (existing != null) {
+            log.info("订单已有物流记录，返回现有记录");
+            return buildLogisticsVO(existing);
+        }
+
+        // 3. 创建待发货状态的物流记录
+        OrderLogistics logistics = new OrderLogistics()
+                .setOrderId(orderId)
+                .setTrackingNo("PENDING") // 待分配
+                .setLogisticsCompany("待分配")
+                .setStatus(0) // 待发货
+                .setRemark("订单已支付，等待商家发货")
+                .setOperatorId(0L); // 系统自动创建
+
+        save(logistics);
+
+        // 4. 添加初始轨迹
+        OrderLogisticsDetail detail = new OrderLogisticsDetail()
+                .setLogisticsId(logistics.getId())
+                .setTime(LocalDateTime.now())
+                .setLocation("平台仓库")
+                .setDescription("订单已支付，等待商家发货");
+        logisticsDetailMapper.insert(detail);
+
+        log.info("初始物流记录创建成功，物流ID：{}", logistics.getId());
+        return buildLogisticsVO(logistics);
     }
 
     /**

@@ -54,4 +54,12 @@ public interface OrderLogisticsService extends IService<OrderLogistics> {
      * @param userId  用户ID
      */
     void confirmReceipt(Long orderId, Long userId);
+
+    /**
+     * 创建初始物流记录（支付后自动调用）
+     *
+     * @param orderId 订单ID
+     * @return 物流信息
+     */
+    OrderLogisticsVO createInitialLogistics(Long orderId);
 }

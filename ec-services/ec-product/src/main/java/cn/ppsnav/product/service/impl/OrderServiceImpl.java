@@ -15,8 +15,8 @@ import cn.ppsnav.product.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +31,20 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
 
     private final CartService cartService;
     private final OrderItemMapper orderItemMapper;
+    private final cn.ppsnav.product.service.OrderLogisticsService logisticsService;
+
+    public OrderServiceImpl(
+            CartService cartService,
+            OrderItemMapper orderItemMapper,
+            @Lazy cn.ppsnav.product.service.OrderLogisticsService logisticsService) {
+        this.cartService = cartService;
+        this.orderItemMapper = orderItemMapper;
+        this.logisticsService = logisticsService;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -252,6 +261,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         if (!updated) {
             throw new BusinessException(500, "支付失败");
+        }
+
+        // 支付成功后，自动创建初始物流记录（状态=待发货）
+        try {
+            logisticsService.createInitialLogistics(orderId);
+            log.info("支付成功，已自动创建物流记录，订单ID：{}", orderId);
+        } catch (Exception e) {
+            log.error("创建物流记录失败，订单ID：{}", orderId, e);
+            // 不抛出异常，避免影响支付流程
         }
 
         log.info("支付成功，订单ID：{}", orderId);

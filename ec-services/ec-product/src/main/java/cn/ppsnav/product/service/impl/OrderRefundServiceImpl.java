@@ -82,7 +82,13 @@ public class OrderRefundServiceImpl extends ServiceImpl<OrderRefundMapper, Order
 
         save(refund);
 
-        log.info("退款申请成功，退款单号：{}", refundNo);
+        // 7. 同步更新订单状态为"退款中"
+        orderService.lambdaUpdate()
+                .eq(Order::getId, orderId)
+                .set(Order::getStatus, 5) // 退款中
+                .update();
+
+        log.info("退款申请成功，退款单号：{}，订单状态更新为退款中", refundNo);
         return new OrderRefundVO(refund);
     }
 
@@ -126,7 +132,13 @@ public class OrderRefundServiceImpl extends ServiceImpl<OrderRefundMapper, Order
                     .set(OrderRefund::getCompleteTime, now)
                     .update();
 
-            log.info("退款审核通过，已自动完成退款");
+            // 同步更新订单状态为"已退款"
+            orderService.lambdaUpdate()
+                    .eq(Order::getId, refund.getOrderId())
+                    .set(Order::getStatus, 6) // 已退款
+                    .update();
+
+            log.info("退款审核通过，已自动完成退款，订单状态更新为已退款");
         } else {
             log.info("退款审核拒绝");
         }
@@ -244,7 +256,13 @@ public class OrderRefundServiceImpl extends ServiceImpl<OrderRefundMapper, Order
             throw new BusinessException(500, "取消失败");
         }
 
-        log.info("退款申请取消成功");
+        // 5. 恢复订单状态为"已付款"
+        orderService.lambdaUpdate()
+                .eq(Order::getId, refund.getOrderId())
+                .set(Order::getStatus, 1) // 已付款
+                .update();
+
+        log.info("退款申请取消成功，订单状态恢复为已付款");
     }
 
     /**
