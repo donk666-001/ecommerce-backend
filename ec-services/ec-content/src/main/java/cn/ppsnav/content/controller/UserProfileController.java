@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/profile")
 @RequiredArgsConstructor
-@Tag(name = "个性推荐-用户画像", description = "基于节气、体质、经期、睡眠生成用户画像")
+@Tag(name = "养生智库-用户画像", description = "基于节气、体质、经期、睡眠生成用户画像")
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
