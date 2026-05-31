@@ -1,0 +1,119 @@
+package cn.ppsnav.product.controller;
+
+import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.common.core.result.Result;
+import cn.ppsnav.product.model.dto.CreateOrderDTO;
+import cn.ppsnav.product.model.dto.OrderQueryDTO;
+import cn.ppsnav.product.model.vo.OrderVO;
+import cn.ppsnav.product.service.OrderService;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 订单控制器
+ */
+@Slf4j
+@RestController
+@RequestMapping("/orders")
+@RequiredArgsConstructor
+@Tag(name = "订单", description = "订单管理接口")
+public class OrderController {
+
+    private final OrderService orderService;
+
+    /**
+     * 从 SecurityContext 中获取当前登录用户ID
+     */
+    private Long getAuthenticatedUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw new BusinessException(401, "用户未认证");
+        }
+        try {
+            log.info("Security 授权对象：{}，权限列表：{}", authentication.getPrincipal(), authentication.getAuthorities());
+            return Long.parseLong(authentication.getPrincipal().toString());
+        } catch (NumberFormatException e) {
+            log.error("用户ID格式错误：{}", authentication.getPrincipal());
+            throw new BusinessException(401, "用户认证信息无效");
+        }
+    }
+
+    @PostMapping
+    @Operation(summary = "创建订单", description = "从购物车选中商品创建订单")
+    public Result<OrderVO> createOrder(@Valid @RequestBody CreateOrderDTO dto) {
+        log.info("接收到创建订单请求");
+        Long userId = getAuthenticatedUserId();
+        OrderVO vo = orderService.createOrder(userId, dto);
+        return Result.success(vo);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "查询订单详情", description = "根据订单ID查询订单详细信息")
+    public Result<OrderVO> getOrderDetail(@PathVariable Long id) {
+        log.info("接收到查询订单详情请求，订单ID：{}", id);
+        Long userId = getAuthenticatedUserId();
+        OrderVO vo = orderService.getOrderDetail(userId, id);
+        return Result.success(vo);
+    }
+
+    @GetMapping("/no/{orderNo}")
+    @Operation(summary = "根据订单号查询", description = "根据订单号查询订单详细信息")
+    public Result<OrderVO> getOrderByOrderNo(@PathVariable String orderNo) {
+        log.info("接收到根据订单号查询请求，订单号：{}", orderNo);
+        Long userId = getAuthenticatedUserId();
+        OrderVO vo = orderService.getOrderByOrderNo(userId, orderNo);
+        return Result.success(vo);
+    }
+
+    @GetMapping
+    @Operation(summary = "分页查询订单列表", description = "支持按状态筛选，按创建时间降序排列")
+    public Result<Page<OrderVO>> listOrders(OrderQueryDTO query) {
+        log.info("接收到分页查询订单列表请求");
+        Long userId = getAuthenticatedUserId();
+        Page<OrderVO> result = orderService.listOrders(userId, query);
+        return Result.success(result);
+    }
+
+    @PutMapping("/{id}/cancel")
+    @Operation(summary = "取消订单", description = "取消待付款的订单")
+    public Result<Void> cancelOrder(@PathVariable Long id, @RequestParam(required = false) String reason) {
+        log.info("接收到取消订单请求，订单ID：{}", id);
+        Long userId = getAuthenticatedUserId();
+        orderService.cancelOrder(userId, id, reason);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/confirm")
+    @Operation(summary = "确认收货", description = "确认已发货的订单")
+    public Result<Void> confirmReceipt(@PathVariable Long id) {
+        log.info("接收到确认收货请求，订单ID：{}", id);
+        Long userId = getAuthenticatedUserId();
+        orderService.confirmReceipt(userId, id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除订单", description = "删除已取消或已完成的订单")
+    public Result<Void> deleteOrder(@PathVariable Long id) {
+        log.info("接收到删除订单请求，订单ID：{}", id);
+        Long userId = getAuthenticatedUserId();
+        orderService.deleteOrder(userId, id);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/pay")
+    @Operation(summary = "模拟支付", description = "仅用于测试，模拟订单支付流程")
+    public Result<Void> mockPay(@PathVariable Long id) {
+        log.info("接收到模拟支付请求，订单ID：{}", id);
+        Long userId = getAuthenticatedUserId();
+        orderService.mockPay(userId, id);
+        return Result.success();
+    }
+}

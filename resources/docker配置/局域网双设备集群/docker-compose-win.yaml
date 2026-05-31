@@ -48,26 +48,26 @@ services:
     environment:
       MODE: cluster
       # 三节点都用真实 IP:端口，确保跨主机互通
-      NACOS_SERVERS: "10.142.194.6:8841 10.142.206.198:8848"
+      NACOS_SERVERS: "172.24.139.194:8848"
       # 使用自定义端口，使容器内部端口 = 外部映射端口，避免集群 gRPC 通信端口错位
-      NACOS_APPLICATION_PORT: 8841
+      NACOS_APPLICATION_PORT: 8848
       JVM_XMS: 128m
       JVM_XMX: 256m
       # 固定本机 IP，避免 Docker 容器自动获取到 172.x.x.x 内网 IP
-      JVM_EXT: "-Dnacos.inetutils.ip-address=10.142.194.6"
+      NACOS_IP_ADDRESS: "172.24.139.194"
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
       NACOS_AUTH_IDENTITY_VALUE: security
       SPRING_DATASOURCE_PLATFORM: mysql
-      MYSQL_SERVICE_HOST: 10.142.194.6
+      MYSQL_SERVICE_HOST: mysql
       MYSQL_SERVICE_PORT: 3306
       MYSQL_SERVICE_DB_NAME: e_commerce
       MYSQL_SERVICE_USER: root
       MYSQL_SERVICE_PASSWORD: 123456
     ports:
-      - "8841:8841"   # HTTP
-      - "9841:9841"   # Client gRPC = 8841+1000
-      - "9842:9842"   # Raft gRPC  = 8841+1001
+      - "8080:8080"
+      - "8848:8848"   # HTTP
+      - "9848:9848"   # Client gRPC = 8841+1000
     volumes:
       - ./nacos1/logs:/home/nacos/logs
       - ./nacos1/data:/home/nacos/data
