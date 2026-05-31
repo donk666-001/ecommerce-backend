@@ -4,6 +4,7 @@ import cn.ppsnav.product.model.dto.ShipOrderDTO;
 import cn.ppsnav.product.model.dto.UpdateLogisticsDTO;
 import cn.ppsnav.product.model.entity.OrderLogistics;
 import cn.ppsnav.product.model.vo.OrderLogisticsVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
@@ -62,4 +63,17 @@ public interface OrderLogisticsService extends IService<OrderLogistics> {
      * @return 物流信息
      */
     OrderLogisticsVO createInitialLogistics(Long orderId);
+
+    /**
+     * 分页查询所有物流列表（管理员）
+     *
+     * @param status          物流状态筛选（null=全部）
+     * @param trackingNo      物流单号模糊搜索（null=不筛选）
+     * @param logisticsCompany 物流公司模糊搜索（null=不筛选）
+     * @param page            页码
+     * @param size            每页条数
+     * @return 分页物流列表
+     */
+    Page<OrderLogisticsVO> listAllLogistics(Integer status, String trackingNo, 
+                                            String logisticsCompany, int page, int size);
 }

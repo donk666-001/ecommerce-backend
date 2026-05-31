@@ -13,6 +13,7 @@ import cn.ppsnav.product.model.vo.OrderLogisticsVO;
 import cn.ppsnav.product.service.OrderLogisticsService;
 import cn.ppsnav.product.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -310,5 +311,45 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
 
         vo.setDetails(detailVOs);
         return vo;
+    }
+
+    @Override
+    public Page<OrderLogisticsVO> listAllLogistics(Integer status, String trackingNo,
+                                                    String logisticsCompany, int page, int size) {
+        log.info("管理员分页查询物流列表，状态：{}，物流单号：{}，物流公司：{}", 
+                status, trackingNo, logisticsCompany);
+
+        Page<OrderLogistics> pageParam = new Page<>(page, size);
+
+        LambdaQueryWrapper<OrderLogistics> wrapper = new LambdaQueryWrapper<OrderLogistics>()
+                .isNull(OrderLogistics::getDeletedAt)
+                .orderByDesc(OrderLogistics::getCreatedAt);
+
+        // 状态筛选
+        if (status != null) {
+            wrapper.eq(OrderLogistics::getStatus, status);
+        }
+
+        // 物流单号模糊搜索
+        if (trackingNo != null && !trackingNo.trim().isEmpty()) {
+            wrapper.like(OrderLogistics::getTrackingNo, trackingNo.trim());
+        }
+
+        // 物流公司模糊搜索
+        if (logisticsCompany != null && !logisticsCompany.trim().isEmpty()) {
+            wrapper.like(OrderLogistics::getLogisticsCompany, logisticsCompany.trim());
+        }
+
+        Page<OrderLogistics> result = page(pageParam, wrapper);
+
+        // 转换为 VO（不包含轨迹详情，提高性能）
+        Page<OrderLogisticsVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
+        List<OrderLogisticsVO> voList = result.getRecords().stream()
+                .map(OrderLogisticsVO::new)
+                .collect(Collectors.toList());
+        voPage.setRecords(voList);
+
+        log.info("查询成功，共 {} 条记录", result.getTotal());
+        return voPage;
     }
 }

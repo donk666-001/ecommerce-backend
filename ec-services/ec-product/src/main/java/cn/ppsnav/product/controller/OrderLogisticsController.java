@@ -6,6 +6,7 @@ import cn.ppsnav.product.model.dto.ShipOrderDTO;
 import cn.ppsnav.product.model.dto.UpdateLogisticsDTO;
 import cn.ppsnav.product.model.vo.OrderLogisticsVO;
 import cn.ppsnav.product.service.OrderLogisticsService;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -95,5 +96,22 @@ public class OrderLogisticsController {
         // TODO: 验证管理员权限
         OrderLogisticsVO vo = logisticsService.getLogisticsByTrackingNo(trackingNo);
         return Result.success(vo);
+    }
+
+    @GetMapping("/admin/list")
+    @Operation(summary = "分页查询所有物流列表（管理员）", 
+               description = "管理员分页查询所有订单的物流信息，支持状态、物流单号、物流公司筛选")
+    public Result<Page<OrderLogisticsVO>> listAllLogistics(
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String trackingNo,
+            @RequestParam(required = false) String logisticsCompany,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        log.info("管理员分页查询物流列表，状态：{}，物流单号：{}，物流公司：{}，页码：{}，每页条数：{}",
+                status, trackingNo, logisticsCompany, page, size);
+        Long adminId = getAuthenticatedUserId();
+        // TODO: 验证管理员权限
+        Page<OrderLogisticsVO> result = logisticsService.listAllLogistics(status, trackingNo, logisticsCompany, page, size);
+        return Result.success(result);
     }
 }
