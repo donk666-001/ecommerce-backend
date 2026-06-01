@@ -1,0 +1,27 @@
+# ============================================
+# Nacos 共享配置 - common-config.yaml
+# Data ID: common-config.yaml
+# Group: DEFAULT_GROUP
+# 应用范围: 所有服务
+# ============================================
+
+# Spring Cloud Nacos 公共配置
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
+
+# 公共日志配置
+logging:
+  level:
+    root: info
+    org:
+      springframework:
+        web: warn
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

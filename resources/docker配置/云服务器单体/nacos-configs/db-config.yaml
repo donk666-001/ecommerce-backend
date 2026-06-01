@@ -1,0 +1,41 @@
+# ============================================
+# Nacos 共享配置 - db-config.yaml
+# Data ID: db-config.yaml
+# Group: DEFAULT_GROUP
+# 应用范围: 需要数据库的服务
+# ============================================
+
+# 数据源公共配置
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 数据库连接凭证（所有服务共享）
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+# JPA 公共配置
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:none}
+    show-sql: ${JPA_SHOW_SQL:false}
+    open-in-view: ${JPA_OPEN_IN_VIEW:false}
+    properties:
+      hibernate:
+        format_sql: ${HIBERNATE_FORMAT_SQL:true}
+
+# MyBatis-Plus 公共配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: logicDelete
+      logic-delete-value: 1
+      logic-not-delete-value: 0
