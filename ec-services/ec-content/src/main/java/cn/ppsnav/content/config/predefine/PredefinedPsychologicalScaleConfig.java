@@ -3,6 +3,7 @@ package cn.ppsnav.content.config.predefine;
 import cn.ppsnav.content.model.entity.PsychologicalScale;
 import cn.ppsnav.content.model.entity.PsychologicalScaleOption;
 import cn.ppsnav.content.model.entity.PsychologicalScaleQuestion;
+import cn.ppsnav.content.model.entity.PsychologicalScaleTestRecord;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.constraints.NotNull;
@@ -27,6 +28,9 @@ public class PredefinedPsychologicalScaleConfig implements CommandLineRunner {
         createScaleIfAbsent("SDS", "抑郁自评量表", "用于评估个体抑郁水平。", 20, 20, 80);
         createScaleIfAbsent("PSS", "压力知觉量表", "用于评估个体压力知觉水平。", 14, 0, 56);
         createScaleIfAbsent("CONSTITUTION", "体质测试", "用于评估中医体质倾向。", 24, 0, 100);
+        createConstitutionQuestionsIfAbsent();
+        createConstitutionTestRecordsIfAbsent();
+        createConstitutionLatestVoIfNeeded();
         entityManager.flush();
     }
 
@@ -156,6 +160,118 @@ public class PredefinedPsychologicalScaleConfig implements CommandLineRunner {
                 new QuestionSeed("Q13", "在过去一个月里，你有多频繁觉得无法处理必须做的事情？", 0, 13),
                 new QuestionSeed("Q14", "在过去一个月里，你有多频繁觉得自己能掌控烦恼？", 1, 14)
         );
+    }
+
+    private void createConstitutionQuestionsIfAbsent() {
+        Long scaleId = entityManager.createQuery("SELECT s.id FROM PsychologicalScale s WHERE s.scaleCode = :code", Long.class)
+                .setParameter("code", "CONSTITUTION")
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+        if (scaleId == null) {
+            return;
+        }
+
+        Long questionCount = entityManager.createQuery("SELECT COUNT(q) FROM PsychologicalScaleQuestion q WHERE q.scaleId = :scaleId", Long.class)
+                .setParameter("scaleId", scaleId)
+                .getSingleResult();
+        if (questionCount != null && questionCount > 0) {
+            return;
+        }
+
+        List<QuestionSeed> seeds = constitutionSeeds();
+        for (QuestionSeed seed : seeds) {
+            PsychologicalScaleQuestion q = new PsychologicalScaleQuestion();
+            q.setScaleId(scaleId);
+            q.setQuestionNo(seed.no());
+            q.setQuestionText(seed.text());
+            q.setReverseScore(0);
+            q.setSortOrder(seed.sortOrder());
+            q.setStatus(1);
+            entityManager.persist(q);
+            persistConstitutionOptions(q.getId());
+        }
+    }
+
+    private void persistConstitutionOptions(Long questionId) {
+        String[][] options = new String[][]{
+                {"A", "没有", "1"},
+                {"B", "偶尔", "2"},
+                {"C", "经常", "3"},
+                {"D", "总是", "4"}
+        };
+        int sort = 1;
+        for (String[] opt : options) {
+            PsychologicalScaleOption o = new PsychologicalScaleOption();
+            o.setQuestionId(questionId);
+            o.setOptionCode(opt[0]);
+            o.setOptionText(opt[1]);
+            o.setScoreValue(Integer.parseInt(opt[2]));
+            o.setSortOrder(sort++);
+            entityManager.persist(o);
+        }
+    }
+
+    private List<QuestionSeed> constitutionSeeds() {
+        return List.of(
+                new QuestionSeed("Q01", "您是否容易疲倦，活动后更容易乏力？", 0, 1),
+                new QuestionSeed("Q02", "您是否说话声音较低，容易气短？", 0, 2),
+                new QuestionSeed("Q03", "您是否经常感觉手脚发凉、怕冷？", 0, 3),
+                new QuestionSeed("Q04", "您是否比别人更容易出汗？", 0, 4),
+                new QuestionSeed("Q05", "您是否容易感到口干咽燥？", 0, 5),
+                new QuestionSeed("Q06", "您是否常觉得身体沉重、困倦？", 0, 6),
+                new QuestionSeed("Q07", "您是否容易腹胀、食后不适？", 0, 7),
+                new QuestionSeed("Q08", "您是否容易失眠、多梦、烦躁？", 0, 8),
+                new QuestionSeed("Q09", "您是否脸色偏白，精神不佳？", 0, 9),
+                new QuestionSeed("Q10", "您是否容易口苦、口黏、痰多？", 0, 10),
+                new QuestionSeed("Q11", "您是否容易鼻塞、流涕、打喷嚏？", 0, 11),
+                new QuestionSeed("Q12", "您是否容易胸闷、情绪郁闷？", 0, 12),
+                new QuestionSeed("Q13", "您是否容易便秘、大便干结？", 0, 13),
+                new QuestionSeed("Q14", "您是否容易腹泻、便溏？", 0, 14),
+                new QuestionSeed("Q15", "您是否容易头晕、心慌？", 0, 15),
+                new QuestionSeed("Q16", "您是否经常感觉四肢无力？", 0, 16),
+                new QuestionSeed("Q17", "您是否容易面色晦暗或有色斑？", 0, 17),
+                new QuestionSeed("Q18", "您是否容易情绪急躁、爱发火？", 0, 18),
+                new QuestionSeed("Q19", "您是否容易夜间睡眠差、早醒？", 0, 19),
+                new QuestionSeed("Q20", "您是否容易头发干枯、脱发？", 0, 20),
+                new QuestionSeed("Q21", "您是否容易腰膝酸软？", 0, 21),
+                new QuestionSeed("Q22", "您是否容易眼睛干涩？", 0, 22),
+                new QuestionSeed("Q23", "您是否容易体型偏胖、痰湿较重？", 0, 23),
+                new QuestionSeed("Q24", "您是否平时精力充足、体力较好？", 0, 24)
+        );
+    }
+
+    private void createConstitutionTestRecordsIfAbsent() {
+        Long scaleId = entityManager.createQuery("SELECT s.id FROM PsychologicalScale s WHERE s.scaleCode = :code", Long.class)
+                .setParameter("code", "CONSTITUTION")
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+        if (scaleId == null) {
+            return;
+        }
+
+        Long recordCount = entityManager.createQuery("SELECT COUNT(r) FROM PsychologicalScaleTestRecord r WHERE r.scaleCode = :code", Long.class)
+                .setParameter("code", "CONSTITUTION")
+                .getSingleResult();
+        if (recordCount != null && recordCount > 0) {
+            return;
+        }
+
+        PsychologicalScaleTestRecord record = new PsychologicalScaleTestRecord();
+        record.setUserId(1L);
+        record.setScaleCode("CONSTITUTION");
+        record.setTestDate(java.time.LocalDate.now().minusDays(1));
+        record.setRawScore(68D);
+        record.setStandardScore(68D);
+        record.setResultLevel("MEDIUM");
+        record.setResultDesc("初步判断为气虚兼阳虚倾向，建议加强作息与温补调理。");
+        record.setResultJson("{\"primaryConstitutionCode\":\"qi_xu\",\"primaryConstitutionName\":\"气虚质\",\"primaryScore\":68,\"secondaryConstitutionCode\":\"yang_xu\",\"secondaryConstitutionName\":\"阳虚质\",\"secondaryScore\":61,\"dimensionScores\":{\"qi_xu\":68,\"yang_xu\":61,\"yin_xu\":38}}");
+        entityManager.persist(record);
+    }
+
+    private void createConstitutionLatestVoIfNeeded() {
+        // 仅保留方法占位，避免后续扩展时重复补数逻辑。
     }
 
     private record QuestionSeed(String no, String text, Integer reverseScore, Integer sortOrder) {
