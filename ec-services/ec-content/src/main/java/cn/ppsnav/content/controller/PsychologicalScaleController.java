@@ -41,6 +41,12 @@ public class PsychologicalScaleController {
         return Result.success(psychologicalScaleService.getLatest(scaleCode, userId));
     }
 
+    @GetMapping("/latest")
+    @Operation(summary = "查询某用户最近一次测试", description = "不限定量表编码，返回该用户最近一次测试结果")
+    public Result<PsychologicalScaleLatestVO> latestByUserId(@RequestParam("userId") Long userId) {
+        return Result.success(psychologicalScaleService.getLatestByUserId(userId));
+    }
+
     @GetMapping("/{scaleCode}/history")
     @Operation(summary = "查询测试历史", description = "根据用户ID和量表编码查询历史测试记录")
     public Result<List<PsychologicalScaleLatestVO>> history(@PathVariable String scaleCode,

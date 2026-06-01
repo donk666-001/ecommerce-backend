@@ -14,5 +14,7 @@ public interface PsychologicalScaleService {
 
     PsychologicalScaleLatestVO getLatest(String scaleCode, Long userId);
 
+    PsychologicalScaleLatestVO getLatestByUserId(Long userId);
+
     List<PsychologicalScaleLatestVO> getHistory(String scaleCode, Long userId);
 }

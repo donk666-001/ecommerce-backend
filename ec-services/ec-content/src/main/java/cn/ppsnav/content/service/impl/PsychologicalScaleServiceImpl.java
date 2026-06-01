@@ -242,6 +242,31 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
     }
 
     @Override
+    public PsychologicalScaleLatestVO getLatestByUserId(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        PsychologicalScaleTestRecord record = recordMapper.selectOne(new LambdaQueryWrapper<PsychologicalScaleTestRecord>()
+                .eq(PsychologicalScaleTestRecord::getUserId, userId)
+                .orderByDesc(PsychologicalScaleTestRecord::getTestDate)
+                .last("LIMIT 1"));
+        if (record == null) {
+            return null;
+        }
+        return PsychologicalScaleLatestVO.builder()
+                .testDate(record.getTestDate())
+                .scaleCode(record.getScaleCode())
+                .scaleName(SCALE_NAMES.getOrDefault(record.getScaleCode(), record.getScaleCode()))
+                .rawScore(record.getRawScore())
+                .standardScore(record.getStandardScore())
+                .resultLevel(record.getResultLevel())
+                .resultDesc(record.getResultDesc())
+                .resultJson(record.getResultJson())
+                .dimensionScores(parseJsonMap(record.getResultJson()))
+                .build();
+    }
+
+    @Override
     public List<PsychologicalScaleLatestVO> getHistory(String scaleCode, Long userId) {
         getActiveScale(scaleCode);
         return recordMapper.selectList(new LambdaQueryWrapper<PsychologicalScaleTestRecord>()
