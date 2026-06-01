@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface TcmCourseService {
     List<TcmCourseVO> listForUserProfile(Long userId);
+
+    TcmCourseVO getById(Long id);
 }

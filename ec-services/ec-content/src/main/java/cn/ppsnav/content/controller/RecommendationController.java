@@ -19,7 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/recommendation")
 @RequiredArgsConstructor
-@Tag(name = "个性推荐中心", description = "统一推荐入口，支持首页精选和分类推荐")
+@Tag(name = "养生智库-个性推荐", description = "统一推荐入口，支持首页精选和分类推荐")
 public class RecommendationController {
 
     private final RecommendationService recommendationService;
