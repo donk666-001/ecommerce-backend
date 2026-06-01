@@ -4,24 +4,12 @@ server:
 spring:
   application:
     name: ec-gateway
-  profiles:
-    active: ${SPRING_PROFILES_ACTIVE:dev}
   cloud:
     nacos:
-      config:
-        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos:8848}
-        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
-        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
-        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
-        group: DEFAULT_GROUP
+      discovery:
         # 共享配置
         shared-configs:
           - data-id: common-config.yaml
-            group: DEFAULT_GROUP
-            refresh: true
-        # 扩展配置（服务特定）
-        extension-configs:
-          - data-id: gateway-config.yaml
             group: DEFAULT_GROUP
             refresh: true
     gateway:
@@ -38,7 +26,7 @@ spring:
             - id: ec-product
               uri: lb://ec-product
               predicates:
-                - Path=/products/**
+                - Path=/products/**,/categories/**,/cart/**,/orders/**,/logistics/**,/refunds/**,/product/**
             - id: ec-order
               uri: lb://ec-order
               predicates:
@@ -50,7 +38,7 @@ spring:
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/content/**
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/recommendation/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:
@@ -58,4 +46,4 @@ spring:
             - id: ec-notification
               uri: lb://ec-notification
               predicates:
-                - Path=/**
+                - Path=//**

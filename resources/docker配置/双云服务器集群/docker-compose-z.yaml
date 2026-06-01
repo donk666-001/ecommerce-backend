@@ -95,3 +95,82 @@ services:
         reservations:
           memory: 512M
           cpus: '0.5'
+
+  # API网关服务
+  gateway:
+    image: eclipse-temurin:25-jdk-alpine
+    container_name: ec-gateway
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos-z
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: cloud
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-z:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
+    ports:
+      - "9090:9090"
+    volumes:
+      - /opt/serverPack/ec-gateway/ec-gateway-0.0.1-SNAPSHOT.jar:/app/ec-gateway.jar
+      - /opt/serverPack/ec-gateway/application.yaml:/app/application.yaml
+    working_dir: /app
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-gateway.jar
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+          cpus: '0.75'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # 用户服务
+  ec-user:
+    image: eclipse-temurin:25-jdk-alpine
+    container_name: ec-user
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos-z
+      - mysql
+    environment:
+      TZ: Asia/Shanghai
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-z:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
+      # 数据库连接信息（从 Nacos 配置中读取）
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: 123456
+      # 文件上传配置
+      MAX_FILE_SIZE: 5MB
+      MAX_REQUEST_SIZE: 5MB
+      # MinIO 配置（如果需要）
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: mingyi-public
+    ports:
+      - "8082:8082"
+    volumes:
+      - /opt/serverPack/ec-user/ec-user-0.0.1-SNAPSHOT.jar:/app/ec-user.jar
+      - /opt/serverPack/ec-user/application.yaml:/app/application.yaml
+    working_dir: /app
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-user.jar
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+          cpus: '0.75'
+        reservations:
+          memory: 256M
+          cpus: '0.25'

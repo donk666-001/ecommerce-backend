@@ -10,7 +10,7 @@ spring:
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_user?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
   cloud:
     nacos:
-      config:
+      discovery:
         server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos:8848}
         username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
         password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
@@ -22,11 +22,6 @@ spring:
             group: DEFAULT_GROUP
             refresh: true
           - data-id: db-config.yaml
-            group: DEFAULT_GROUP
-            refresh: true
-        # 扩展配置（服务特定）
-        extension-configs:
-          - data-id: ec-notification-config.yaml
             group: DEFAULT_GROUP
             refresh: true
 
