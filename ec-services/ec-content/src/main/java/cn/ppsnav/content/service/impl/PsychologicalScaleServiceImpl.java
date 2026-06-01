@@ -49,6 +49,18 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
             "CONSTITUTION", "体质测试"
     );
 
+    private static final Map<String, String> CONSTITUTION_NAMES = Map.of(
+            "qi_xu", "气虚质",
+            "yang_xu", "阳虚质",
+            "yin_xu", "阴虚质",
+            "tan_shi", "痰湿质",
+            "shi_re", "湿热质",
+            "xue_yu", "血瘀质",
+            "qi_yu", "气郁质",
+            "te_bing", "特禀质",
+            "ping_he", "平和质"
+    );
+
     @Override
     public List<PsychologicalScaleQuestionVO> listQuestions(String scaleCode) {
         PsychologicalScale scale = getActiveScale(scaleCode);
@@ -109,6 +121,7 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
         List<PsychologicalScaleTestAnswer> answerEntities = new ArrayList<>();
 
         double rawScore = 0D;
+        Map<String, Double> constitutionScores = new HashMap<>();
         for (PsychologicalScaleTestSubmitDTO.AnswerDTO answer : dto.getAnswers()) {
             PsychologicalScaleQuestion question = questionMap.get(answer.getQuestionNo());
             if (question == null) {
@@ -125,7 +138,14 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
             }
             rawScore += scored;
 
-            dimensionScores.merge(question.getQuestionNo(), (double) scored, Double::sum);
+            if ("CONSTITUTION".equalsIgnoreCase(scaleCode)) {
+                String constitutionCode = inferConstitutionCode(question.getQuestionNo());
+                if (constitutionCode != null) {
+                    constitutionScores.merge(constitutionCode, (double) scored, Double::sum);
+                }
+            } else {
+                dimensionScores.merge(question.getQuestionNo(), (double) scored, Double::sum);
+            }
 
             answerVOs.add(PsychologicalScaleTestResultVO.AnswerVO.builder()
                     .questionNo(question.getQuestionNo())
@@ -147,10 +167,25 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
             answerEntities.add(entity);
         }
 
-        double standardScore = calculateStandardScore(scaleCode, rawScore, scale.getTotalScoreMin(), scale.getTotalScoreMax());
-        String resultLevel = calculateResultLevel(scaleCode, standardScore);
-        String resultDesc = buildResultDesc(scaleCode, standardScore, resultLevel);
-        String resultJson = buildResultJson(scaleCode, dimensionScores, standardScore, rawScore, resultLevel, resultDesc);
+        double standardScore;
+        String resultLevel;
+        String resultDesc;
+        String resultJson;
+        Map<String, Double> finalDimensionScores = dimensionScores;
+        if ("CONSTITUTION".equalsIgnoreCase(scaleCode)) {
+            finalDimensionScores = normalizeConstitutionScores(constitutionScores);
+            Map.Entry<String, Double> primary = findTopScore(finalDimensionScores);
+            Map.Entry<String, Double> secondary = findSecondScore(finalDimensionScores, primary == null ? null : primary.getKey());
+            standardScore = primary == null ? 0D : round2(primary.getValue());
+            resultLevel = primary == null ? "未识别" : (primary.getValue() >= 60 ? "倾向明显" : "轻度倾向");
+            resultDesc = buildConstitutionResultDesc(primary, secondary, finalDimensionScores);
+            resultJson = buildConstitutionResultJson(finalDimensionScores, primary, secondary, resultDesc);
+        } else {
+            standardScore = calculateStandardScore(scaleCode, rawScore, scale.getTotalScoreMin(), scale.getTotalScoreMax());
+            resultLevel = calculateResultLevel(scaleCode, standardScore);
+            resultDesc = buildResultDesc(scaleCode, standardScore, resultLevel);
+            resultJson = buildResultJson(scaleCode, finalDimensionScores, standardScore, rawScore, resultLevel, resultDesc);
+        }
 
         PsychologicalScaleTestRecord record = new PsychologicalScaleTestRecord();
         record.setUserId(dto.getUserId());
@@ -177,7 +212,7 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
                 .resultLevel(resultLevel)
                 .resultDesc(resultDesc)
                 .resultJson(resultJson)
-                .dimensionScores(dimensionScores)
+                .dimensionScores(finalDimensionScores)
                 .answers(answerVOs)
                 .build();
     }
@@ -239,6 +274,7 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
         return scale;
     }
 
+
     private int reverseScoreForScale(String scaleCode, int scoreValue, int original) {
         if ("PSS".equalsIgnoreCase(scaleCode)) {
             return 4 - original;
@@ -279,6 +315,81 @@ public class PsychologicalScaleServiceImpl implements PsychologicalScaleService 
             case "CONSTITUTION" -> "体质测试已完成，详见 resultJson";
             default -> "测试已完成";
         };
+    }
+
+    private String buildConstitutionResultDesc(Map.Entry<String, Double> primary,
+                                               Map.Entry<String, Double> secondary,
+                                               Map<String, Double> dimensionScores) {
+        String primaryName = primary == null ? "未识别" : CONSTITUTION_NAMES.getOrDefault(primary.getKey(), primary.getKey());
+        String secondaryName = secondary == null ? "无" : CONSTITUTION_NAMES.getOrDefault(secondary.getKey(), secondary.getKey());
+        Double primaryScore = primary == null ? null : round2(primary.getValue());
+        Double secondaryScore = secondary == null ? null : round2(secondary.getValue());
+        return "主体质：" + primaryName + (primaryScore == null ? "" : "（" + primaryScore + "分）")
+                + "；兼体质：" + secondaryName + (secondaryScore == null ? "" : "（" + secondaryScore + "分）");
+    }
+
+    private String buildConstitutionResultJson(Map<String, Double> dimensionScores,
+                                               Map.Entry<String, Double> primary,
+                                               Map.Entry<String, Double> secondary,
+                                               String resultDesc) {
+        try {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("scaleCode", "CONSTITUTION");
+            payload.put("resultDesc", resultDesc);
+            payload.put("dimensionScores", dimensionScores);
+            if (primary != null) {
+                payload.put("primaryConstitutionCode", primary.getKey());
+                payload.put("primaryConstitutionName", CONSTITUTION_NAMES.getOrDefault(primary.getKey(), primary.getKey()));
+                payload.put("primaryScore", round2(primary.getValue()));
+            }
+            if (secondary != null) {
+                payload.put("secondaryConstitutionCode", secondary.getKey());
+                payload.put("secondaryConstitutionName", CONSTITUTION_NAMES.getOrDefault(secondary.getKey(), secondary.getKey()));
+                payload.put("secondaryScore", round2(secondary.getValue()));
+            }
+            return objectMapper.writeValueAsString(payload);
+        } catch (Exception e) {
+            throw new IllegalStateException("体质结果JSON生成失败", e);
+        }
+    }
+
+    private Map<String, Double> normalizeConstitutionScores(Map<String, Double> scores) {
+        Map<String, Double> result = new HashMap<>();
+        for (String code : CONSTITUTION_NAMES.keySet()) {
+            result.put(code, round2(scores.getOrDefault(code, 0D)));
+        }
+        return result;
+    }
+
+    private Map.Entry<String, Double> findTopScore(Map<String, Double> scores) {
+        return scores.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .orElse(null);
+    }
+
+    private Map.Entry<String, Double> findSecondScore(Map<String, Double> scores, String excludeKey) {
+        return scores.entrySet().stream()
+                .filter(e -> excludeKey == null || !excludeKey.equals(e.getKey()))
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String inferConstitutionCode(String questionNo) {
+        if (questionNo == null || !questionNo.startsWith("Q") || questionNo.length() < 3) {
+            return null;
+        }
+        int idx = Integer.parseInt(questionNo.substring(1));
+        if (idx <= 3) return "qi_xu";
+        if (idx <= 5) return "yang_xu";
+        if (idx <= 7) return "yin_xu";
+        if (idx <= 9) return "tan_shi";
+        if (idx <= 11) return "shi_re";
+        if (idx <= 13) return "xue_yu";
+        if (idx <= 15) return "qi_yu";
+        if (idx <= 17) return "te_bing";
+        if (idx <= 19) return "ping_he";
+        return "yin_xu";
     }
 
     private String buildResultJson(String scaleCode, Map<String, Double> dimensionScores, double standardScore, double rawScore, String level, String desc) {
