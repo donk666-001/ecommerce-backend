@@ -117,8 +117,11 @@ public class AiButlerAgent {
                 return;
             }
 
-            // 4. 意图路由
-            AgentIntent intent = intentRouter.route(userMessage);
+            // 轻症：AI 正常执行，完成后附加 handoff 卡片
+            boolean appendHandoff = (riskLevel == RiskLevel.MINOR_AILMENT);
+
+            // 4. 意图路由（轻症直接使用 WELLNESS_QA，跳过路由器）
+            AgentIntent intent = appendHandoff ? AgentIntent.WELLNESS_QA : intentRouter.route(userMessage);
             sseEventPublisher.publishEvent(requestId, "intent.resolved",
                     Map.of("intent", intent.name()));
 
@@ -175,9 +178,10 @@ public class AiButlerAgent {
                         Map.of("messageId", assistantPlaceholder.getId(), "contentType", "TEXT"));
             }
 
-            // 12. 持久化最终消息
+            // 12. 持久化最终消息（轻症附加 handoff JSON）
+            String finalStructuredJson = appendHandoff ? buildHandoffJson(requestId) : null;
             butlerService.completeAssistantMessage(
-                    assistantPlaceholder.getId(), finalContent, "TEXT", null);
+                    assistantPlaceholder.getId(), finalContent, "TEXT", finalStructuredJson);
 
             // 13. 发布 stream.completed
             sseEventPublisher.publishEvent(requestId, "stream.completed",
@@ -364,5 +368,26 @@ public class AiButlerAgent {
                 Map.of("messageId", messageId, "contentType", contentType));
         sseEventPublisher.publishEvent(requestId, "stream.completed",
                 Map.of("requestId", requestId, "messageId", messageId));
+    }
+
+    /** 构造轻症咨询引导 handoff JSON（包裹在 "handoff" key 下供前端解析） */
+    private String buildHandoffJson(String requestId) {
+        Map<String, Object> handoffData = Map.of(
+                "type", "handoff",
+                "urgency", "MEDICAL",
+                "title", "建议前往在线咨询",
+                "description", "如需进一步了解或寻求专业医师意见，建议前往「名医健康圈」在线咨询。",
+                "actions", List.of(Map.of(
+                        "code", "GO_TO_CONSULTATION",
+                        "label", "前往咨询",
+                        "targetUrl", "/consultation?tab=m2&entry=ai-butler-minor"
+                ))
+        );
+        try {
+            return objectMapper.writeValueAsString(Map.of("handoff", handoffData));
+        } catch (Exception e) {
+            log.warn("[AiButlerAgent] 序列化 MINOR_AILMENT handoff 失败, requestId={}", requestId, e);
+            return null;
+        }
     }
 }
