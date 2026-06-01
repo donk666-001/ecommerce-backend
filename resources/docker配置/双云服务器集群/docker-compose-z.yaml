@@ -40,11 +40,11 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2G
-          cpus: "2.0"
+          memory: 768M
+          cpus: '1.5'
         reservations:
-          memory: 1G
-          cpus: "0.5"
+          memory: 512M
+          cpus: '0.5'
 
   # ========== Nacos 集群节点（Z 端） ==========
   nacos-z:
@@ -60,10 +60,10 @@ services:
       # 两个节点：Z 端（154.219.104.242:8848） + W 端（154.219.104.79:8848）
       NACOS_SERVERS: "154.219.104.242:8848 154.219.104.79:8848"
       NACOS_APPLICATION_PORT: 8848
-      JVM_XMS: 1g
-      JVM_XMX: 1g
-      JVM_MS: 512m
-      JVM_MMS: 512m
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_MS: 256m
+      JVM_MMS: 256m
       # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败和控制台访问异常
       JVM_EXT: "-Dnacos.inetutils.ip-address=154.219.104.242"
       # 确保控制台正确绑定到外部可访问的地址
@@ -90,8 +90,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2G
-          cpus: "1.5"
-        reservations:
           memory: 1G
-          cpus: "0.5"
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
