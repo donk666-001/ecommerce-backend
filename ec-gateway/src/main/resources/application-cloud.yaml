@@ -37,7 +37,7 @@ spring:
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/recommendation/**
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/tcm-course/**,/recommendation/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:
