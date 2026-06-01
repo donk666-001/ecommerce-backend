@@ -5,4 +5,31 @@ spring:
   application:
     name: ec-notification
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_user?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+  cloud:
+    nacos:
+      config:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
+        # 共享配置
+        shared-configs:
+          - data-id: common-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: db-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+        # 扩展配置（服务特定）
+        extension-configs:
+          - data-id: ec-notification-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+
+# MyBatis-Plus 实体扫描路径（ec-notification 专用）
+mybatis-plus:
+  type-aliases-package: cn.ppsnav.notification.model.entity

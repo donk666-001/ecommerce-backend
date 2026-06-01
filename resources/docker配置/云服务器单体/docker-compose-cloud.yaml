@@ -79,14 +79,14 @@ services:
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
-      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
-      SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
-      SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
     ports:
       - "9090:9090"
     volumes:
       - /opt/serverPack/ec-gateway/ec-gateway-0.0.1-SNAPSHOT.jar:/app/ec-gateway.jar
-      - /opt/serverPack/ec-gateway/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-gateway/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-gateway.jar
@@ -112,20 +112,27 @@ services:
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
-      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
-      SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
-      SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: 123456
+      # 文件上传配置
       MAX_FILE_SIZE: 5MB
       MAX_REQUEST_SIZE: 5MB
+      # MinIO 配置（如果需要）
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: mingyi-public
     ports:
       - "8082:8082"
     volumes:
       - /opt/serverPack/ec-user/ec-user-0.0.1-SNAPSHOT.jar:/app/ec-user.jar
-      - /opt/serverPack/ec-user/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-user/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-user.jar
@@ -151,9 +158,11 @@ services:
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
-      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
-      SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
-      SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
@@ -162,7 +171,6 @@ services:
       - "8083:8083"
     volumes:
       - /opt/serverPack/ec-content/ec-content-0.0.1-SNAPSHOT.jar:/app/ec-content.jar
-      - /opt/serverPack/ec-content/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-content/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-content.jar
@@ -188,9 +196,11 @@ services:
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
-      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
-      SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: nacos
-      SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: 123456
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
@@ -199,7 +209,6 @@ services:
       - "8088:8088"
     volumes:
       - /opt/serverPack/ec-notification/ec-notification-0.0.1-SNAPSHOT.jar:/app/ec-notification.jar
-      - /opt/serverPack/ec-notification/application-cloud.yaml:/app/application-cloud.yaml
       - /opt/serverPack/ec-notification/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-notification.jar
