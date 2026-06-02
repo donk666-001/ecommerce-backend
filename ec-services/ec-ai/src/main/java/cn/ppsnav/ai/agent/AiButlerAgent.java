@@ -1,5 +1,8 @@
 package cn.ppsnav.ai.agent;
 
+import cn.ppsnav.api.content.client.ContentFeignClient;
+import cn.ppsnav.api.content.dto.SleepSummaryDTO;
+import cn.ppsnav.api.content.dto.UserProfileDTO;
 import cn.ppsnav.ai.agent.loop.AgentLoopResult;
 import cn.ppsnav.ai.agent.prompt.AiButlerSystemPrompt;
 import cn.ppsnav.ai.agent.loop.AgentLoopState;
@@ -16,7 +19,9 @@ import cn.ppsnav.ai.agent.tool.impl.ConsultTransferTool;
 import cn.ppsnav.ai.model.entity.AiButlerMessage;
 import cn.ppsnav.ai.service.AiButlerService;
 import cn.ppsnav.ai.stream.SseEventPublisher;
+import cn.ppsnav.common.core.result.Result;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -32,7 +37,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * AI 管家核心 Agent。
@@ -50,12 +59,15 @@ public class AiButlerAgent {
     private final AgentMemoryContextService memoryContextService;
     private final RollingMemoryCompressor memoryCompressor;
     private final AiToolRegistry toolRegistry;
+    private final ContentFeignClient contentFeignClient;
     private final ConsultTransferTool consultTransferTool;
     private final ControlledAgentLoopExecutor loopExecutor;
     private final SseEventPublisher sseEventPublisher;
     private final AiButlerService butlerService;
     private final ChatModel chatModel;
     private final ObjectMapper objectMapper;
+    private final ExecutorService intentPrefetchExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ThreadLocal<RequestContext> currentRequestContext = new ThreadLocal<>();
 
     /** 运行中请求的循环状态（用于外部取消注入） */
     private final ConcurrentHashMap<String, AgentLoopState> activeLoopStates = new ConcurrentHashMap<>();
@@ -66,6 +78,7 @@ public class AiButlerAgent {
             AgentMemoryContextService memoryContextService,
             RollingMemoryCompressor memoryCompressor,
             AiToolRegistry toolRegistry,
+            ContentFeignClient contentFeignClient,
             ConsultTransferTool consultTransferTool,
             ControlledAgentLoopExecutor loopExecutor,
             SseEventPublisher sseEventPublisher,
@@ -77,6 +90,7 @@ public class AiButlerAgent {
         this.memoryContextService = memoryContextService;
         this.memoryCompressor = memoryCompressor;
         this.toolRegistry = toolRegistry;
+        this.contentFeignClient = contentFeignClient;
         this.consultTransferTool = consultTransferTool;
         this.loopExecutor = loopExecutor;
         this.sseEventPublisher = sseEventPublisher;
@@ -92,6 +106,7 @@ public class AiButlerAgent {
     public void execute(Long userId, Long sessionId, String requestId, String userMessage) {
         AgentLoopState loopState = new AgentLoopState();
         activeLoopStates.put(requestId, loopState);
+        currentRequestContext.set(new RequestContext(userId, requestId));
 
         try {
             // 1. 持久化用户消息
@@ -137,7 +152,7 @@ public class AiButlerAgent {
             // 意图为 MEDICAL_TRANSFER 时，AiToolRegistry 只开放 ConsultTransferTool
 
             // 5. 触发记忆压缩（如有必要）
-            memoryCompressor.compressIfNeeded(sessionId);
+            memoryCompressor.scheduleCompressIfNeeded(sessionId);
 
             // 6. 组装 L2 上下文
             MemoryContext memCtx = memoryContextService.assemble(sessionId);
@@ -174,14 +189,14 @@ public class AiButlerAgent {
                 finalContent = AiButlerSystemPrompt.FALLBACK_RESPONSE;
                 sseEventPublisher.publishEvent(requestId, "message.delta",
                         Map.of("messageId", assistantPlaceholder.getId(), "delta", finalContent));
-                sseEventPublisher.publishEvent(requestId, "message.completed",
-                        Map.of("messageId", assistantPlaceholder.getId(), "contentType", "TEXT"));
             }
 
             // 12. 持久化最终消息（轻症附加 handoff JSON）
             String finalStructuredJson = appendHandoff ? buildHandoffJson(requestId) : null;
             butlerService.completeAssistantMessage(
                     assistantPlaceholder.getId(), finalContent, "TEXT", finalStructuredJson);
+
+            publishMessageCompleted(requestId, assistantPlaceholder.getId(), "TEXT", finalStructuredJson);
 
             // 13. 发布 stream.completed
             sseEventPublisher.publishEvent(requestId, "stream.completed",
@@ -195,6 +210,7 @@ public class AiButlerAgent {
             butlerService.updateRequestStatus(requestId, "FAILED");
         } finally {
             activeLoopStates.remove(requestId);
+            currentRequestContext.remove();
             sseEventPublisher.unregisterEmitter(requestId);
         }
     }
@@ -222,6 +238,11 @@ public class AiButlerAgent {
         // System Prompt（Task 11 替换为完整版本）
         String systemPrompt = buildSystemPrompt(memCtx, intent);
         messages.add(new SystemMessage(systemPrompt));
+
+        String prefetchedContext = resolvePrefetchedContext(userMessage, intent);
+        if (prefetchedContext != null && !prefetchedContext.isBlank()) {
+            messages.add(new SystemMessage(prefetchedContext));
+        }
 
         // 最近原始历史消息
         for (AiButlerMessage msg : memCtx.getRecentMessages()) {
@@ -251,6 +272,124 @@ public class AiButlerAgent {
         }
 
         return sb.toString();
+    }
+
+    private boolean shouldBypassToolLoop(AgentIntent intent) {
+        return intent == AgentIntent.SLEEP_ANALYSIS || intent == AgentIntent.PLAN_GENERATION;
+    }
+
+    private String resolvePrefetchedContext(String userMessage, AgentIntent intent) {
+        if (!shouldBypassToolLoop(intent)) {
+            return null;
+        }
+        RequestContext requestContext = currentRequestContext.get();
+        if (requestContext == null || requestContext.userId() == null || requestContext.requestId() == null) {
+            return null;
+        }
+        return buildPrefetchedContext(
+                requestContext.userId(),
+                requestContext.requestId(),
+                userMessage,
+                intent);
+    }
+
+    private String buildPrefetchedContext(Long userId, String requestId, String userMessage, AgentIntent intent) {
+        int days = inferAnalysisDays(userMessage, intent);
+
+        CompletableFuture<UserProfileDTO> profileFuture = CompletableFuture.supplyAsync(
+                () -> fetchUserProfile(userId, requestId),
+                intentPrefetchExecutor);
+
+        CompletableFuture<SleepSummaryDTO> sleepFuture = CompletableFuture.supplyAsync(
+                () -> fetchSleepSummary(userId, requestId, days),
+                intentPrefetchExecutor);
+
+        UserProfileDTO userProfile = awaitPrefetch(profileFuture, "userProfile", requestId);
+        SleepSummaryDTO sleepSummary = awaitPrefetch(sleepFuture, "sleepSummary", requestId);
+
+        if (userProfile == null && sleepSummary == null) {
+            return null;
+        }
+
+        List<String> sections = new ArrayList<>();
+        sections.add("<prefetched_context>");
+        sections.add("以下是系统已预取的结构化数据，仅供本次回答参考。不要声称读取了未出现在这里的字段，也不要再尝试调用其他 Tool 来补齐这些数据。");
+        if (userProfile != null) {
+            sections.add("【用户画像 JSON】");
+            sections.add(writeJson(userProfile));
+        }
+        if (sleepSummary != null) {
+            sections.add("【睡眠摘要 JSON】");
+            sections.add(writeJson(sleepSummary));
+        }
+        if (intent == AgentIntent.SLEEP_ANALYSIS) {
+            sections.add("本次任务是睡眠分析，请优先基于以上睡眠摘要解读最近 " + days + " 天的趋势、时长、质量和可执行建议。");
+        } else if (intent == AgentIntent.PLAN_GENERATION) {
+            sections.add("本次任务是养生计划生成，请直接基于以上画像和睡眠摘要生成一个 " + days + " 天的计划，不要先输出 Tool 规划过程。");
+        }
+        sections.add("</prefetched_context>");
+        return String.join("\n", sections);
+    }
+
+    private UserProfileDTO fetchUserProfile(Long userId, String requestId) {
+        try {
+            Result<UserProfileDTO> result = contentFeignClient.getUserProfile(userId);
+            if (result != null && result.isSuccess()) {
+                return result.getData();
+            }
+            log.warn("[AiButlerAgent] Prefetch user profile failed, requestId={}, userId={}", requestId, userId);
+        } catch (Exception e) {
+            log.warn("[AiButlerAgent] Prefetch user profile exception, requestId={}, userId={}", requestId, userId, e);
+        }
+        return null;
+    }
+
+    private SleepSummaryDTO fetchSleepSummary(Long userId, String requestId, int days) {
+        try {
+            Result<SleepSummaryDTO> result = contentFeignClient.getSleepSummary(userId, days);
+            if (result != null && result.isSuccess()) {
+                return result.getData();
+            }
+            log.warn("[AiButlerAgent] Prefetch sleep summary failed, requestId={}, userId={}, days={}",
+                    requestId, userId, days);
+        } catch (Exception e) {
+            log.warn("[AiButlerAgent] Prefetch sleep summary exception, requestId={}, userId={}, days={}",
+                    requestId, userId, days, e);
+        }
+        return null;
+    }
+
+    private <T> T awaitPrefetch(CompletableFuture<T> future, String label, String requestId) {
+        try {
+            return future.get(4, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            future.cancel(true);
+            log.warn("[AiButlerAgent] Prefetch {} timed out or failed, requestId={}", label, requestId, e);
+            return null;
+        }
+    }
+
+    private int inferAnalysisDays(String userMessage, AgentIntent intent) {
+        String normalized = userMessage == null ? "" : userMessage.toLowerCase();
+        if (normalized.contains("7天") || normalized.contains("七天") || normalized.contains("7 日")
+                || normalized.contains("一周") || normalized.contains("最近7天")) {
+            return 7;
+        }
+        if (normalized.contains("30") || normalized.contains("三十") || normalized.contains("30天")
+                || normalized.contains("三十天") || normalized.contains("一个月")
+                || normalized.contains("本月") || normalized.contains("这个月")
+                || normalized.contains("月计划")) {
+            return 30;
+        }
+        return 7;
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            return "{}";
+        }
     }
 
     // ───────────────── 最终流式回复 ─────────────────
@@ -310,10 +449,6 @@ public class AiButlerAgent {
                     Map.of("messageId", messageId, "delta", "\n\n" + safeContent, "replaced", true));
         }
 
-        // 发布 message.completed
-        sseEventPublisher.publishEvent(requestId, "message.completed",
-                Map.of("messageId", messageId, "contentType", "TEXT"));
-
         return finalContent;
     }
 
@@ -323,15 +458,15 @@ public class AiButlerAgent {
     private void handleEmergencyResponse(Long sessionId, String requestId) {
         String content = AiButlerSystemPrompt.EMERGENCY_RESPONSE;
         AiButlerMessage msg = butlerService.createAssistantMessagePlaceholder(sessionId, requestId);
-        streamDirectContent(requestId, msg.getId(), content, "EMERGENCY");
-        butlerService.completeAssistantMessage(msg.getId(), content, "EMERGENCY",
-                AiButlerSystemPrompt.EMERGENCY_CARD_DATA);
+        String structuredJson = AiButlerSystemPrompt.EMERGENCY_CARD_DATA;
+        streamDirectContent(requestId, msg.getId(), content, "EMERGENCY", structuredJson);
+        butlerService.completeAssistantMessage(msg.getId(), content, "EMERGENCY", structuredJson);
     }
 
     /** 功能未开放直接响应 */
     private void handleUnavailableResponse(Long sessionId, String requestId, String content) {
         AiButlerMessage msg = butlerService.createAssistantMessagePlaceholder(sessionId, requestId);
-        streamDirectContent(requestId, msg.getId(), content, "TEXT");
+        streamDirectContent(requestId, msg.getId(), content, "TEXT", null);
         butlerService.completeAssistantMessage(msg.getId(), content, "TEXT", null);
     }
 
@@ -356,18 +491,34 @@ public class AiButlerAgent {
             log.warn("[AiButlerAgent] 序列化 MEDICAL handoff 失败, requestId={}", requestId, e);
         }
         AiButlerMessage msg = butlerService.createAssistantMessagePlaceholder(sessionId, requestId);
-        streamDirectContent(requestId, msg.getId(), content, "TEXT");
+        streamDirectContent(requestId, msg.getId(), content, "TEXT", structuredJson);
         butlerService.completeAssistantMessage(msg.getId(), content, "TEXT", structuredJson);
     }
 
     /** 将固定文本以流式方式推送给前端（分块，避免前端感知差异） */
-    private void streamDirectContent(String requestId, Long messageId, String content, String contentType) {
+    private void streamDirectContent(String requestId, Long messageId, String content,
+                                     String contentType, String structuredJson) {
         sseEventPublisher.publishEvent(requestId, "message.delta",
                 Map.of("messageId", messageId, "delta", content));
-        sseEventPublisher.publishEvent(requestId, "message.completed",
-                Map.of("messageId", messageId, "contentType", contentType));
+        publishMessageCompleted(requestId, messageId, contentType, structuredJson);
         sseEventPublisher.publishEvent(requestId, "stream.completed",
                 Map.of("requestId", requestId, "messageId", messageId));
+    }
+
+    private void publishMessageCompleted(String requestId, Long messageId,
+                                         String contentType, String structuredJson) {
+        if (structuredJson != null && !structuredJson.isBlank()) {
+            sseEventPublisher.publishEvent(requestId, "message.completed",
+                    Map.of(
+                            "messageId", messageId,
+                            "contentType", contentType,
+                            "structuredJson", structuredJson
+                    ));
+            return;
+        }
+
+        sseEventPublisher.publishEvent(requestId, "message.completed",
+                Map.of("messageId", messageId, "contentType", contentType));
     }
 
     /** 构造轻症咨询引导 handoff JSON（包裹在 "handoff" key 下供前端解析） */
@@ -390,4 +541,10 @@ public class AiButlerAgent {
             return null;
         }
     }
+    @PreDestroy
+    void shutdownPrefetchExecutor() {
+        intentPrefetchExecutor.shutdown();
+    }
+
+    private record RequestContext(Long userId, String requestId) {}
 }

@@ -56,6 +56,10 @@ spring:
               uri: lb://ec-content
               predicates:
                 - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**
+            - id: ec-ai-butler
+              uri: lb://ec-ai
+              predicates:
+                - Path=/ai-butler/**
 
 logging:
   level:

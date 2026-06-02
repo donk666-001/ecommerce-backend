@@ -1,5 +1,6 @@
 package cn.ppsnav.ai.agent;
 
+import cn.ppsnav.api.content.client.ContentFeignClient;
 import cn.ppsnav.ai.agent.loop.AgentLoopResult;
 import cn.ppsnav.ai.agent.loop.AgentLoopState;
 import cn.ppsnav.ai.agent.loop.ControlledAgentLoopExecutor;
@@ -28,10 +29,12 @@ import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,6 +47,7 @@ class AiButlerAgentMinorAilmentTest {
     @Mock AgentMemoryContextService memoryContextService;
     @Mock RollingMemoryCompressor memoryCompressor;
     @Mock AiToolRegistry toolRegistry;
+    @Mock ContentFeignClient contentFeignClient;
     @Mock ConsultTransferTool consultTransferTool;
     @Mock ControlledAgentLoopExecutor loopExecutor;
     @Mock SseEventPublisher sseEventPublisher;
@@ -56,7 +60,7 @@ class AiButlerAgentMinorAilmentTest {
     void setUp() {
         agent = new AiButlerAgent(
                 safetyGuard, intentRouter, memoryContextService, memoryCompressor,
-                toolRegistry, consultTransferTool, loopExecutor, sseEventPublisher,
+                toolRegistry, contentFeignClient, consultTransferTool, loopExecutor, sseEventPublisher,
                 butlerService, chatModel, new ObjectMapper());
     }
 
@@ -100,6 +104,14 @@ class AiButlerAgentMinorAilmentTest {
         ArgumentCaptor<String> structuredCaptor = ArgumentCaptor.forClass(String.class);
         verify(butlerService).completeAssistantMessage(eq(20L), any(), eq("TEXT"), structuredCaptor.capture());
         assertThat(structuredCaptor.getValue()).contains("handoff").contains("GO_TO_CONSULTATION");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> completedEventCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(sseEventPublisher, atLeastOnce()).publishEvent(
+                eq("req-minor"), eq("message.completed"), completedEventCaptor.capture());
+        assertThat((String) completedEventCaptor.getValue().get("structuredJson"))
+                .contains("handoff")
+                .contains("GO_TO_CONSULTATION");
 
         verify(butlerService).updateRequestStatus("req-minor", "COMPLETED");
     }

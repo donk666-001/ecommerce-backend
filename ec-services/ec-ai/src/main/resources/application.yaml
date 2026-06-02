@@ -15,6 +15,20 @@ spring:
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.MySQLDialect
+  ai:
+    deepseek:
+      api-key: ${deepseek.api-key}
+      chat:
+        options:
+          model: ${deepseek.model:deepseek-chat}
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.ai.model.entity
@@ -31,6 +45,20 @@ deepseek:
   base-url: https://api.deepseek.com
   api-key: sk-a5c597d9525c446a942689044642dac9
   model: deepseek-chat
+
+# AI 管家配置
+ai:
+  butler:
+    memory:
+      compress-threshold: 20
+      keep-recent: 6
+      max-summary-chars: 800
+      prompt-token-threshold: 12000
+    token-monitor:
+      warn-total-tokens: 12000
+      reject-total-tokens: 20000
+      warn-tool-rounds: 3
+      daily-user-token-alert: 100000
 
 logging:
   level:
