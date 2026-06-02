@@ -3,6 +3,8 @@ package cn.ppsnav.product.service.impl;
 import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.product.mapper.OrderLogisticsDetailMapper;
 import cn.ppsnav.product.mapper.OrderLogisticsMapper;
+import cn.ppsnav.product.model.dto.LogisticsEventMessage;
+import cn.ppsnav.product.model.dto.OrderEventMessage;
 import cn.ppsnav.product.model.dto.ShipOrderDTO;
 import cn.ppsnav.product.model.dto.UpdateLogisticsDTO;
 import cn.ppsnav.product.model.entity.Order;
@@ -10,6 +12,7 @@ import cn.ppsnav.product.model.entity.OrderLogistics;
 import cn.ppsnav.product.model.entity.OrderLogisticsDetail;
 import cn.ppsnav.product.model.vo.OrderLogisticsDetailVO;
 import cn.ppsnav.product.model.vo.OrderLogisticsVO;
+import cn.ppsnav.product.mq.producer.OrderLogisticsProducer;
 import cn.ppsnav.product.service.OrderLogisticsService;
 import cn.ppsnav.product.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -32,12 +35,15 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
 
     private final OrderService orderService;
     private final OrderLogisticsDetailMapper logisticsDetailMapper;
+    private final OrderLogisticsProducer orderLogisticsProducer; // ← 新增: MQ 生产者
 
     public OrderLogisticsServiceImpl(
             OrderService orderService,
-            OrderLogisticsDetailMapper logisticsDetailMapper) {
+            OrderLogisticsDetailMapper logisticsDetailMapper,
+            OrderLogisticsProducer orderLogisticsProducer) { // ← 新增参数
         this.orderService = orderService;
         this.logisticsDetailMapper = logisticsDetailMapper;
+        this.orderLogisticsProducer = orderLogisticsProducer; // ← 赋值
     }
 
     @Override
@@ -94,6 +100,19 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
                         .set(Order::getLogisticsCompany, dto.getLogisticsCompany())
                         .update();
                 
+                // 发送 MQ 消息：订单发货事件
+                try {
+                    OrderEventMessage shipMessage = new OrderEventMessage()
+                            .setOrderNo(order.getOrderNo())
+                            .setOrderId(orderId)
+                            .setUserId(order.getUserId())
+                            .setStatus(2); // 已发货
+                    orderLogisticsProducer.sendOrderShipEvent(shipMessage);
+                    log.info("已发送订单发货 MQ 消息，订单号：{}", order.getOrderNo());
+                } catch (Exception e) {
+                    log.error("发送 MQ 消息失败，但不影响发货流程，订单号：{}", order.getOrderNo(), e);
+                }
+                
                 log.info("发货成功，物流ID：{}", existing.getId());
                 return buildLogisticsVO(getById(existing.getId()));
             } else {
@@ -128,6 +147,19 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
                 .set(Order::getTrackingNo, dto.getTrackingNo())
                 .set(Order::getLogisticsCompany, dto.getLogisticsCompany())
                 .update();
+
+        // 6. 发送 MQ 消息：订单发货事件
+        try {
+            OrderEventMessage shipMessage = new OrderEventMessage()
+                    .setOrderNo(order.getOrderNo())
+                    .setOrderId(orderId)
+                    .setUserId(order.getUserId())
+                    .setStatus(2); // 已发货
+            orderLogisticsProducer.sendOrderShipEvent(shipMessage);
+            log.info("已发送订单发货 MQ 消息，订单号：{}", order.getOrderNo());
+        } catch (Exception e) {
+            log.error("发送 MQ 消息失败，但不影响发货流程，订单号：{}", order.getOrderNo(), e);
+        }
 
         log.info("发货成功，物流ID：{}", logistics.getId());
         return buildLogisticsVO(logistics);
@@ -171,6 +203,36 @@ public class OrderLogisticsServiceImpl extends ServiceImpl<OrderLogisticsMapper,
                     .set(Order::getStatus, 3) // 已完成
                     .set(Order::getFinishTime, LocalDateTime.now())
                     .update();
+            
+            // 发送 MQ 消息：物流签收事件
+            try {
+                LogisticsEventMessage signedMessage = new LogisticsEventMessage()
+                        .setLogisticsId(logisticsId)
+                        .setOrderId(logistics.getOrderId())
+                        .setTrackingNo(logistics.getTrackingNo())
+                        .setLogisticsCompany(logistics.getLogisticsCompany())
+                        .setStatus(3) // 已签收
+                        .setCurrentLocation(dto.getCurrentLocation());
+                orderLogisticsProducer.sendLogisticsSignedEvent(signedMessage);
+                log.info("已发送物流签收 MQ 消息，物流单号：{}", logistics.getTrackingNo());
+            } catch (Exception e) {
+                log.error("发送 MQ 消息失败，但不影响签收流程，物流单号：{}", logistics.getTrackingNo(), e);
+            }
+        } else {
+            // 发送 MQ 消息：物流更新事件
+            try {
+                LogisticsEventMessage updateMessage = new LogisticsEventMessage()
+                        .setLogisticsId(logisticsId)
+                        .setOrderId(logistics.getOrderId())
+                        .setTrackingNo(logistics.getTrackingNo())
+                        .setLogisticsCompany(logistics.getLogisticsCompany())
+                        .setStatus(dto.getStatus())
+                        .setCurrentLocation(dto.getCurrentLocation());
+                orderLogisticsProducer.sendLogisticsUpdateEvent(updateMessage);
+                log.info("已发送物流更新 MQ 消息，物流单号：{}", logistics.getTrackingNo());
+            } catch (Exception e) {
+                log.error("发送 MQ 消息失败，但不影响物流更新流程，物流单号：{}", logistics.getTrackingNo(), e);
+            }
         }
 
         log.info("物流轨迹更新成功");

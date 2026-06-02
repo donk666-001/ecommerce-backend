@@ -67,6 +67,32 @@ services:
           memory: 512M
           cpus: '0.5'
 
+  # RabbitMQ 消息队列
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+      TZ: Asia/Shanghai
+    ports:
+      - "5672:5672"   # AMQP 协议端口
+      - "15672:15672" # 管理控制台
+    volumes:
+      - ./rabbitmq/data:/var/lib/rabbitmq
+      - ./rabbitmq/logs:/var/log/rabbitmq
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
   # API网关服务
   gateway:
     image: eclipse-temurin:25-jdk-alpine
@@ -116,6 +142,7 @@ services:
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
       # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -145,16 +172,17 @@ services:
           memory: 256M
           cpus: '0.25'
 
-  # 内容服务
-  ec-content:
+  # 电商服务
+  ec-product:
     image: eclipse-temurin:25-jdk-alpine
-    container_name: ec-content
+    container_name: ec-product
     restart: unless-stopped
     networks:
       - ec-net
     depends_on:
       - nacos
       - mysql
+      - rabbitmq
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
@@ -162,56 +190,24 @@ services:
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
       # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: 123456
+      # RabbitMQ 配置
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin123
     ports:
-      - "8083:8083"
+      - "8084:8084"
     volumes:
-      - /opt/serverPack/ec-content/ec-content-0.0.1-SNAPSHOT.jar:/app/ec-content.jar
-      - /opt/serverPack/ec-content/application.yaml:/app/application.yaml
+      - /opt/serverPack/ec-product/ec-product-0.0.1-SNAPSHOT.jar:/app/ec-product.jar
+      - /opt/serverPack/ec-product/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-content.jar
-    deploy:
-      resources:
-        limits:
-          memory: 400M
-          cpus: '0.75'
-        reservations:
-          memory: 256M
-          cpus: '0.25'
-
-  # 消息服务
-  ec-notification:
-    image: eclipse-temurin:25-jdk-alpine
-    container_name: ec-notification
-    restart: unless-stopped
-    networks:
-      - ec-net
-    depends_on:
-      - nacos
-      - mysql
-    environment:
-      TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: cloud
-      # Nacos 配置中心连接信息（所有服务共享）
-      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
-      SPRING_CLOUD_NACOS_USERNAME: nacos
-      SPRING_CLOUD_NACOS_PASSWORD: 123456
-      # 数据库连接信息（从 Nacos 配置中读取）
-      MYSQL_HOST: mysql
-      MYSQL_PORT: "3306"
-      MYSQL_USERNAME: root
-      MYSQL_PASSWORD: 123456
-    ports:
-      - "8088:8088"
-    volumes:
-      - /opt/serverPack/ec-notification/ec-notification-0.0.1-SNAPSHOT.jar:/app/ec-notification.jar
-      - /opt/serverPack/ec-notification/application.yaml:/app/application.yaml
-    working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-notification.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-product.jar
     deploy:
       resources:
         limits:

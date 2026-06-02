@@ -1,0 +1,37 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: ec-product
+  config:
+    import:
+      # 从 Nacos 导入共享配置(新版推荐方式)
+      - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+      - optional:nacos:db-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_product?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+  # RabbitMQ 配置(可通过环境变量覆盖)
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  cloud:
+    nacos:
+      # Nacos 配置中心基础连接信息
+      config:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        file-extension: yaml
+      # Nacos 服务发现配置
+      discovery:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
+mybatis-plus:
+  type-aliases-package: cn.ppsnav.product.model.entity

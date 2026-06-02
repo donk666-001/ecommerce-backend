@@ -4,12 +4,14 @@ import cn.ppsnav.common.core.exception.BusinessException;
 import cn.ppsnav.product.mapper.OrderItemMapper;
 import cn.ppsnav.product.mapper.OrderMapper;
 import cn.ppsnav.product.model.dto.CreateOrderDTO;
+import cn.ppsnav.product.model.dto.OrderEventMessage;
 import cn.ppsnav.product.model.dto.OrderQueryDTO;
 import cn.ppsnav.product.model.entity.Cart;
 import cn.ppsnav.product.model.entity.Order;
 import cn.ppsnav.product.model.entity.OrderItem;
 import cn.ppsnav.product.model.vo.OrderItemVO;
 import cn.ppsnav.product.model.vo.OrderVO;
+import cn.ppsnav.product.mq.producer.OrderLogisticsProducer;
 import cn.ppsnav.product.service.CartService;
 import cn.ppsnav.product.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -36,14 +38,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final CartService cartService;
     private final OrderItemMapper orderItemMapper;
     private final cn.ppsnav.product.service.OrderLogisticsService logisticsService;
+    private final OrderLogisticsProducer orderLogisticsProducer; // ← 新增: MQ 生产者
 
     public OrderServiceImpl(
             CartService cartService,
             OrderItemMapper orderItemMapper,
-            @Lazy cn.ppsnav.product.service.OrderLogisticsService logisticsService) {
+            @Lazy cn.ppsnav.product.service.OrderLogisticsService logisticsService,
+            OrderLogisticsProducer orderLogisticsProducer) { // ← 新增参数
         this.cartService = cartService;
         this.orderItemMapper = orderItemMapper;
         this.logisticsService = logisticsService;
+        this.orderLogisticsProducer = orderLogisticsProducer; // ← 赋值
     }
 
     @Override
@@ -108,7 +113,21 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // 6. 删除购物车项
         cartService.removeCartItems(userId, dto.getCartIds());
 
-        // 7. 返回订单详情
+        // 7. 发送 MQ 消息（异步通知其他服务）
+        try {
+            OrderEventMessage mqMessage = new OrderEventMessage()
+                    .setOrderNo(orderNo)
+                    .setOrderId(order.getId())
+                    .setUserId(userId)
+                    .setTotalAmount(totalAmount);
+            orderLogisticsProducer.sendOrderCreateEvent(mqMessage);
+            log.info("已发送订单创建 MQ 消息，订单号：{}", orderNo);
+        } catch (Exception e) {
+            log.error("发送 MQ 消息失败，但不影响订单创建，订单号：{}", orderNo, e);
+            // MQ 发送失败不影响主流程
+        }
+
+        // 8. 返回订单详情
         return buildOrderVO(order);
     }
 
@@ -213,6 +232,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException(500, "操作失败");
         }
 
+        // 发送 MQ 消息：订单完成事件
+        try {
+            OrderEventMessage completeMessage = new OrderEventMessage()
+                    .setOrderNo(order.getOrderNo())
+                    .setOrderId(orderId)
+                    .setUserId(userId)
+                    .setStatus(3); // 已完成
+            orderLogisticsProducer.sendOrderCompleteEvent(completeMessage);
+            log.info("已发送订单完成 MQ 消息，订单号：{}", order.getOrderNo());
+        } catch (Exception e) {
+            log.error("发送 MQ 消息失败，但不影响确认收货流程，订单号：{}", order.getOrderNo(), e);
+        }
+
         log.info("确认收货成功，订单ID：{}", orderId);
     }
 
@@ -270,6 +302,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         } catch (Exception e) {
             log.error("创建物流记录失败，订单ID：{}", orderId, e);
             // 不抛出异常，避免影响支付流程
+        }
+
+        // 发送 MQ 消息：订单支付事件
+        try {
+            OrderEventMessage payMessage = new OrderEventMessage()
+                    .setOrderNo(order.getOrderNo())
+                    .setOrderId(orderId)
+                    .setUserId(userId)
+                    .setPayAmount(order.getPayAmount())
+                    .setStatus(1); // 已付款
+            orderLogisticsProducer.sendOrderPayEvent(payMessage);
+            log.info("已发送订单支付 MQ 消息，订单号：{}", order.getOrderNo());
+        } catch (Exception e) {
+            log.error("发送 MQ 消息失败，但不影响支付流程，订单号：{}", order.getOrderNo(), e);
         }
 
         log.info("支付成功，订单ID：{}", orderId);
