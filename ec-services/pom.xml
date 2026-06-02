@@ -25,6 +25,7 @@
         <module>ec-expert</module>
         <module>ec-consult</module>
         <module>ec-circle</module>
+        <module>ec-community</module>
     </modules>
     <dependencies>
         <dependency>
