@@ -6,4 +6,3 @@ spring:
     name: ec-gateway
   profiles:
     active: dev
-

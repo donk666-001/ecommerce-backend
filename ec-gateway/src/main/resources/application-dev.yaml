@@ -47,6 +47,20 @@ spring:
               predicates:
                 - Path=//**
 
+# 网关安全配置
+gateway:
+  security:
+    # 公共白名单路径列表（无需任何认证凭证即可访问）
+    white-list:
+      - /auth/login
+      - /users/login
+      - /users/register
+      - /users/refresh
+      - /users/logout
+      - /sleep-records/apple-watch/import
+      - /circle/solar-term/current
+      - /experts/recommend
+
 logging:
   level:
     web: warn

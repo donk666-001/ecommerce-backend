@@ -22,11 +22,16 @@ import java.util.Set;
 public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
 
     private final JWT jwt = new JWT();
+    private final JwtUtil jwtUtil;
 
     // 过滤器特定的白名单（不需要传递用户信息的接口）
     private static final Set<String> FILTER_WHITE_LIST = Set.of(
             "/users/base"
     );
+
+    public AuthInfoGlobalFilter(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -34,7 +39,7 @@ public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
         String path = request.getPath().value();
 
         // 白名单接口不需要解析 Token
-        if (JwtUtil.isCommonWhiteListPath(path) || FILTER_WHITE_LIST.contains(path)) {
+        if (jwtUtil.isCommonWhiteListPath(path) || FILTER_WHITE_LIST.contains(path)) {
             return chain.filter(exchange);
         }
 

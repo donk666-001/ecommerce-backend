@@ -31,6 +31,11 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
 
     private final JWT jwt = new JWT();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JwtUtil jwtUtil;
+
+    public JwtAuthenticationConverter(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
 
     @Override
     public @NotNull Mono<@NotNull Authentication> convert(ServerWebExchange exchange) {
@@ -39,7 +44,7 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
         log.info("JwtAuthenticationConverter 处理请求路径: {}", path);
 
         // 1. 白名单接口直接跳过认证
-        if (JwtUtil.isCommonWhiteListPath(path)) {
+        if (jwtUtil.isCommonWhiteListPath(path)) {
             log.info("白名单接口，跳过认证: {}", path);
             return Mono.empty();
         }
