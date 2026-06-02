@@ -29,7 +29,7 @@ spring:
 mybatis-plus:
   type-aliases-package: cn.ppsnav.content.model.entity
 
-  # JPA DDL 自动更新（内容服务可能需要）
-  jpa:
-    hibernate:
-      ddl-auto: update
+# JPA DDL 自动更新（内容服务可能需要）
+jpa:
+  hibernate:
+    ddl-auto: update
