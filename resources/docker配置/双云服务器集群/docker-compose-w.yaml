@@ -98,3 +98,44 @@ services:
         reservations:
           memory: 256M
           cpus: '0.25'
+
+  # ========== ec-product 内容服务 ==========
+  ec-product:
+    image: eclipse-temurin:25-jdk-alpine
+    container_name: ec-product
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos-w
+    environment:
+      TZ: Asia/Shanghai
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-w:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
+      # 数据库连接信息（Z 服务器 MySQL）
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: 154.219.104.242
+      MYSQL_HOST: 154.219.104.242
+      MYSQL_PORT: "3306"
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: 123456
+      # 文件上传配置
+      MAX_FILE_SIZE: 5MB
+      MAX_REQUEST_SIZE: 5MB
+    ports:
+      - "8084:8084"
+    volumes:
+      - /opt/serverPack/ec-product/ec-product-0.0.1-SNAPSHOT.jar:/app/ec-product.jar
+      - /opt/serverPack/ec-product/application.yaml:/app/application.yaml
+    working_dir: /app
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-product.jar
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+          cpus: '0.75'
+        reservations:
+          memory: 256M
+          cpus: '0.25'

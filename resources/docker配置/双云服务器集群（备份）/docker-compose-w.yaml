@@ -1,0 +1,100 @@
+# ==========================================
+# 双云服务器 Nacos 集群 - W 端（4核8G）
+# 部署：Nacos 单节点（无 MySQL）
+# IP：154.219.104.79 | 资源：4C 8G
+# 目标内存用量：≤7G
+# ==========================================
+
+networks:
+  ec-net:
+    driver: bridge
+    name: ec-net
+
+services:
+  # ========== Nacos 集群节点（W 端） ==========
+  nacos-w:
+    image: nacos/nacos-server:v3.2.1-2026.04.03
+    container_name: nacos-w
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      MODE: cluster
+      # 两个节点：W 端（154.219.104.79:8848）+ Z 端（154.219.104.242:8848）
+      NACOS_SERVERS: "154.219.104.79:8848 154.219.104.242:8848"
+      NACOS_APPLICATION_PORT: 8848
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_MS: 256m
+      JVM_MMS: 256m
+      # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败
+      JVM_EXT: "-Dnacos.inetutils.ip-address=154.219.104.79"
+      # 确保控制台正确绑定到外部可访问的地址
+      NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: security
+      # 数据库配置（Nacos 3.x 集群模式）
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: 154.219.104.242
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: nacos_config
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: 123456
+      MYSQL_SERVICE_DB_PARAM: "characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true"
+    ports:
+      - "8080:8080"   # 控制台
+      - "8848:8848"   # HTTP
+      - "9848:9848"   # Client gRPC = 8848+1000
+      - "9849:9849"   # Raft gRPC  = 8848+1001
+    volumes:
+      - ./nacos-w/logs:/home/nacos/logs
+      - ./nacos-w/data:/home/nacos/data
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  # ========== ec-content 内容服务 ==========
+  ec-content:
+    image: eclipse-temurin:25-jdk-alpine
+    container_name: ec-content
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos-w
+    environment:
+      TZ: Asia/Shanghai
+      # Nacos 配置中心连接信息（所有服务共享）
+      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-w:8848
+      SPRING_CLOUD_NACOS_USERNAME: nacos
+      SPRING_CLOUD_NACOS_PASSWORD: 123456
+      SPRING_CLOUD_NACOS_NAMESPACE: public
+      # 数据库连接信息（Z 服务器 MySQL）
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: 154.219.104.242
+      MYSQL_HOST: 154.219.104.242
+      MYSQL_PORT: "3306"
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: 123456
+      # 文件上传配置
+      MAX_FILE_SIZE: 5MB
+      MAX_REQUEST_SIZE: 5MB
+    ports:
+      - "8083:8083"
+    volumes:
+      - /opt/serverPack/ec-content/ec-content-0.0.1-SNAPSHOT.jar:/app/ec-content.jar
+      - /opt/serverPack/ec-content/application.yaml:/app/application.yaml
+    working_dir: /app
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-content.jar
+    deploy:
+      resources:
+        limits:
+          memory: 400M
+          cpus: '0.75'
+        reservations:
+          memory: 256M
+          cpus: '0.25'

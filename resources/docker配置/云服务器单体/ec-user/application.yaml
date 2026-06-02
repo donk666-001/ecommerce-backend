@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: ec-user
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:5MB}
+      max-request-size: ${MAX_REQUEST_SIZE:5MB}
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_user?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
   cloud:
@@ -26,12 +31,6 @@ spring:
 # MyBatis-Plus 实体扫描路径（ec-user 专用）
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
-
-  # 文件上传配置
-  servlet:
-    multipart:
-      max-file-size: ${MAX_FILE_SIZE:5MB}
-      max-request-size: ${MAX_REQUEST_SIZE:5MB}
 
 # MinIO 对象存储配置
 minio:
