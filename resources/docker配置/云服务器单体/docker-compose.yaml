@@ -94,7 +94,7 @@ services:
           cpus: '0.25'
 
   # API网关服务
-  gateway:
+  ec-gateway:
     image: eclipse-temurin:25-jdk-alpine
     container_name: ec-gateway
     restart: unless-stopped
@@ -104,7 +104,6 @@ services:
       - nacos
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: cloud
       # Nacos 配置中心连接信息（所有服务共享）
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
@@ -137,7 +136,6 @@ services:
       - mysql
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: cloud
       # Nacos 配置中心连接信息（所有服务共享）
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
@@ -185,7 +183,6 @@ services:
       - rabbitmq
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: cloud
       # Nacos 配置中心连接信息（所有服务共享）
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos

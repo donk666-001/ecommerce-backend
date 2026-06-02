@@ -1,16 +1,13 @@
-# 云环境配置
+server:
+  port: 9090
+
 spring:
+  application:
+    name: ec-gateway
   config:
-    activate:
-      on-profile: cloud
+    import:
+      - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
   cloud:
-    nacos:
-      discovery:
-        server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:nacos:8848}
-        username: ${SPRING_CLOUD_NACOS_DISCOVERY_USERNAME:nacos}
-        password: ${SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD:123456}
-        access-key: ${NACOS_AUTH_IDENTITY_KEY:serverIdentity}
-        secret-key: ${NACOS_AUTH_IDENTITY_VALUE:security}
     gateway:
       server:
         webflux:
@@ -25,7 +22,7 @@ spring:
             - id: ec-product
               uri: lb://ec-product
               predicates:
-                - Path=/products/**,/categories/**,/cart/**
+                - Path=/products/**,/categories/**,/cart/**,/orders/**,/logistics/**,/refunds/**,/product/**
             - id: ec-order
               uri: lb://ec-order
               predicates:
@@ -37,7 +34,7 @@ spring:
             - id: ec-content
               uri: lb://ec-content
               predicates:
-                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/tcm-course/**,/recommendation/**
+                - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/recommendation/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:
@@ -46,7 +43,3 @@ spring:
               uri: lb://ec-notification
               predicates:
                 - Path=//**
-
-logging:
-  level:
-    web: warn

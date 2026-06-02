@@ -4,14 +4,26 @@ server:
 spring:
   application:
     name: ec-gateway
+  config:
+    import:
+      # 从 Nacos 导入共享配置(新版推荐方式)
+      - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
   cloud:
     nacos:
+      # Nacos 配置中心基础连接信息
+      config:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        file-extension: yaml
+      # Nacos 服务发现配置
       discovery:
-        # 共享配置
-        shared-configs:
-          - data-id: common-config.yaml
-            group: DEFAULT_GROUP
-            refresh: true
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
     gateway:
       server:
         webflux:
