@@ -67,7 +67,6 @@ services:
       # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败和控制台访问异常
       JVM_EXT: "-Dnacos.inetutils.ip-address=154.219.104.242"
       # 确保控制台正确绑定到外部可访问的地址
-      NACOS_SERVER_CONTEXT_PATH: /nacos
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
       NACOS_AUTH_IDENTITY_VALUE: security

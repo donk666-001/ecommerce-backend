@@ -30,7 +30,6 @@ services:
       # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败
       JVM_EXT: "-Dnacos.inetutils.ip-address=154.219.104.79"
       # 确保控制台正确绑定到外部可访问的地址
-      NACOS_SERVER_CONTEXT_PATH: /nacos
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
       NACOS_AUTH_IDENTITY_VALUE: security
@@ -70,15 +69,13 @@ services:
       - nacos-w
     environment:
       TZ: Asia/Shanghai
-      SPRING_PROFILES_ACTIVE: dev
-      # Nacos 配置中心连接信息
+      # Nacos 配置中心连接信息（所有服务共享）
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-w:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
       SPRING_CLOUD_NACOS_NAMESPACE: public
-      # 【关键】指定注册到 Nacos 的 IP 为公网 IP，而不是 Docker 内部 IP
-      SPRING_CLOUD_NACOS_DISCOVERY_IP: 154.219.104.79
       # 数据库连接信息（Z 服务器 MySQL）
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: 154.219.104.242
       MYSQL_HOST: 154.219.104.242
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
