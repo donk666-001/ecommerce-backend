@@ -35,10 +35,10 @@ public interface ConsultSessionService extends IService<ConsultSession> {
     /**
      * 查询专家接诊队列（HUMAN_PENDING 待接诊 或 HUMAN_CHATTING 咨询中）
      */
-    List<ExpertQueueItemVO> listExpertQueue(Long expertId, String status, int page, int pageSize);
+    List<ExpertQueueItemVO> listExpertQueue(List<Long> expertIds, String status, int page, int pageSize);
 
     /**
      * 专家发消息：首次发消息自动将 HUMAN_PENDING → HUMAN_CHATTING，推送 STOMP 帧
      */
-    Map<String, Object> expertReply(Long sessionId, Long expertId, String content);
+    Map<String, Object> expertReply(Long sessionId, List<Long> expertIds, String content);
 }

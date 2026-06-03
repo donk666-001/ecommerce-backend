@@ -4,12 +4,14 @@ import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * 咨询服务启动类（端口 8090）
  */
 @SpringBootApplication
 @MapperScan("cn.ppsnav.consult.mapper")
+@EnableAsync
 @EnableFeignClients(basePackages = {
         "cn.ppsnav.api.expert.client",
         "cn.ppsnav.api.ai.client",

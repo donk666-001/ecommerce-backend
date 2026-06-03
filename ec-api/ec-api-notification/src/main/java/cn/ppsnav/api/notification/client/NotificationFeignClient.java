@@ -1,5 +1,7 @@
 package cn.ppsnav.api.notification.client;
 
+import cn.ppsnav.api.notification.client.fallback.NotificationFeignClientFallbackConfiguration;
+import cn.ppsnav.api.notification.client.fallback.NotificationFeignClientFallbackFactory;
 import cn.ppsnav.api.notification.dto.NotificationCreateDTO;
 import cn.ppsnav.common.core.result.Result;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -11,7 +13,12 @@ import java.util.Map;
 /**
  * 通知服务内部 Feign 接口（供 ec-consult / ec-expert 调用）
  */
-@FeignClient(name = "ec-notification", path = "/internal/notifications")
+@FeignClient(
+        name = "ec-notification",
+        path = "/internal/notifications",
+        fallbackFactory = NotificationFeignClientFallbackFactory.class,
+        configuration = NotificationFeignClientFallbackConfiguration.class
+)
 public interface NotificationFeignClient {
 
     /**

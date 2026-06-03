@@ -12,6 +12,8 @@ import cn.ppsnav.api.notification.client.NotificationFeignClient;
 import cn.ppsnav.api.notification.dto.NotificationCreateDTO;
 import cn.ppsnav.api.user.client.UserFeignClient;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
+import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.consult.mapper.ConsultSessionMapper;
 import cn.ppsnav.consult.model.entity.ConsultMessage;
 import cn.ppsnav.consult.model.entity.ConsultSession;
@@ -23,16 +25,33 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +65,12 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
+    /** AI 预问诊系统提示词（限制简洁回复，不超过 200 字） */
+    private static final String CHAT_SYSTEM =
+            "你是一位专业的中医健康助手，协助执业医师进行前期预问诊。" +
+            "友善、专业地收集患者症状信息，不给出具体治疗方案。" +
+            "遇到紧急情况提醒立刻就医。回复简洁，不超过 200 字。";
+
     private final ConsultMessageService consultMessageService;
     private final ExpertFeignClient expertFeignClient;
     private final AiFeignClient aiFeignClient;
@@ -56,32 +81,62 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    // ===== DeepSeek 直连配置（流式流水线） =====
+    @Value("${deepseek.base-url:https://api.deepseek.com}")
+    private String deepSeekBaseUrl;
+
+    @Value("${deepseek.api-key:sk-placeholder}")
+    private String deepSeekApiKey;
+
+    @Value("${deepseek.model:deepseek-chat}")
+    private String deepSeekModel;
+
+    /** 专用 HttpClient（@PostConstruct 初始化，避免模型请求无限等待） */
+    @Value("${deepseek.connect-timeout-ms:3000}")
+    private long deepSeekConnectTimeoutMs;
+
+    @Value("${deepseek.request-timeout-ms:20000}")
+    private long deepSeekRequestTimeoutMs;
+
+    private HttpClient deepSeekClient;
+    private URI deepSeekChatUri;
+
+    @PostConstruct
+    public void initDeepSeekClient() {
+        this.deepSeekClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(Math.max(500, deepSeekConnectTimeoutMs)))
+                .build();
+        this.deepSeekChatUri = URI.create(deepSeekBaseUrl.replaceAll("/+$", "") + "/v1/chat/completions");
+    }
+
     // ===== 公开业务方法 =====
 
     @Override
     @Transactional
     public SessionVO getOrCreateSession(Long userId, Long expertId) {
-        LambdaQueryWrapper<ConsultSession> wrapper = new LambdaQueryWrapper<ConsultSession>()
-                .eq(ConsultSession::getUserId, userId)
-                .eq(ConsultSession::getExpertId, expertId);
-        ConsultSession session = getOne(wrapper);
-
-        ExpertBasicDTO expert = expertFeignClient.getExpertById(expertId).getData();
-        if (expert == null) throw new RuntimeException("专家不存在");
+        ConsultSession session = findLatestSession(userId, expertId);
+        ExpertBasicDTO expert = loadExpertOrThrow(expertId);
 
         if (session == null) {
             if (!"APPROVED".equals(expert.getStatus())) {
-                throw new RuntimeException("该专家当前不可接诊");
+                throw new BusinessException(400, "该专家当前不可接诊");
             }
             session = new ConsultSession();
             session.setUserId(userId);
             session.setExpertId(expertId);
             session.setStatus(SessionStatus.AI_CHATTING);
             session.setLastMessageAt(LocalDateTime.now());
-            save(session);
+            try {
+                save(session);
+            } catch (DuplicateKeyException e) {
+                session = findLatestSession(userId, expertId);
+                if (session == null) {
+                    throw e;
+                }
+            }
 
             ConsultMessage welcome = buildMsg(session.getId(), "ai", null, "text",
-                    "您好，我是 " + expert.getRealName() + " 医生的智能助手。先帮您做一个简短的预问诊，" +
+                    "您好，我是 " + expertDisplayName(expert) + " 医生的智能助手。先帮您做一个简短的预问诊，" +
                     "方便医生更高效为您解答。请问您主要想咨询哪方面的不适？");
             consultMessageService.save(welcome);
 
@@ -137,32 +192,21 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
         // 仅 AI 预问诊阶段（AI_CHATTING）才调用 AI 回复；
         // 转人工后（HUMAN_PENDING / HUMAN_CHATTING）直接返回，由专家负责回复
         if (session.getStatus() == SessionStatus.AI_CHATTING) {
-            try {
-                List<ConsultMessage> history = consultMessageService.getHistory(sessionId, null, 20);
-                List<AiMessageDTO> aiMessages = history.stream()
-                        .filter(m -> ("user".equals(m.getSenderType()) || "ai".equals(m.getSenderType()))
-                                && "text".equals(m.getContentType()))
-                        .map(m -> new AiMessageDTO()
-                                .setRole("user".equals(m.getSenderType()) ? "user" : "assistant")
-                                .setContent(m.getContent()))
-                        .collect(Collectors.toList());
+            List<ConsultMessage> history = consultMessageService.getHistory(sessionId, null, 20);
+            List<AiMessageDTO> contextMessages = history.stream()
+                    .filter(m -> ("user".equals(m.getSenderType()) || "ai".equals(m.getSenderType()))
+                            && "text".equals(m.getContentType()))
+                    .map(m -> new AiMessageDTO()
+                            .setRole("user".equals(m.getSenderType()) ? "user" : "assistant")
+                            .setContent(m.getContent()))
+                    .collect(Collectors.toList());
 
-                AiChatResponseDTO aiResp = aiFeignClient.chat(
-                        new AiChatRequestDTO().setSessionId(sessionId).setMessages(aiMessages)
-                ).getData();
+            // 立即推送"AI 思考中"帧，让前端即时显示占位符
+            pushFrame("consult.ai_thinking", sessionId, Map.of());
 
-                ConsultMessage aiMsg = buildMsg(sessionId, "ai", null, "text", aiResp.getContent());
-                consultMessageService.save(aiMsg);
-                refreshLastMessageAt(session, aiMsg.getCreatedAt());
-                pushFrame("consult.ai_message", sessionId, Map.of("message", toMessageVO(aiMsg)));
-
-            } catch (Exception e) {
-                log.error("AI 调用失败 sessionId={}", sessionId, e);
-                ConsultMessage errMsg = buildMsg(sessionId, "system", null, "system_event",
-                        "AI 暂时不可用，请稍后重试");
-                consultMessageService.save(errMsg);
-                pushFrame("consult.system_event", sessionId, Map.of("message", toMessageVO(errMsg)));
-            }
+            // 在后台线程中流式调用 DeepSeek，避免阻塞 STOMP 处理线程
+            final Long sid = sessionId;
+            CompletableFuture.runAsync(() -> streamAiReply(sid, contextMessages));
         }
 
         return Map.of("messageId", userMsg.getId(), "createdAt", userMsg.getCreatedAt(),
@@ -189,12 +233,6 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
                         .setContent(m.getContent()))
                 .collect(Collectors.toList());
 
-        AiSummaryDTO summaryDTO = aiFeignClient.generateSummary(
-                new AiSummaryRequestDTO().setSessionId(sessionId).setMessages(aiMessages)
-        ).getData();
-
-        AiSummary aiSummary = toAiSummary(summaryDTO);
-
         // 原子状态更新：仅当状态仍为 AI_CHATTING 时才转为 HUMAN_PENDING，防止并发重复转人工
         boolean updated = update(new LambdaUpdateWrapper<ConsultSession>()
                 .eq(ConsultSession::getId, sessionId)
@@ -204,46 +242,17 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
             throw new RuntimeException("会话状态已变更，请刷新后重试");
         }
 
-        // aiSummary 通过 entity 更新（走 JacksonTypeHandler 序列化为 JSON）
-        // 用新 entity 避免覆盖其他字段，但 status 有默认值 AI_CHATTING，必须显式置 null
-        ConsultSession aiSummaryUpdate = new ConsultSession();
-        aiSummaryUpdate.setId(sessionId);
-        aiSummaryUpdate.setStatus(null);
-        aiSummaryUpdate.setAiSummary(aiSummary);
-        updateById(aiSummaryUpdate);
+        Map<String, Object> transferredPayload = new HashMap<>();
+        transferredPayload.put("status", "HUMAN_PENDING");
+        transferredPayload.put("summary", null);
+        pushFrame("consult.transferred", sessionId, transferredPayload);
 
-        // 状态更新成功后才写入 ai_summary 消息，避免并发重复写入
-        try {
-            String json = OBJECT_MAPPER.writeValueAsString(aiSummary);
-            consultMessageService.save(buildMsg(sessionId, "ai", null, "ai_summary", json));
-        } catch (Exception e) {
-            log.warn("AI 小结 JSON 序列化失败", e);
-        }
+        runAfterCommitAsync(() -> {
+            notifyExpertQueue(sessionId, session.getExpertId());
+            generateAndPublishSummary(sessionId, session.getExpertId(), aiMessages);
+        });
 
-        // 通知专家
-        try {
-            ExpertBasicDTO expert = expertFeignClient.getExpertById(session.getExpertId()).getData();
-            if (expert != null && expert.getUserId() != null) {
-                notificationFeignClient.createNotification(new NotificationCreateDTO()
-                        .setUserId(expert.getUserId())
-                        .setType("consult.transfer_request")
-                        .setTitle("新的转人工请求")
-                        .setBody("用户发起转人工咨询，请及时接入")
-                        .setPayload(Map.of("sessionId", sessionId)));
-                // 实时推送到专家个人通知频道，触发前端接诊队列自动刷新
-                messagingTemplate.convertAndSend(
-                        "/topic/expert.user." + expert.getUserId(),
-                        new StompMessageFrame("consult.queue_updated", sessionId,
-                                Map.of("sessionId", sessionId), LocalDateTime.now().toString()));
-            }
-        } catch (Exception e) {
-            log.warn("通知专家失败 sessionId={}", sessionId, e);
-        }
-
-        pushFrame("consult.transferred", sessionId,
-                Map.of("status", "HUMAN_PENDING", "summary", aiSummary));
-
-        return Map.of("status", "HUMAN_PENDING", "summary", aiSummary);
+        return transferredPayload;
     }
 
     @Override
@@ -261,9 +270,12 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
     }
 
     @Override
-    public List<ExpertQueueItemVO> listExpertQueue(Long expertId, String status, int page, int pageSize) {
+    public List<ExpertQueueItemVO> listExpertQueue(List<Long> expertIds, String status, int page, int pageSize) {
+        if (expertIds == null || expertIds.isEmpty()) {
+            return List.of();
+        }
         LambdaQueryWrapper<ConsultSession> wrapper = new LambdaQueryWrapper<ConsultSession>()
-                .eq(ConsultSession::getExpertId, expertId)
+                .in(ConsultSession::getExpertId, expertIds)
                 .eq(ConsultSession::getStatus, SessionStatus.valueOf(status))
                 .orderByDesc(ConsultSession::getLastMessageAt)
                 .last("LIMIT " + pageSize + " OFFSET " + ((page - 1) * pageSize));
@@ -301,9 +313,9 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
 
     @Override
     @Transactional
-    public Map<String, Object> expertReply(Long sessionId, Long expertId, String content) {
+    public Map<String, Object> expertReply(Long sessionId, List<Long> expertIds, String content) {
         ConsultSession session = getById(sessionId);
-        if (session == null || !session.getExpertId().equals(expertId)) {
+        if (session == null || expertIds == null || !expertIds.contains(session.getExpertId())) {
             throw new RuntimeException("会话不存在或无权操作");
         }
         if (session.getStatus() == SessionStatus.AI_CHATTING
@@ -316,7 +328,7 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
             updateById(session);
             pushFrame("consult.expert_joined", sessionId, Map.of("status", "HUMAN_CHATTING"));
         }
-        ConsultMessage msg = buildMsg(sessionId, "expert", expertId, "text", content);
+        ConsultMessage msg = buildMsg(sessionId, "expert", session.getExpertId(), "text", content);
         consultMessageService.save(msg);
         refreshLastMessageAt(session, msg.getCreatedAt());
         pushFrame("consult.expert_message", sessionId, Map.of("message", toMessageVO(msg)));
@@ -327,7 +339,133 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
         );
     }
 
+    // ===== 流式 AI 回复 =====
+
+    /**
+     * 异步流式调用 DeepSeek，逐 token 通过 STOMP 推送给前端。
+     * 全部 token 收齐后保存完整消息并推送 consult.ai_done。
+     */
+    private void streamAiReply(Long sessionId, List<AiMessageDTO> contextMessages) {
+        StringBuilder fullContent = new StringBuilder();
+
+        try {
+            // 构造消息列表
+            List<Map<String, String>> messages = new ArrayList<>();
+            messages.add(Map.of("role", "system", "content", CHAT_SYSTEM));
+            for (AiMessageDTO m : contextMessages) {
+                messages.add(Map.of("role", m.getRole(), "content", m.getContent()));
+            }
+
+            Map<String, Object> body = Map.of(
+                    "model", deepSeekModel,
+                    "messages", messages,
+                    "temperature", 0.7,
+                    "max_tokens", 320,
+                    "stream", true
+            );
+
+            // 流式读取 SSE 响应，每个 delta token 立即推送
+            if (hasUsableDeepSeekKey()) {
+                HttpRequest request = HttpRequest.newBuilder(deepSeekChatUri)
+                        .timeout(Duration.ofMillis(Math.max(1000, deepSeekRequestTimeoutMs)))
+                        .header("Authorization", "Bearer " + deepSeekApiKey)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                OBJECT_MAPPER.writeValueAsString(body),
+                                StandardCharsets.UTF_8))
+                        .build();
+
+                HttpResponse<InputStream> response = deepSeekClient.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofInputStream());
+
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    throw new IllegalStateException("DeepSeek response status=" + response.statusCode());
+                }
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (!line.startsWith("data: ")) continue;
+                        String data = line.substring(6).trim();
+                        if ("[DONE]".equals(data)) break;
+                        String chunk = extractDeltaContent(data);
+                        if (chunk != null && !chunk.isEmpty()) {
+                            fullContent.append(chunk);
+                            pushFrame("consult.ai_chunk", sessionId, Map.of("chunk", chunk));
+                        }
+                    }
+                }
+            } else {
+                fullContent.append(callAiServiceReply(sessionId, contextMessages));
+            }
+
+        } catch (Exception e) {
+            log.error("DeepSeek 流式调用失败 sessionId={}", sessionId, e);
+            if (fullContent.isEmpty()) {
+                fullContent.append("AI 服务暂时不可用，请稍后重试或转接人工医生。");
+            }
+        }
+
+        // 保存完整 AI 消息
+        ConsultSession current = getById(sessionId);
+        if (current == null || current.getStatus() != SessionStatus.AI_CHATTING) {
+            log.info("Skip AI reply publish because session status changed. sessionId={}, status={}",
+                    sessionId, current != null ? current.getStatus() : null);
+            return;
+        }
+
+        ConsultMessage aiMsg = buildMsg(sessionId, "ai", null, "text", fullContent.toString());
+        consultMessageService.save(aiMsg);
+
+        // 更新会话最后消息时间
+        getBaseMapper().update(null, new LambdaUpdateWrapper<ConsultSession>()
+                .eq(ConsultSession::getId, sessionId)
+                .set(ConsultSession::getLastMessageAt, aiMsg.getCreatedAt()));
+
+        // 推送 done 帧（含完整消息，供前端替换流式占位符）
+        pushFrame("consult.ai_done", sessionId, Map.of("message", toMessageVO(aiMsg)));
+    }
+
+    /**
+     * 从 DeepSeek SSE 数据行中提取 delta.content 文本
+     */
+    @SuppressWarnings("unchecked")
+    private String extractDeltaContent(String json) {
+        try {
+            Map<?, ?> root = OBJECT_MAPPER.readValue(json, Map.class);
+            List<?> choices = (List<?>) root.get("choices");
+            if (choices == null || choices.isEmpty()) return null;
+            Map<?, ?> delta = (Map<?, ?>) ((Map<?, ?>) choices.get(0)).get("delta");
+            if (delta == null) return null;
+            return (String) delta.get("content");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     // ===== 私有工具方法 =====
+
+    private boolean hasUsableDeepSeekKey() {
+        return deepSeekApiKey != null
+                && !deepSeekApiKey.isBlank()
+                && !deepSeekApiKey.toLowerCase().contains("placeholder");
+    }
+
+    private String callAiServiceReply(Long sessionId, List<AiMessageDTO> contextMessages) {
+        Result<AiChatResponseDTO> result = aiFeignClient.chat(
+                new AiChatRequestDTO()
+                        .setSessionId(sessionId)
+                        .setMessages(contextMessages)
+        );
+        if (result == null || !result.isSuccess() || result.getData() == null
+                || result.getData().getContent() == null
+                || result.getData().getContent().isBlank()) {
+            throw new IllegalStateException("ec-ai chat returned empty response");
+        }
+        return result.getData().getContent();
+    }
 
     private SessionVO buildSessionVO(ConsultSession session, ExpertBasicDTO expert,
             List<ConsultMessage> messages) {
@@ -343,10 +481,15 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
     private ExpertInfoVO toExpertInfoVO(ExpertBasicDTO expert) {
         ExpertInfoVO vo = new ExpertInfoVO();
         vo.setId(expert.getId());
-        vo.setName(expert.getRealName());
+        vo.setName(expertDisplayName(expert));
         vo.setAvatar(expert.getAvatar());
         vo.setRoleLabel(roleLabel(expert.getRoleType()));
         return vo;
+    }
+
+    private String expertDisplayName(ExpertBasicDTO expert) {
+        if (expert == null) return "名医专家";
+        return blankToDefault(expert.getRealName(), "名医专家");
     }
 
     private MessageVO toMessageVO(ConsultMessage m) {
@@ -382,15 +525,139 @@ public class ConsultSessionServiceImpl extends ServiceImpl<ConsultSessionMapper,
                 new StompMessageFrame(event, sessionId, data, LocalDateTime.now().toString()));
     }
 
+    private ConsultSession findLatestSession(Long userId, Long expertId) {
+        return list(new LambdaQueryWrapper<ConsultSession>()
+                .eq(ConsultSession::getUserId, userId)
+                .eq(ConsultSession::getExpertId, expertId)
+                .orderByDesc(ConsultSession::getLastMessageAt)
+                .orderByDesc(ConsultSession::getId)
+                .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private ExpertBasicDTO loadExpertOrThrow(Long expertId) {
+        if (expertId == null) {
+            throw new BusinessException(400, "请选择咨询专家");
+        }
+        try {
+            Result<ExpertBasicDTO> result = expertFeignClient.getExpertById(expertId);
+            if (result == null) {
+                throw new BusinessException(503, "专家服务暂时不可用，请稍后重试");
+            }
+            if (!result.isSuccess()) {
+                throw new BusinessException(result.getCode(), blankToDefault(result.getMessage(), "专家信息查询失败"));
+            }
+            ExpertBasicDTO expert = result.getData();
+            if (expert == null) {
+                throw new BusinessException(404, "专家不存在");
+            }
+            return expert;
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("查询专家信息失败 expertId={}", expertId, e);
+            throw new BusinessException(503, "专家服务暂时不可用，请稍后重试");
+        }
+    }
+
+    private void runAfterCommitAsync(Runnable task) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    CompletableFuture.runAsync(task);
+                }
+            });
+            return;
+        }
+        CompletableFuture.runAsync(task);
+    }
+
+    private void notifyExpertQueue(Long sessionId, Long expertId) {
+        try {
+            ExpertBasicDTO expert = expertFeignClient.getExpertById(expertId).getData();
+            if (expert != null && expert.getUserId() != null) {
+                notificationFeignClient.createNotification(new NotificationCreateDTO()
+                        .setUserId(expert.getUserId())
+                        .setType("consult.transfer_request")
+                        .setTitle("新的转人工请求")
+                        .setBody("用户发起转人工咨询，请及时接入")
+                        .setPayload(Map.of("sessionId", sessionId)));
+                messagingTemplate.convertAndSend(
+                        "/topic/expert.user." + expert.getUserId(),
+                        new StompMessageFrame("consult.queue_updated", sessionId,
+                                Map.of("sessionId", sessionId), LocalDateTime.now().toString()));
+            }
+        } catch (Exception e) {
+            log.warn("通知专家失败 sessionId={}", sessionId, e);
+        }
+    }
+
+    private void generateAndPublishSummary(Long sessionId, Long expertId, List<AiMessageDTO> aiMessages) {
+        try {
+            AiSummaryDTO summaryDTO = aiFeignClient.generateSummary(
+                    new AiSummaryRequestDTO().setSessionId(sessionId).setMessages(aiMessages)
+            ).getData();
+            AiSummary aiSummary = toAiSummary(summaryDTO);
+            persistAiSummary(sessionId, aiSummary);
+
+            pushFrame("consult.summary_updated", sessionId, Map.of("summary", aiSummary));
+
+            try {
+                ExpertBasicDTO expert = expertFeignClient.getExpertById(expertId).getData();
+                if (expert != null && expert.getUserId() != null) {
+                    messagingTemplate.convertAndSend(
+                            "/topic/expert.user." + expert.getUserId(),
+                            new StompMessageFrame("consult.queue_updated", sessionId,
+                                    Map.of("sessionId", sessionId), LocalDateTime.now().toString()));
+                }
+            } catch (Exception e) {
+                log.warn("AI 小结生成后通知专家刷新队列失败 sessionId={}", sessionId, e);
+            }
+        } catch (Exception e) {
+            log.warn("AI 小结异步生成失败 sessionId={}，会话已进入待接诊队列", sessionId, e);
+        }
+    }
+
+    private void persistAiSummary(Long sessionId, AiSummary aiSummary) {
+        ConsultSession aiSummaryUpdate = new ConsultSession();
+        aiSummaryUpdate.setId(sessionId);
+        aiSummaryUpdate.setStatus(null);
+        aiSummaryUpdate.setAiSummary(aiSummary);
+        updateById(aiSummaryUpdate);
+
+        try {
+            String json = OBJECT_MAPPER.writeValueAsString(aiSummary);
+            consultMessageService.save(buildMsg(sessionId, "ai", null, "ai_summary", json));
+        } catch (Exception e) {
+            log.warn("AI 小结 JSON 序列化失败", e);
+        }
+    }
+
     private AiSummary toAiSummary(AiSummaryDTO dto) {
         AiSummary s = new AiSummary();
-        s.setMainComplaint(dto.getMainComplaint());
-        s.setCourseOfDisease(dto.getCourseOfDisease());
-        s.setSymptoms(dto.getSymptoms());
-        s.setTrigger(dto.getTrigger());
-        s.setRiskLevel(dto.getRiskLevel());
-        s.setSuggestionDirection(dto.getSuggestionDirection());
+        if (dto == null) {
+            s.setMainComplaint("待医生进一步确认");
+            s.setCourseOfDisease("未提及");
+            s.setSymptoms(List.of());
+            s.setTrigger("未提及");
+            s.setRiskLevel("low");
+            s.setSuggestionDirection("建议由医生进一步问诊");
+            return s;
+        }
+        s.setMainComplaint(blankToDefault(dto.getMainComplaint(), "待医生进一步确认"));
+        s.setCourseOfDisease(blankToDefault(dto.getCourseOfDisease(), "未提及"));
+        s.setSymptoms(dto.getSymptoms() != null ? dto.getSymptoms() : List.of());
+        s.setTrigger(blankToDefault(dto.getTrigger(), "未提及"));
+        s.setRiskLevel(blankToDefault(dto.getRiskLevel(), "low"));
+        s.setSuggestionDirection(blankToDefault(dto.getSuggestionDirection(), "建议由医生进一步问诊"));
         return s;
+    }
+
+    private String blankToDefault(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     private String roleLabel(String roleType) {

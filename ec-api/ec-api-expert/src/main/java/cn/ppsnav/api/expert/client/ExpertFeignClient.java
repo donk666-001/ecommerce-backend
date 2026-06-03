@@ -1,5 +1,7 @@
 package cn.ppsnav.api.expert.client;
 
+import cn.ppsnav.api.expert.client.fallback.ExpertFeignClientFallbackConfiguration;
+import cn.ppsnav.api.expert.client.fallback.ExpertFeignClientFallbackFactory;
 import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.api.expert.dto.ExpertCardDTO;
 import cn.ppsnav.common.core.result.Result;
@@ -13,7 +15,12 @@ import java.util.List;
 /**
  * 专家服务内部 Feign 接口（供 ec-circle / ec-consult 调用）
  */
-@FeignClient(name = "ec-expert", path = "/internal/experts")
+@FeignClient(
+        name = "ec-expert",
+        path = "/internal/experts",
+        fallbackFactory = ExpertFeignClientFallbackFactory.class,
+        configuration = ExpertFeignClientFallbackConfiguration.class
+)
 public interface ExpertFeignClient {
 
     /**
@@ -33,4 +40,10 @@ public interface ExpertFeignClient {
      */
     @GetMapping("/by-user/{userId}")
     Result<ExpertBasicDTO> getExpertByUserId(@PathVariable("userId") Long userId);
+
+    /**
+     * 根据 userId 查询当前专家账号可处理的 expertId 集合。
+     */
+    @GetMapping("/by-user/{userId}/ids")
+    Result<List<Long>> getExpertIdsByUserId(@PathVariable("userId") Long userId);
 }

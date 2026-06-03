@@ -27,6 +27,29 @@ spring:
         password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
         namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
         group: DEFAULT_GROUP
+    sentinel:
+      transport:
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:sentinel:8858}
+        port: 8719
+      datasource:
+        flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: flow
+        degrade:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-degrade-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: degrade
 # RocketMQ 配置(可通过环境变量覆盖)
 rocketmq:
   name-server: ${ROCKETMQ_NAME_SERVER:localhost:9876}

@@ -1,17 +1,40 @@
 spring:
-  config:
-    activate:
-      on-profile: dev
   servlet:
     multipart:
-      max-file-size: 10MB      # 单文件最大大小
-      max-request-size: 20MB   # 单次请求最大总大小
+      max-file-size: 10MB      # 单文件最大大�?
+      max-request-size: 20MB   # 单次请求最大总大�?
   cloud:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
         username: nacos
         password: 123456
+    openfeign:
+      sentinel:
+        enabled: true
+    sentinel:
+      transport:
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:localhost:8858}
+        port: 8719
+      datasource:
+        flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: flow
+        degrade:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-degrade-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: degrade
   datasource:
     url: jdbc:mysql://127.0.0.1:3307/ec_expert?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     username: root
@@ -19,7 +42,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     show-sql: false
     open-in-view: false
     properties:

@@ -1,5 +1,7 @@
 package cn.ppsnav.api.content.client;
 
+import cn.ppsnav.api.content.client.fallback.ContentFeignClientFallbackConfiguration;
+import cn.ppsnav.api.content.client.fallback.ContentFeignClientFallbackFactory;
 import cn.ppsnav.api.content.dto.SleepSummaryDTO;
 import cn.ppsnav.api.content.dto.UserProfileDTO;
 import cn.ppsnav.api.content.dto.WellnessKnowledgeDTO;
@@ -13,7 +15,12 @@ import java.util.List;
 /**
  * 内容服务内部 Feign 接口（供 ec-ai 调用，/internal/** 不对外暴露）
  */
-@FeignClient(name = "ec-content", path = "/internal/content")
+@FeignClient(
+        name = "ec-content",
+        path = "/internal/content",
+        fallbackFactory = ContentFeignClientFallbackFactory.class,
+        configuration = ContentFeignClientFallbackConfiguration.class
+)
 public interface ContentFeignClient {
 
     /**

@@ -9,14 +9,18 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
 
-/**
- * 在线咨询 — 专家视角接口（路径前缀 /consult/expert，均需登录且请求者须有专家记录）
- */
 @Tag(name = "名医健康圈-在线咨询-专家视角", description = "专家接诊队列查询与回复接口")
 @RestController
 @RequestMapping("/consult/expert")
@@ -26,16 +30,29 @@ public class ExpertConsultController {
     private final ConsultSessionService consultSessionService;
     private final ExpertFeignClient expertFeignClient;
 
-    /** 从 X-User-Id 解析专家身份，非专家账号返回 null */
     private ExpertBasicDTO resolveExpert(Long userId) {
         try {
-            return expertFeignClient.getExpertByUserId(userId).getData();
+            Result<ExpertBasicDTO> result = expertFeignClient.getExpertByUserId(userId);
+            return result != null && result.isSuccess() ? result.getData() : null;
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** 查询专家接诊队列（HUMAN_PENDING 待接诊 / HUMAN_CHATTING 咨询中） */
+    private List<Long> resolveExpertIds(Long userId) {
+        try {
+            Result<List<Long>> result = expertFeignClient.getExpertIdsByUserId(userId);
+            if (result != null && result.isSuccess()
+                    && result.getData() != null && !result.getData().isEmpty()) {
+                return result.getData();
+            }
+        } catch (Exception ignored) {
+        }
+
+        ExpertBasicDTO expert = resolveExpert(userId);
+        return expert != null && expert.getId() != null ? List.of(expert.getId()) : List.of();
+    }
+
     @GetMapping("/sessions")
     @Operation(summary = "专家接诊队列",
             description = "按 status 查询 HUMAN_PENDING 或 HUMAN_CHATTING 列表，按最后消息时间倒序")
@@ -45,25 +62,24 @@ public class ExpertConsultController {
             @RequestParam String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
-        ExpertBasicDTO expert = resolveExpert(userId);
-        if (expert == null) return Result.failed(403, "非专家账号");
+        List<Long> expertIds = resolveExpertIds(userId);
+        if (expertIds.isEmpty()) return Result.failed(403, "非专家账号");
         return Result.success(
-                consultSessionService.listExpertQueue(expert.getId(), status, page, pageSize)
+                consultSessionService.listExpertQueue(expertIds, status, page, pageSize)
         );
     }
 
-    /** 专家发消息，首次发消息自动将 HUMAN_PENDING → HUMAN_CHATTING */
     @PostMapping("/sessions/{id}/reply")
     @Operation(summary = "专家回复",
-            description = "首次回复自动将状态 HUMAN_PENDING → HUMAN_CHATTING，推送 STOMP consult.expert_joined 帧")
+            description = "首次回复自动将状态 HUMAN_PENDING 转为 HUMAN_CHATTING，并推送专家接入事件")
     public Result<Map<String, Object>> reply(
             @PathVariable Long id,
             @RequestHeader("X-User-Id") Long userId,
             @RequestBody Map<String, String> body) {
-        ExpertBasicDTO expert = resolveExpert(userId);
-        if (expert == null) return Result.failed(403, "非专家账号");
+        List<Long> expertIds = resolveExpertIds(userId);
+        if (expertIds.isEmpty()) return Result.failed(403, "非专家账号");
         return Result.success(
-                consultSessionService.expertReply(id, expert.getId(), body.get("content"))
+                consultSessionService.expertReply(id, expertIds, body.get("content"))
         );
     }
 }

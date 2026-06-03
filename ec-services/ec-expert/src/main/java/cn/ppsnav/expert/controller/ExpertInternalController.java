@@ -50,4 +50,13 @@ public class ExpertInternalController {
         if (dto == null) return Result.failed(404, "该用户无专家记录");
         return Result.success(dto);
     }
+    @GetMapping("/by-user/{userId}/ids")
+    @Operation(summary = "按 userId 查询可处理专家 ID", description = "供 ec-consult 查询专家账号可处理的历史/当前 expertId")
+    public Result<List<Long>> getExpertIdsByUserId(
+            @Parameter(description = "用户 ID", example = "1")
+            @PathVariable Long userId) {
+        List<Long> ids = expertService.getExpertIdsByUserId(userId);
+        if (ids == null || ids.isEmpty()) return Result.failed(404, "该用户无专家记录");
+        return Result.success(ids);
+    }
 }

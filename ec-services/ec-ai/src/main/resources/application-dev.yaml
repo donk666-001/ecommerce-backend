@@ -1,13 +1,36 @@
 spring:
-  config:
-    activate:
-      on-profile: dev
   cloud:
     nacos:
       discovery:
         server-addr: localhost:8848
         username: nacos
         password: 123456
+    openfeign:
+      sentinel:
+        enabled: true
+    sentinel:
+      transport:
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:localhost:8858}
+        port: 8719
+      datasource:
+        flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: flow
+        degrade:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-degrade-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: degrade
   datasource:
     url: jdbc:mysql://localhost:3307/ec_ai?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     username: root
@@ -15,7 +38,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     show-sql: false
     properties:
       hibernate:
@@ -55,7 +78,7 @@ mybatis-plus:
 deepseek:
   base-url: https://api.deepseek.com
   api-key: sk-a5c597d9525c446a942689044642dac9
-  model: deepseek-v4-flash
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
 
 logging:
   level:

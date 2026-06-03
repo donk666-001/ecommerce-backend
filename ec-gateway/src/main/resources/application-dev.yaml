@@ -11,6 +11,29 @@ spring:
         server-addr: localhost:8848
         username: nacos
         password: 123456
+    sentinel:
+      transport:
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:localhost:8858}
+        port: 8719
+      datasource:
+        gw-flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-gw-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: gw-flow
+        gw-api-group:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-gw-api-groups
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: gw-api-group
     gateway:
       server:
         webflux:
@@ -45,11 +68,23 @@ spring:
             - id: ec-notification
               uri: lb://ec-notification
               predicates:
-                - Path=//**
+                - Path=/notifications/**,/ws/notifications/**
             - id: ec-ai-butler
               uri: lb://ec-ai
               predicates:
                 - Path=/ai-butler/**
+            - id: ec-expert
+              uri: lb://ec-expert
+              predicates:
+                - Path=/experts/**
+            - id: ec-circle
+              uri: lb://ec-circle
+              predicates:
+                - Path=/circle/**
+            - id: ec-consult
+              uri: lb://ec-consult
+              predicates:
+                - Path=/consult/**,/ws/consult/**
 
 # 网关安全配置
 gateway:
@@ -65,6 +100,8 @@ gateway:
       - /circle/solar-term/current
       - /experts/recommend
       - /ai-butler
+      - /actuator/**
+      - /ws/**
 
 logging:
   level:

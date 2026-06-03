@@ -10,9 +10,9 @@ import org.springframework.http.HttpCookie;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
-import java.util.HashSet;
+import org.springframework.util.AntPathMatcher;
+
 import java.util.List;
-import java.util.Set;
 
 /**
  * JWT 工具类
@@ -22,8 +22,10 @@ import java.util.Set;
 @Component
 public class JwtUtil {
 
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
+
     private final GatewaySecurityProperties securityProperties;
-    private Set<String> commonWhiteList;
+    private List<String> commonWhiteList;
 
     public JwtUtil(GatewaySecurityProperties securityProperties) {
         this.securityProperties = securityProperties;
@@ -31,9 +33,7 @@ public class JwtUtil {
 
     @PostConstruct
     public void init() {
-        // 从配置中加载白名单路径
-        List<String> whiteListPaths = securityProperties.getWhiteList();
-        this.commonWhiteList = new HashSet<>(whiteListPaths);
+        this.commonWhiteList = securityProperties.getWhiteList();
         log.info("网关白名单路径已加载: {}", commonWhiteList);
     }
 
@@ -65,10 +65,11 @@ public class JwtUtil {
     }
 
     /**
-     * 判断是否为公共白名单路径
+     * 判断是否为公共白名单路径（支持 Ant 通配符，如 /ws/** /actuator/**）
      */
     public boolean isCommonWhiteListPath(String path) {
-        return commonWhiteList != null && commonWhiteList.contains(path);
+        if (commonWhiteList == null) return false;
+        return commonWhiteList.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
     }
 
     /**

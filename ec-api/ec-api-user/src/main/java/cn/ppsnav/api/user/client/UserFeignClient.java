@@ -1,5 +1,7 @@
 package cn.ppsnav.api.user.client;
 
+import cn.ppsnav.api.user.client.fallback.UserFeignClientFallbackConfiguration;
+import cn.ppsnav.api.user.client.fallback.UserFeignClientFallbackFactory;
 import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.common.core.result.Result;
@@ -9,7 +11,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "ec-user", path = "/internal/users")
+@FeignClient(
+        name = "ec-user",
+        path = "/internal/users",
+        fallbackFactory = UserFeignClientFallbackFactory.class,
+        configuration = UserFeignClientFallbackConfiguration.class
+)
 public interface UserFeignClient {
 
     @GetMapping("/{username}")

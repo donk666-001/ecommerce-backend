@@ -18,9 +18,11 @@ public class CorsConfig {
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // 允许前端域名
-        config.setAllowedOrigins(List.of(
-                "http://localhost:5173",
+        // 允许前端域名（开发环境：localhost 任意端口；生产：固定 IP）
+        // 注意：通配符端口必须用 setAllowedOriginPatterns，不能用 setAllowedOrigins
+        config.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "https://localhost:*",
                 "http://154.219.104.242:*",
                 "https://154.219.104.242:*"
         ));

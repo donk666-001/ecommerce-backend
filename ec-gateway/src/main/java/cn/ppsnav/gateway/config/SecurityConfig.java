@@ -1,9 +1,15 @@
 package cn.ppsnav.gateway.config;
 
+import cn.ppsnav.common.core.util.Response;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
@@ -24,8 +30,9 @@ public class SecurityConfig {
     private final JwtAuthenticationManager authenticationManager;
     private final JwtAuthenticationConverter authenticationConverter;
     private final GatewaySecurityProperties securityProperties;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public SecurityConfig(JwtAuthenticationManager authenticationManager, 
+    public SecurityConfig(JwtAuthenticationManager authenticationManager,
                          JwtAuthenticationConverter authenticationConverter,
                          GatewaySecurityProperties securityProperties) {
         this.authenticationManager = authenticationManager;
@@ -64,12 +71,36 @@ public class SecurityConfig {
                         .pathMatchers("/internal/**").denyAll()
                         // 其他所有接口需要认证
                         .anyExchange().authenticated())
-                // 🔥 6. 核心修改：使用 Lambda 配置 exceptionHandling，替换默认的 401 和 403 处理器为空实现
+                // 🔥 6. 异常处理：返回结构化 JSON 错误响应（而非空 body）
                 .exceptionHandling(exceptions -> exceptions
-                        // 处理 401 未认证：什么都不做，防止修改已提交的 Response
-                        .authenticationEntryPoint((exchange, ex) -> Mono.empty())
-                        // 处理 403 无权限：什么都不做，防止修改已提交的 Response
-                        .accessDeniedHandler((exchange, denied) -> Mono.empty()));
+                        // 处理 401 未认证：返回 JSON 格式错误信息
+                        .authenticationEntryPoint((exchange, ex) -> {
+                            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                            try {
+                                byte[] bytes = objectMapper.writeValueAsBytes(
+                                        Response.paramError("Token无效或已过期，请重新登录").setCode(401));
+                                DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
+                                return exchange.getResponse().writeWith(Mono.just(buffer));
+                            } catch (JsonProcessingException e) {
+                                log.error("构建401错误响应JSON失败", e);
+                                return exchange.getResponse().setComplete();
+                            }
+                        })
+                        // 处理 403 无权限：返回 JSON 格式错误信息
+                        .accessDeniedHandler((exchange, denied) -> {
+                            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                            try {
+                                byte[] bytes = objectMapper.writeValueAsBytes(
+                                        Response.paramError("无权限访问该资源").setCode(403));
+                                DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
+                                return exchange.getResponse().writeWith(Mono.just(buffer));
+                            } catch (JsonProcessingException e) {
+                                log.error("构建403错误响应JSON失败", e);
+                                return exchange.getResponse().setComplete();
+                            }
+                        }));
 
         log.info("====== Spring Security WebFilterChain 初始化成功 ======");
         return http.build();

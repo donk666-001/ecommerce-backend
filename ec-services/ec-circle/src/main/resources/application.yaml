@@ -6,6 +6,12 @@ spring:
     name: ec-circle
   profiles:
     active: dev
+  # 无独立数据库，排除 DataSource/JPA 自动配置（Spring Boot 4.x 包名已迁移）
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.devtools.autoconfigure.DevToolsDataSourceAutoConfiguration
 
 logging:
   level:

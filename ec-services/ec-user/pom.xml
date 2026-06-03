@@ -39,16 +39,6 @@
             <artifactId>minio</artifactId>
             <version>8.5.17</version>
         </dependency>
-        <!-- Sentinel 核心依赖 -->
-        <dependency>
-            <groupId>com.alibaba.cloud</groupId>
-            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
-        </dependency>
-        <!-- Sentinel 数据源持久化（可选，如需 Nacos 持久化规则） -->
-        <dependency>
-            <groupId>com.alibaba.csp</groupId>
-            <artifactId>sentinel-datasource-nacos</artifactId>
-        </dependency>
     </dependencies>
 
     <build>

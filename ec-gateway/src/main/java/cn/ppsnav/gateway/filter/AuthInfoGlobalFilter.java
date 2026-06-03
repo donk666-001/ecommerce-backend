@@ -38,12 +38,14 @@ public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
 
-        // 白名单接口不需要解析 Token
-        if (jwtUtil.isCommonWhiteListPath(path) || FILTER_WHITE_LIST.contains(path)) {
+        // FILTER_WHITE_LIST 路径直接放行，无需注入用户信息
+        if (FILTER_WHITE_LIST.contains(path)) {
             return chain.filter(exchange);
         }
 
-        // 使用 JwtUtil 验证并解析 Token
+        // 对所有路径（包括白名单）都尝试解析 Token，解析成功则注入 X-User-Id。
+        // 白名单只代表"无 Token 时也放行"，而非"有 Token 也不注入"。
+        // WebSocket 升级请求（/ws/**）同样需要 X-User-Id，由 HandshakeInterceptor 读取并传给 STOMP Principal。
         JwtUtil.TokenInfo tokenInfo = JwtUtil.validateAndParseFromExchange(jwt, exchange);
 
         if (tokenInfo == null) {

@@ -31,4 +31,17 @@ public interface ExpertService extends IService<Expert> {
      * @return 专家基础信息，无专家记录时返回 null
      */
     ExpertBasicDTO getExpertByUserId(Long userId);
+
+    /**
+     * 确保系统预设专家账号在 expert 主表中有对应资料。
+     */
+    void ensurePredefinedExpertAccount();
+
+    /**
+     * 根据 userId 查询当前专家账号可处理的 expertId 集合。
+     *
+     * @param userId 用户 ID（网关透传的 X-User-Id）
+     * @return 可处理的专家主表 ID 列表
+     */
+    List<Long> getExpertIdsByUserId(Long userId);
 }
