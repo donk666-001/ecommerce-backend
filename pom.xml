@@ -34,6 +34,7 @@
         <alibaba.dependencies.version>2025.1.0.0</alibaba.dependencies.version>
         <mybatis-plus.version>3.5.16</mybatis-plus.version>
         <springdoc.version>3.0.3</springdoc.version>
+        <spring-ai.version>2.0.0-M6</spring-ai.version>
     </properties>
 
     <dependencyManagement>
@@ -51,6 +52,15 @@
                 <groupId>com.alibaba.cloud</groupId>
                 <artifactId>spring-cloud-alibaba-dependencies</artifactId>
                 <version>${alibaba.dependencies.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Spring AI BOM -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -118,6 +128,11 @@
                 <artifactId>ec-api-consult</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>cn.ppsnav</groupId>
+                <artifactId>ec-api-content</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- JWT 依赖版本管理 -->
             <dependency>
@@ -182,6 +197,16 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <!-- Spring Milestone 仓库：spring-ai 2.0.0-M* 等里程碑版本必须 -->
+    <repositories>
+        <repository>
+            <id>spring-milestones</id>
+            <name>Spring Milestones</name>
+            <url>https://repo.spring.io/milestone</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
 
     <build>
         <plugins>

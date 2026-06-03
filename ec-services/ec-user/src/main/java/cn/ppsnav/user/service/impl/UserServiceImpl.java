@@ -211,7 +211,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             dto.setRole(user.getRoles().iterator().next().getId().toString());
         }
-        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname()).setGender(user.getGender()).setPhone(user.getPhone());
+        dto.setStatus(user.getStatus()).setEmail(user.getEmail()).setNickname(user.getNickname())
+                .setAvatar(user.getAvatar()).setGender(user.getGender()).setPhone(user.getPhone());
         return dto;
     }
 
@@ -231,6 +232,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .setUsername(user.getUsername())
                 .setEmail(user.getEmail())
                 .setNickname(user.getNickname())
+                .setAvatar(user.getAvatar())
                 .setStatus(user.getStatus())
                 .setGender(user.getGender())
                 .setPhone(user.getPhone());

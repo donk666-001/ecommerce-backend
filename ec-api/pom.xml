@@ -23,5 +23,6 @@
         <module>ec-api-notification</module>
         <module>ec-api-ai</module>
         <module>ec-api-consult</module>
+        <module>ec-api-content</module>
     </modules>
 </project>

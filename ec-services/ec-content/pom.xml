@@ -32,6 +32,10 @@
         </dependency>
         <dependency>
             <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-content</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
             <artifactId>ec-common-security</artifactId>
         </dependency>
         <dependency>

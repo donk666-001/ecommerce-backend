@@ -5,13 +5,13 @@ import cn.ppsnav.content.model.entity.SleepRecord;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
@@ -31,7 +31,7 @@ public class PredefinedSleepDataConfig implements CommandLineRunner {
 
     @Override
     @Transactional
-    public void run(String @NotNull ... args) {
+    public void run(String @NotNull @NonNull ... args) {
         importSleepRecords();
         importRoutineAdvices();
         entityManager.flush();
