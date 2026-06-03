@@ -95,6 +95,109 @@ services:
           memory: 512M
           cpus: '0.5'
 
+  # ========== Redis 缓存服务 ==========
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    restart: unless-stopped
+    networks:
+      - ec-net
+    command: >
+      redis-server
+      --requirepass 123456
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # ========== RocketMQ 消息队列 ==========
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.3.1
+    container_name: rocketmq-namesrv
+    restart: unless-stopped
+    networks:
+      - ec-net
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT: "-server -Xms256m -Xmx256m -Xmn128m -XX:MaxMetaspaceSize=128m"
+    command: sh mqnamesrv
+    volumes:
+      - ./rocketmq/namesrv/logs:/home/rocketmq/logs
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  rocketmq-broker:
+    image: apache/rocketmq:5.3.1
+    container_name: rocketmq-broker
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - rocketmq-namesrv
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+      - "10912:10912"
+    environment:
+      NAMESRV_ADDR: "rocketmq-namesrv:9876"
+      JAVA_OPT: "-server -Xms512m -Xmx512m -Xmn256m -XX:MaxMetaspaceSize=128m"
+    command: sh mqbroker -c /home/rocketmq/conf/broker.conf
+    volumes:
+      - ./rocketmq/broker/logs:/home/rocketmq/logs
+      - ./rocketmq/broker/store:/home/rocketmq/store
+      - ./rocketmq/broker/conf/broker.conf:/home/rocketmq/conf/broker.conf
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  # ========== Sentinel 流控控制台 ==========
+  sentinel-dashboard:
+    image: bladex/sentinel-dashboard:latest
+    container_name: sentinel-dashboard
+    restart: unless-stopped
+    networks:
+      - ec-net
+    ports:
+      - "8858:8858"
+    environment:
+      JAVA_OPTS: "-Dserver.port=8858 -Dsentinel.dashboard.auth.username=sentinel -Dsentinel.dashboard.auth.password=sentinel -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard -Xms256m -Xmx256m -XX:MaxMetaspaceSize=128m"
+    volumes:
+      - ./sentinel/logs:/root/logs/csp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
   # API网关服务
   gateway:
     image: eclipse-temurin:25-jdk-alpine
@@ -119,52 +222,6 @@ services:
       - /opt/serverPack/ec-gateway/application.yaml:/app/application.yaml
     working_dir: /app
     command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-gateway.jar
-    deploy:
-      resources:
-        limits:
-          memory: 400M
-          cpus: '0.75'
-        reservations:
-          memory: 256M
-          cpus: '0.25'
-
-  # 用户服务
-  ec-user:
-    image: eclipse-temurin:25-jdk-alpine
-    container_name: ec-user
-    restart: unless-stopped
-    networks:
-      - ec-net
-    depends_on:
-      - nacos-z
-      - mysql
-    environment:
-      TZ: Asia/Shanghai
-      # Nacos 配置中心连接信息（所有服务共享）
-      SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-z:8848
-      SPRING_CLOUD_NACOS_USERNAME: nacos
-      SPRING_CLOUD_NACOS_PASSWORD: 123456
-      SPRING_CLOUD_NACOS_NAMESPACE: public
-      # 数据库连接信息（从 Nacos 配置中读取）
-      MYSQL_HOST: mysql
-      MYSQL_PORT: "3306"
-      MYSQL_USERNAME: root
-      MYSQL_PASSWORD: 123456
-      # 文件上传配置
-      MAX_FILE_SIZE: 5MB
-      MAX_REQUEST_SIZE: 5MB
-      # MinIO 配置（如果需要）
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin123
-      MINIO_BUCKET: mingyi-public
-    ports:
-      - "8082:8082"
-    volumes:
-      - /opt/serverPack/ec-user/ec-user-0.0.1-SNAPSHOT.jar:/app/ec-user.jar
-      - /opt/serverPack/ec-user/application.yaml:/app/application.yaml
-    working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-user.jar
     deploy:
       resources:
         limits:

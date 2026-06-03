@@ -21,7 +21,7 @@ import java.util.Set;
 @Component
 public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
 
-    private final JWT jwt = new JWT();
+    private final JWT jwt;
     private final JwtUtil jwtUtil;
 
     // 过滤器特定的白名单（不需要传递用户信息的接口）
@@ -29,7 +29,8 @@ public class AuthInfoGlobalFilter implements GlobalFilter, Ordered {
             "/users/base"
     );
 
-    public AuthInfoGlobalFilter(JwtUtil jwtUtil) {
+    public AuthInfoGlobalFilter(JWT jwt, JwtUtil jwtUtil) {
+        this.jwt = jwt;
         this.jwtUtil = jwtUtil;
     }
 
