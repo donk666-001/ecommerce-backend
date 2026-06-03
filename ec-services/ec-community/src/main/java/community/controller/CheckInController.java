@@ -62,7 +62,7 @@ public class CheckInController {
     }
 
     @PostMapping("/daily-content")
-    @Operation(summary = "新增或修改打卡清单", description = "id 为空时新增，id 不为空时修改")
+    @Operation(summary = "新增或修改打卡清单内容", description = "id 为空时新增，id 不为空时修改")
     public Result<CheckInDailyContentVO> saveDailyContent(@RequestBody CheckInDailyContentSaveDTO dto) {
         return Result.success(checkInService.saveDailyContent(dto));
     }
