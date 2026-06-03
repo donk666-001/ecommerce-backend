@@ -27,10 +27,12 @@ public class PredefinedWellnessDynamicCommentData implements CommandLineRunner {
 
     private void seedComments() {
         List<CommentSeed> seeds = List.of(
-                new CommentSeed(1L, 3L, null, "这碗粥看起来就很舒服，适合夏天。"),
-                new CommentSeed(2L, 2L, null, "坚持早睡很难，但回报真的很明显。"),
-                new CommentSeed(3L, 3L, null, "散步放松心情这条我太同意了。"),
-                new CommentSeed(4L, 2L, null, "我也在尽量少喝冰饮，温水更舒服。")
+                new CommentSeed(1L, 2L, null, "这碗粥看起来真的很舒服。"),
+                new CommentSeed(1L, 3L, null, "温水早餐我也在试，确实更稳定。"),
+                new CommentSeed(2L, 1L, null, "山药莲子粥我也很喜欢，早上吃很合适。"),
+                new CommentSeed(2L, 3L, null, "看着就很清爽，收藏一下。"),
+                new CommentSeed(3L, 1L, null, "早睡真的会改变状态。"),
+                new CommentSeed(4L, 2L, null, "饭后散步很适合夏天。")
         );
 
         for (CommentSeed seed : seeds) {

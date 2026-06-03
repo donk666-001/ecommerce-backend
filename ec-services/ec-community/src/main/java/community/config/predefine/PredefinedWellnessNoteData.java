@@ -28,6 +28,9 @@ public class PredefinedWellnessNoteData implements CommandLineRunner {
 
     private void seedNotes() {
         List<NoteSeed> seeds = List.of(
+                new NoteSeed(1L, "清晨温水配早餐，整天都更舒服", "我现在习惯每天起床先喝一杯温水，再吃一点清淡早餐，胃口和精神都更稳定。", null, 1, List.of(
+                        new ResourceSeed(1, "https://example.com/note/1-breakfast.jpg")
+                )),
                 new NoteSeed(2L, "夏日清润汤，帮助我少油少燥", "最近几天我会做一些清淡的汤品，比如冬瓜薏米汤，喝完身体很舒服，也更不容易上火。", null, 1, List.of(
                         new ResourceSeed(1, "https://example.com/note/2-1.jpg")
                 )),
@@ -35,10 +38,16 @@ public class PredefinedWellnessNoteData implements CommandLineRunner {
                         new ResourceSeed(1, "https://example.com/note/3-1.jpg"),
                         new ResourceSeed(3, "https://example.com/note/3-voice.mp3")
                 )),
+                new NoteSeed(1L, "饭后散步十分钟，睡眠更稳", "吃完饭出去慢走十分钟，回家之后身体会更放松，晚上睡觉也会更踏实。", null, 3, List.of(
+                        new ResourceSeed(2, "https://example.com/note/1-walk.mp4")
+                )),
                 new NoteSeed(2L, "每天快走 30 分钟，睡眠更稳", "我坚持傍晚快走 30 分钟，出汗但不累，晚上睡得更踏实了，情绪也更平稳。", null, 3, List.of(
                         new ResourceSeed(2, "https://example.com/note/2-walk.mp4")
                 )),
                 new NoteSeed(3L, "情绪焦虑时，先做三分钟呼吸", "当心里很烦的时候，我会先放下手机，做三分钟慢呼吸，整个人会慢慢安静下来。", null, 4, List.of()),
+                new NoteSeed(1L, "立夏之后，午睡十分钟很重要", "最近我发现午睡十分钟，下午精神会明显好很多，不会一到三点就昏昏沉沉。", null, 5, List.of(
+                        new ResourceSeed(1, "https://example.com/note/1-nap.jpg")
+                )),
                 new NoteSeed(2L, "小满之后，饮水和饮食都要更温和", "到了小满，我会尽量少冰饮，多温水，饮食以清爽为主，身体会舒服很多。", null, 5, List.of(
                         new ResourceSeed(1, "https://example.com/note/2-term.jpg")
                 )),

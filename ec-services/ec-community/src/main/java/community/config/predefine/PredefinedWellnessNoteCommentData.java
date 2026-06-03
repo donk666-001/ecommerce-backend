@@ -27,10 +27,12 @@ public class PredefinedWellnessNoteCommentData implements CommandLineRunner {
 
     private void seedComments() {
         List<CommentSeed> seeds = List.of(
-                new CommentSeed(1L, 2L, null, "这篇文章很实用，我也准备试试这个清润汤。"),
-                new CommentSeed(1L, 3L, null, "早睡真的很重要，最近也在调整作息。"),
-                new CommentSeed(5L, 2L, null, "节气建议写得很详细，收藏了。"),
-                new CommentSeed(6L, 3L, null, "泡脚这个方法我也很喜欢，确实放松。")
+                new CommentSeed(1L, 1L, null, "这篇内容太实用了，我准备试试温水早餐。"),
+                new CommentSeed(1L, 2L, null, "饭后散步这个习惯很好，我也想坚持。"),
+                new CommentSeed(2L, 3L, null, "早睡真的不容易，但效果确实明显。"),
+                new CommentSeed(3L, 1L, null, "温和饮食这条很适合夏天，收藏了。"),
+                new CommentSeed(4L, 2L, null, "泡脚对我这种手脚凉的人太有帮助了。"),
+                new CommentSeed(5L, 3L, null, "三分钟呼吸法真的能稳住情绪。")
         );
 
         for (CommentSeed seed : seeds) {
