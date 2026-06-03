@@ -76,7 +76,6 @@ gateway:
       - /auth/login
       - /users/login
       - /users/register
-      - /users/refresh
       - /users/logout
       - /sleep-records/apple-watch/import
       - /checkin/today
