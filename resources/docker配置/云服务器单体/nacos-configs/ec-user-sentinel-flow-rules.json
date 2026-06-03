@@ -1,0 +1,26 @@
+[
+  {
+    "resource": "userLogin",
+    "limitApp": "default",
+    "grade": 1,
+    "count": 10,
+    "strategy": 0,
+    "refResource": "",
+    "controlBehavior": 0,
+    "warmUpPeriodSec": 10,
+    "maxQueueingTimeMs": 500,
+    "clusterMode": false
+  },
+  {
+    "resource": "userRefreshToken",
+    "limitApp": "default",
+    "grade": 1,
+    "count": 20,
+    "strategy": 0,
+    "refResource": "",
+    "controlBehavior": 0,
+    "warmUpPeriodSec": 5,
+    "maxQueueingTimeMs": 500,
+    "clusterMode": false
+  }
+]

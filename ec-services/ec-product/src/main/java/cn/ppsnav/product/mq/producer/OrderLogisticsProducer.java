@@ -1,32 +1,33 @@
 package cn.ppsnav.product.mq.producer;
 
-import cn.ppsnav.product.config.RabbitMQConfig;
+import cn.ppsnav.product.config.RocketMQConfig;
 import cn.ppsnav.product.model.dto.LogisticsEventMessage;
 import cn.ppsnav.product.model.dto.OrderEventMessage;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.apache.rocketmq.spring.core.RocketMQTemplate;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
 /**
  * 订单和物流事件生产者
- * 负责发送订单状态变更和物流追踪更新消息到 RabbitMQ
+ * 负责发送订单状态变更和物流追踪更新消息到 RocketMQ
  */
 @Slf4j
 @Component
 public class OrderLogisticsProducer {
 
-    private final RabbitTemplate rabbitTemplate;
+    private final RocketMQTemplate rocketMQTemplate;
     private final ObjectMapper objectMapper;
 
     /**
      * 构造函数，注入 Spring Boot 自动配置的 ObjectMapper（已包含 JSR310 模块支持）
      */
-    public OrderLogisticsProducer(RabbitTemplate rabbitTemplate, ObjectMapper objectMapper) {
-        this.rabbitTemplate = rabbitTemplate;
+    public OrderLogisticsProducer(RocketMQTemplate rocketMQTemplate, ObjectMapper objectMapper) {
+        this.rocketMQTemplate = rocketMQTemplate;
         this.objectMapper = objectMapper;
     }
 
@@ -37,8 +38,8 @@ public class OrderLogisticsProducer {
         message.setEventType("create")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.ORDER_EXCHANGE, 
-                   RabbitMQConfig.ORDER_CREATE_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.ORDER_TOPIC, 
+                   RocketMQConfig.ORDER_CREATE_TAG, 
                    message);
     }
 
@@ -49,8 +50,8 @@ public class OrderLogisticsProducer {
         message.setEventType("pay")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.ORDER_EXCHANGE, 
-                   RabbitMQConfig.ORDER_PAY_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.ORDER_TOPIC, 
+                   RocketMQConfig.ORDER_PAY_TAG, 
                    message);
     }
 
@@ -61,8 +62,8 @@ public class OrderLogisticsProducer {
         message.setEventType("ship")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.ORDER_EXCHANGE, 
-                   RabbitMQConfig.ORDER_SHIP_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.ORDER_TOPIC, 
+                   RocketMQConfig.ORDER_SHIP_TAG, 
                    message);
     }
 
@@ -73,8 +74,8 @@ public class OrderLogisticsProducer {
         message.setEventType("complete")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.ORDER_EXCHANGE, 
-                   RabbitMQConfig.ORDER_COMPLETE_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.ORDER_TOPIC, 
+                   RocketMQConfig.ORDER_COMPLETE_TAG, 
                    message);
     }
 
@@ -85,8 +86,8 @@ public class OrderLogisticsProducer {
         message.setEventType("update")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.LOGISTICS_EXCHANGE, 
-                   RabbitMQConfig.LOGISTICS_UPDATE_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.LOGISTICS_TOPIC, 
+                   RocketMQConfig.LOGISTICS_UPDATE_TAG, 
                    message);
     }
 
@@ -97,22 +98,27 @@ public class OrderLogisticsProducer {
         message.setEventType("signed")
                .setEventTime(LocalDateTime.now());
         
-        sendMessage(RabbitMQConfig.LOGISTICS_EXCHANGE, 
-                   RabbitMQConfig.LOGISTICS_SIGNED_ROUTING_KEY, 
+        sendMessage(RocketMQConfig.LOGISTICS_TOPIC, 
+                   RocketMQConfig.LOGISTICS_SIGNED_TAG, 
                    message);
     }
 
     /**
      * 通用消息发送方法
      */
-    private void sendMessage(String exchange, String routingKey, Object message) {
+    private void sendMessage(String topic, String tag, Object message) {
         try {
             String jsonMessage = objectMapper.writeValueAsString(message);
-            rabbitTemplate.convertAndSend(exchange, routingKey, jsonMessage);
-            log.info("发送 MQ 消息成功 - 交换机: {}, 路由键: {}, 消息: {}", 
-                    exchange, routingKey, jsonMessage);
+            // RocketMQ 使用 destination 格式: topic:tag
+            String destination = tag != null && !tag.isEmpty() ? topic + ":" + tag : topic;
+            
+            rocketMQTemplate.syncSend(destination, 
+                MessageBuilder.withPayload(jsonMessage).build());
+            
+            log.info("发送 RocketMQ 消息成功 - Topic: {}, Tag: {}, 消息: {}", 
+                    topic, tag, jsonMessage);
         } catch (JsonProcessingException e) {
-            log.error("序列化 MQ 消息失败", e);
+            log.error("序列化 RocketMQ 消息失败", e);
             throw new RuntimeException("序列化消息失败", e);
         }
     }

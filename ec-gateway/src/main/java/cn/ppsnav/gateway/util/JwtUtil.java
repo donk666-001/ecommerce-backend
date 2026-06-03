@@ -2,11 +2,16 @@ package cn.ppsnav.gateway.util;
 
 import cn.ppsnav.common.core.util.JWT;
 import cn.ppsnav.common.core.util.cookie.E_Cookie;
+import cn.ppsnav.gateway.config.GatewaySecurityProperties;
 import io.jsonwebtoken.Claims;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpCookie;
+import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -14,16 +19,23 @@ import java.util.Set;
  * 统一处理 Token 提取、验证和解析
  */
 @Slf4j
+@Component
 public class JwtUtil {
 
-    // 公共白名单路径（无需任何认证凭证即可访问）
-    private static final Set<String> COMMON_WHITE_LIST = Set.of(
-            "/auth/login",
-            "/users/login",
-            "/users/register",
-            "/circle/solar-term/current",
-            "/sleep-records/apple-watch/import"
-    );
+    private final GatewaySecurityProperties securityProperties;
+    private Set<String> commonWhiteList;
+
+    public JwtUtil(GatewaySecurityProperties securityProperties) {
+        this.securityProperties = securityProperties;
+    }
+
+    @PostConstruct
+    public void init() {
+        // 从配置中加载白名单路径
+        List<String> whiteListPaths = securityProperties.getWhiteList();
+        this.commonWhiteList = new HashSet<>(whiteListPaths);
+        log.info("网关白名单路径已加载: {}", commonWhiteList);
+    }
 
     /**
      * 提取访问令牌
@@ -55,8 +67,8 @@ public class JwtUtil {
     /**
      * 判断是否为公共白名单路径
      */
-    public static boolean isCommonWhiteListPath(String path) {
-        return COMMON_WHITE_LIST.contains(path);
+    public boolean isCommonWhiteListPath(String path) {
+        return commonWhiteList != null && commonWhiteList.contains(path);
     }
 
     /**

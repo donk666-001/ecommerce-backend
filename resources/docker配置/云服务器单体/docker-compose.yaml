@@ -58,6 +58,12 @@ services:
     volumes:
       - ./nacos/logs:/home/nacos/logs
       - ./nacos/data:/home/nacos/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
     deploy:
       resources:
         limits:
@@ -67,23 +73,52 @@ services:
           memory: 512M
           cpus: '0.5'
 
-  # RabbitMQ 消息队列
-  rabbitmq:
-    image: rabbitmq:3.13-management-alpine
-    container_name: rabbitmq
+  # RocketMQ 消息队列
+  rocketmq:
+    image: apache/rocketmq:5.3.1
+    container_name: rocketmq
     restart: unless-stopped
     networks:
       - ec-net
     environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: admin123
       TZ: Asia/Shanghai
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
     ports:
-      - "5672:5672"   # AMQP 协议端口
-      - "15672:15672" # 管理控制台
+      - "9876:9876"   # NameServer 端口
+      - "10911:10911" # Broker 端口
+      - "10909:10909" # Broker VIP 通道
     volumes:
-      - ./rabbitmq/data:/var/lib/rabbitmq
-      - ./rabbitmq/logs:/var/log/rabbitmq
+      - ./rocketmq/data:/home/rocketmq/store
+      - ./rocketmq/logs:/home/rocketmq/logs
+    command: >
+      sh -c "
+        sh mqnamesrv &
+        sleep 5 &&
+        sh mqbroker -n localhost:9876 --enable-proxy
+      "
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  # Sentinel 流控监控控制台（避免与 Nacos 3.x 控制台 8080 端口冲突）
+  sentinel:
+    image: bladex/sentinel-dashboard:latest
+    container_name: sentinel
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: "-Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard"
+    ports:
+      - "8858:8858"
+    volumes:
+      - ./sentinel/logs:/root/logs/csp
     deploy:
       resources:
         limits:
@@ -101,7 +136,8 @@ services:
     networks:
       - ec-net
     depends_on:
-      - nacos
+      nacos:
+        condition: service_healthy
     environment:
       TZ: Asia/Shanghai
       # Nacos 配置中心连接信息（所有服务共享）
@@ -132,8 +168,12 @@ services:
     networks:
       - ec-net
     depends_on:
-      - nacos
-      - mysql
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_started
+      sentinel:
+        condition: service_started
     environment:
       TZ: Asia/Shanghai
       # Nacos 配置中心连接信息（所有服务共享）
@@ -141,6 +181,8 @@ services:
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
       SPRING_CLOUD_NACOS_NAMESPACE: public
+      # Sentinel 控制台地址
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel:8858
       # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -178,9 +220,12 @@ services:
     networks:
       - ec-net
     depends_on:
-      - nacos
-      - mysql
-      - rabbitmq
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_started
+      rocketmq:
+        condition: service_started
     environment:
       TZ: Asia/Shanghai
       # Nacos 配置中心连接信息（所有服务共享）
@@ -193,11 +238,8 @@ services:
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: 123456
-      # RabbitMQ 配置
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: "5672"
-      SPRING_RABBITMQ_USERNAME: admin
-      SPRING_RABBITMQ_PASSWORD: admin123
+      # RocketMQ 配置
+      ROCKETMQ_NAME_SERVER: rocketmq:9876
     ports:
       - "8084:8084"
     volumes:

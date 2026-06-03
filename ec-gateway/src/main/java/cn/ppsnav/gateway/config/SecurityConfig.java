@@ -13,6 +13,8 @@ import org.springframework.security.web.server.authentication.AuthenticationWebF
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+
 @Slf4j
 @Configuration
 @EnableWebFluxSecurity
@@ -21,10 +23,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationManager authenticationManager;
     private final JwtAuthenticationConverter authenticationConverter;
+    private final GatewaySecurityProperties securityProperties;
 
-    public SecurityConfig(JwtAuthenticationManager authenticationManager, JwtAuthenticationConverter authenticationConverter) {
+    public SecurityConfig(JwtAuthenticationManager authenticationManager, 
+                         JwtAuthenticationConverter authenticationConverter,
+                         GatewaySecurityProperties securityProperties) {
         this.authenticationManager = authenticationManager;
         this.authenticationConverter = authenticationConverter;
+        this.securityProperties = securityProperties;
     }
 
     @Bean
@@ -47,10 +53,11 @@ public class SecurityConfig {
                 .addFilterAt(authenticationWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 // 5. 配置授权规则
                 .authorizeExchange(exchanges -> exchanges.pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // 白名单接口允许匿名访问
-                        .pathMatchers("/auth/login", "/users/register", "/users/login", "/users/refresh", "/sleep-records/apple-watch/import", "/users/logout").permitAll()
+                        // 白名单接口允许匿名访问（从配置中读取）
+                        .pathMatchers(securityProperties.getWhiteList().toArray(new String[0])).permitAll()
                         // 公开内容接口（无需登录）
-                        .pathMatchers("/circle/solar-term/current").permitAll().pathMatchers("/experts/recommend").permitAll()
+                        .pathMatchers("/circle/solar-term/current").permitAll()
+                        .pathMatchers("/experts/recommend").permitAll()
                         // WebSocket 升级请求不携带 Bearer header，鉴权在 ec-consult STOMP 层完成
                         .pathMatchers("/ws/**").permitAll()
                         // 内部接口禁止从网关访问
