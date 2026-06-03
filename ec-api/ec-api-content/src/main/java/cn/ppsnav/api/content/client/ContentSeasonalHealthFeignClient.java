@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.LocalDate;
 import java.util.List;
 
-@FeignClient(name = "ec-content", path = "/seasonal-health")
+@FeignClient(name = "ec-content", contextId = "contentSeasonalHealthFeignClient", path = "/seasonal-health")
 public interface ContentSeasonalHealthFeignClient {
 
     @GetMapping("/current")
