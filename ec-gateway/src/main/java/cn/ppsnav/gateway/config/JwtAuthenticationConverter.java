@@ -93,14 +93,15 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
                         return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌已过期，请重新登录");
                     }
 
-                    // 刷新令牌有效
-                    if (path.startsWith("/users/refresh")) {
-                        log.info("刷新令牌的用户ID：{}", jwt.getUserIdFromToken(refreshToken));
-                        return Mono.just(new UsernamePasswordAuthenticationToken(jwt.getUserIdFromToken(refreshToken), null));
+                    // 刷新令牌有效，允许访问刷新接口和登出接口
+                    String userIdStr = jwt.getUserIdFromToken(refreshToken);
+                    if (path.startsWith("/users/refresh") || path.startsWith("/users/logout")) {
+                        log.info("[{}]刷新令牌有效，允许访问刷新/登出接口，用户ID：{}", path, userIdStr);
+                        return Mono.just(new UsernamePasswordAuthenticationToken(userIdStr, null));
                     }
 
-                    log.info("[{}]刷新令牌有效，请调用刷新令牌接口", path);
-                    return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "刷新令牌有效，请调用刷新令牌接口");
+                    log.info("[{}]刷新令牌有效，但访问令牌缺失，请调用刷新令牌接口", path);
+                    return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "访问令牌已失效，请刷新令牌");
                 });
     }
 
