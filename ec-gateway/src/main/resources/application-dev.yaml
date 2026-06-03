@@ -38,6 +38,10 @@ spring:
               uri: lb://ec-content
               predicates:
                 - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/tcm-course/**,/recommendation/**
+            - id: ec-community
+              uri: lb://ec-community
+              predicates:
+                - Path=/checkin/**,/diet/**,/wellness-notes/**,/wellness-dynamics/**,/water-tracking/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:
@@ -62,6 +66,9 @@ gateway:
       - /users/refresh
       - /users/logout
       - /sleep-records/apple-watch/import
+      - /checkin/today
+      - /checkin/week
+      - /checkin/month
       - /circle/solar-term/current
       - /experts/recommend
       - /ai-butler
