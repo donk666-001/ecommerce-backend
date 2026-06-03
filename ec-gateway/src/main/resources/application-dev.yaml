@@ -46,7 +46,10 @@ spring:
               uri: lb://ec-notification
               predicates:
                 - Path=//**
-
+            - id: ec-ai-butler
+              uri: lb://ec-ai
+              predicates:
+                - Path=/ai-butler/**
 logging:
   level:
     web: warn
