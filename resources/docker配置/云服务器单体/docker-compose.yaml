@@ -150,7 +150,7 @@ services:
       - /opt/serverPack/ec-gateway/ec-gateway-0.0.1-SNAPSHOT.jar:/app/ec-gateway.jar
       - /opt/serverPack/ec-gateway/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-gateway.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=256m ec-gateway.jar
     deploy:
       resources:
         limits:
@@ -202,7 +202,7 @@ services:
       - /opt/serverPack/ec-user/ec-user-0.0.1-SNAPSHOT.jar:/app/ec-user.jar
       - /opt/serverPack/ec-user/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-user.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=256m ec-user.jar
     deploy:
       resources:
         limits:
@@ -246,7 +246,7 @@ services:
       - /opt/serverPack/ec-product/ec-product-0.0.1-SNAPSHOT.jar:/app/ec-product.jar
       - /opt/serverPack/ec-product/application.yaml:/app/application.yaml
     working_dir: /app
-    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=128m ec-product.jar
+    command: java -jar -Xms192m -Xmx192m -XX:MaxMetaspaceSize=256m ec-product.jar
     deploy:
       resources:
         limits:
