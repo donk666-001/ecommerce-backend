@@ -3,6 +3,10 @@ spring:
   config:
     activate:
       on-profile: cloud
+    import:
+      # 从 Nacos 导入共享配置(新版推荐方式)
+      - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+      - optional:nacos:db-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
   application:
     name: ec-user
   servlet:
@@ -15,25 +19,45 @@ spring:
         server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:nacos:8848}
         username: ${SPRING_CLOUD_NACOS_DISCOVERY_USERNAME:nacos}
         password: ${SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD:123456}
+    sentinel:
+      # Sentinel 控制台地址（避免与 Nacos 3.x 控制台 8080 端口冲突）
+      transport:
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:sentinel:8858}
+        port: 8719  # 与 Sentinel 控制台通信的端口，默认 8719，如果被占用会自动+1
+      # 规则持久化配置（Nacos 数据源）
+      datasource:
+        # 流控规则
+        flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: flow
+        # 降级规则（可选）
+        degrade:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-degrade-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: degrade
+        # 热点参数规则（可选）
+        param-flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-param-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: param-flow
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_user?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
-    username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123456}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      idle-timeout: 300000
-      connection-timeout: 30000
-      connection-test-query: SELECT 1
-  jpa:
-    hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:none}
-    show-sql: ${JPA_SHOW_SQL:false}
-    open-in-view: ${JPA_OPEN_IN_VIEW:false}
-    properties:
-      hibernate:
-        format_sql: ${HIBERNATE_FORMAT_SQL:true}
 # MinIO 对象存储配置
 minio:
   endpoint: ${MINIO_ENDPOINT:http://minio:9000}
@@ -44,23 +68,3 @@ minio:
 # MyBatis-Plus 配置
 mybatis-plus:
   type-aliases-package: cn.ppsnav.user.model.entity
-  configuration:
-    map-underscore-to-camel-case: true
-  global-config:
-    db-config:
-      id-type: auto
-      logic-delete-field: logicDelete
-      logic-delete-value: 1
-      logic-not-delete-value: 0
-
-# 日志配置
-logging:
-  level:
-    root: info
-    org:
-      springframework:
-        web: warn
-    com:
-      example:
-        ecom:
-          user: debug

@@ -16,6 +16,8 @@ import cn.ppsnav.user.model.vo.AuthBaseInfoVO;
 import cn.ppsnav.user.model.vo.UserInfoVO;
 import cn.ppsnav.user.service.UserService;
 import cn.ppsnav.user.util.CookieUtil;
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
@@ -57,6 +59,11 @@ public class UserController {
 
     @PostMapping("/users/login")
     @Operation(summary = "用户登录", description = "登录成功后签发双 Token 写入 HttpOnly Cookie")
+    @SentinelResource(
+            value = "userLogin",
+            blockHandler = "handleLoginBlock",
+            fallback = "handleLoginFallback"
+    )
     public Response.Stream<AuthBaseInfoVO> login(@Valid @RequestBody LoginDTO dto, HttpServletResponse response) {
         log.info("已进入登录接口");
         Response.Stream<AuthBaseInfoVO> authBaseInfoVO = userService.login(dto);
@@ -70,6 +77,11 @@ public class UserController {
 
     @GetMapping("/users/refresh")
     @Operation(summary = "刷新令牌", description = "刷新令牌")
+    @SentinelResource(
+            value = "userRefreshToken",
+            blockHandler = "handleRefreshBlock",
+            fallback = "handleRefreshFallback"
+    )
     public Response.Stream<Object> refresh(HttpServletResponse response) {
         log.info("已进入刷新接口");
         // 获取刷新令牌
@@ -215,5 +227,43 @@ public class UserController {
         } catch (NumberFormatException e) {
             throw new BusinessException(401, "用户认证信息无效");
         }
+    }
+
+    // ==================== Sentinel 降级处理方法 ====================
+
+    /**
+     * 登录接口 - 流控降级处理
+     * 当触发限流规则时调用此方法
+     */
+    public Response.Stream<AuthBaseInfoVO> handleLoginBlock(LoginDTO dto, HttpServletResponse response, BlockException ex) {
+        log.warn("登录接口被限流: {}", ex.getClass().getSimpleName());
+        return new Response.Stream<>(429, "系统繁忙，请稍后再试（登录请求过于频繁）");
+    }
+
+    /**
+     * 登录接口 - 异常降级处理
+     * 当业务逻辑抛出异常时调用此方法
+     */
+    public Response.Stream<AuthBaseInfoVO> handleLoginFallback(LoginDTO dto, HttpServletResponse response, Throwable ex) {
+        log.error("登录接口异常: {}", ex.getMessage(), ex);
+        return new Response.Stream<>(500, "登录服务暂时不可用，请稍后重试");
+    }
+
+    /**
+     * 刷新令牌接口 - 流控降级处理
+     * 当触发限流规则时调用此方法
+     */
+    public Response.Stream<Object> handleRefreshBlock(HttpServletResponse response, BlockException ex) {
+        log.warn("刷新令牌接口被限流: {}", ex.getClass().getSimpleName());
+        return new Response.Stream<>(429, "系统繁忙，请稍后再试（刷新请求过于频繁）");
+    }
+
+    /**
+     * 刷新令牌接口 - 异常降级处理
+     * 当业务逻辑抛出异常时调用此方法
+     */
+    public Response.Stream<Object> handleRefreshFallback(HttpServletResponse response, Throwable ex) {
+        log.error("刷新令牌接口异常: {}", ex.getMessage(), ex);
+        return new Response.Stream<>(500, "令牌刷新服务暂时不可用，请稍后重试");
     }
 }

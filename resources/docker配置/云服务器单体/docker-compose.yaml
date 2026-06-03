@@ -105,6 +105,29 @@ services:
           memory: 512M
           cpus: '0.5'
 
+  # Sentinel 流控监控控制台（避免与 Nacos 3.x 控制台 8080 端口冲突）
+  sentinel:
+    image: bladex/sentinel-dashboard:latest
+    container_name: sentinel
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: "-Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard"
+    ports:
+      - "8858:8858"
+    volumes:
+      - ./sentinel/logs:/root/logs/csp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
   # API网关服务
   ec-gateway:
     image: eclipse-temurin:25-jdk-alpine
@@ -149,6 +172,8 @@ services:
         condition: service_healthy
       mysql:
         condition: service_started
+      sentinel:
+        condition: service_started
     environment:
       TZ: Asia/Shanghai
       # Nacos 配置中心连接信息（所有服务共享）
@@ -156,6 +181,8 @@ services:
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
       SPRING_CLOUD_NACOS_NAMESPACE: public
+      # Sentinel 控制台地址
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel:8858
       # 数据库连接信息（从 Nacos 配置中读取）
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
