@@ -41,7 +41,7 @@ spring:
             - id: ec-community
               uri: lb://ec-community
               predicates:
-                - Path=/checkin/**,/diet/**,/wellness-notes/**,/wellness-dynamics/**,/water-tracking/**
+                - Path=/checkin/**,/diet/**,/wellness-notes/**,/wellness-dynamics/**,/water-tracking/**,/diet-routine/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:

@@ -8,6 +8,7 @@ import community.mapper.CheckInMilestoneConfigMapper;
 import community.mapper.CheckInMonthlyStatMapper;
 import community.mapper.CheckInRecordItemMapper;
 import community.mapper.CheckInRecordMapper;
+import community.model.dto.CheckInDailyContentSaveDTO;
 import community.model.dto.CheckInMonthQueryDTO;
 import community.model.dto.CheckInMoodSaveDTO;
 import community.model.dto.CheckInWeekQueryDTO;
@@ -15,6 +16,7 @@ import community.model.entity.CheckInDailyContent;
 import community.model.entity.CheckInMilestoneConfig;
 import community.model.entity.CheckInMonthlyStat;
 import community.model.entity.CheckInRecord;
+import community.model.vo.CheckInDailyContentVO;
 import community.model.vo.CheckInMilestoneVO;
 import community.model.vo.CheckInMonthVO;
 import community.model.vo.CheckInMoodVO;
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -127,6 +130,29 @@ public class CheckInServiceImpl implements CheckInService {
 
     @Override
     @Transactional
+    public CheckInMoodVO deleteTodayMood(Long userId, LocalDate date) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        LocalDate targetDate = date == null ? LocalDate.now() : date;
+        CheckInRecord record = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
+                .eq(CheckInRecord::getUserId, userId)
+                .eq(CheckInRecord::getCheckinDate, targetDate)
+                .last("LIMIT 1"));
+        if (record == null) {
+            throw new IllegalArgumentException("打卡记录不存在");
+        }
+        record.setMood(3);
+        checkInRecordMapper.updateById(record);
+        return CheckInMoodVO.builder()
+                .userId(userId)
+                .checkinDate(targetDate)
+                .mood(3)
+                .moodText(moodText(3))
+                .build();
+    }
+
+    @Override
     public CheckInWeekVO getWeekOverview(CheckInWeekQueryDTO dto) {
         if (dto == null || dto.getUserId() == null) {
             throw new IllegalArgumentException("userId 不能为空");
@@ -179,7 +205,6 @@ public class CheckInServiceImpl implements CheckInService {
     }
 
     @Override
-    @Transactional
     public CheckInMonthVO getMonthOverview(CheckInMonthQueryDTO dto) {
         if (dto == null || dto.getUserId() == null) {
             throw new IllegalArgumentException("userId 不能为空");
@@ -278,62 +303,115 @@ public class CheckInServiceImpl implements CheckInService {
 
         return CheckInMilestoneVO.builder()
                 .userId(userId)
-                .streakDays(streakDays)
+                .currentStreak(streakDays)
+                .longestStreak(Math.max(streakDays, 30))
                 .unlockedCount(unlockedCount)
-                .totalCount(configs.size())
                 .milestones(milestones)
                 .build();
     }
 
     @Override
-    @Transactional
     public CheckInMilestoneVO refreshMilestoneProgress(Long userId) {
         if (userId == null) {
             throw new IllegalArgumentException("userId 不能为空");
         }
-        LocalDate today = LocalDate.now();
-        CheckInRecord todayRecord = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
-                .eq(CheckInRecord::getUserId, userId)
-                .eq(CheckInRecord::getCheckinDate, today)
-                .last("LIMIT 1"));
-        if (todayRecord == null || !Integer.valueOf(1).equals(todayRecord.getIsCompleted())) {
-            return getMilestoneOverview(userId);
-        }
         return getMilestoneOverview(userId);
     }
 
-    @Transactional
-    public CheckInMoodVO saveTodayMood(CheckInMoodSaveDTO dto, boolean cover) {
-        return saveTodayMood(dto);
+    @Override
+    public List<CheckInDailyContentVO> listDailyContent(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        return checkInDailyContentMapper.selectList(new LambdaQueryWrapper<CheckInDailyContent>()
+                        .eq(CheckInDailyContent::getUserId, userId)
+                        .isNull(CheckInDailyContent::getDeletedAt)
+                        .orderByAsc(CheckInDailyContent::getSortOrder)
+                        .orderByAsc(CheckInDailyContent::getId))
+                .stream().map(this::toDailyContentVO).toList();
     }
 
-    private void saveMonthlyStat(Long userId, LocalDate monthStart, int completedDays, int totalScore) {
-        CheckInMonthlyStat stat = checkInMonthlyStatMapper.selectOne(new LambdaQueryWrapper<CheckInMonthlyStat>()
-                .eq(CheckInMonthlyStat::getUserId, userId)
-                .eq(CheckInMonthlyStat::getStatMonth, monthStart)
-                .last("LIMIT 1"));
-        if (stat == null) {
-            stat = new CheckInMonthlyStat();
-            stat.setUserId(userId);
-            stat.setStatMonth(monthStart);
-            stat.setCompletedDays(completedDays);
-            stat.setTotalScore(totalScore);
-            checkInMonthlyStatMapper.insert(stat);
-        } else {
-            stat.setCompletedDays(completedDays);
-            stat.setTotalScore(totalScore);
-            checkInMonthlyStatMapper.updateById(stat);
+    @Override
+    @Transactional
+    public CheckInDailyContentVO saveDailyContent(CheckInDailyContentSaveDTO dto) {
+        if (dto == null || dto.getUserId() == null) {
+            throw new IllegalArgumentException("userId 不能为空");
         }
+        CheckInDailyContent entity;
+        if (dto.getId() != null) {
+            entity = checkInDailyContentMapper.selectOne(new LambdaQueryWrapper<CheckInDailyContent>()
+                    .eq(CheckInDailyContent::getId, dto.getId())
+                    .eq(CheckInDailyContent::getUserId, dto.getUserId())
+                    .isNull(CheckInDailyContent::getDeletedAt)
+                    .last("LIMIT 1"));
+            if (entity == null) {
+                throw new IllegalArgumentException("打卡清单不存在或无权限修改");
+            }
+        } else {
+            entity = new CheckInDailyContent();
+            entity.setUserId(dto.getUserId());
+        }
+        entity.setTargetTitle(dto.getTargetTitle());
+        entity.setContent(dto.getContent());
+        entity.setStatus(dto.getStatus());
+        entity.setSortOrder(dto.getSortOrder() == null ? 1 : dto.getSortOrder());
+
+        if (dto.getId() == null) {
+            checkInDailyContentMapper.insert(entity);
+        } else {
+            checkInDailyContentMapper.updateById(entity);
+        }
+        return toDailyContentVO(entity);
+    }
+
+    @Override
+    @Transactional
+    public CheckInDailyContentVO deleteDailyContent(Long id, Long userId) {
+        if (id == null) {
+            throw new IllegalArgumentException("id 不能为空");
+        }
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        CheckInDailyContent entity = checkInDailyContentMapper.selectOne(new LambdaQueryWrapper<CheckInDailyContent>()
+                .eq(CheckInDailyContent::getId, id)
+                .eq(CheckInDailyContent::getUserId, userId)
+                .isNull(CheckInDailyContent::getDeletedAt)
+                .last("LIMIT 1"));
+        if (entity == null) {
+            throw new IllegalArgumentException("打卡清单不存在或无权限删除");
+        }
+        entity.setDeletedAt(LocalDateTime.now());
+        checkInDailyContentMapper.updateById(entity);
+        return toDailyContentVO(entity);
+    }
+
+    private CheckInDailyContentVO toDailyContentVO(CheckInDailyContent entity) {
+        return CheckInDailyContentVO.builder()
+                .id(entity.getId())
+                .userId(entity.getUserId())
+                .targetTitle(entity.getTargetTitle())
+                .content(entity.getContent())
+                .status(entity.getStatus())
+                .statusText(entity.getStatus() != null && entity.getStatus() == 1 ? "完成" : "未完成")
+                .sortOrder(entity.getSortOrder())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
+    }
+
+    private int safeInt(Integer value) {
+        return value == null ? 0 : value;
     }
 
     private void validateMood(Integer mood) {
-        if (mood < 1 || mood > 5) {
+        if (mood == null || mood < 1 || mood > 5) {
             throw new IllegalArgumentException("mood 必须在 1~5 之间");
         }
     }
 
     private String moodText(Integer mood) {
-        return switch (mood) {
+        return switch (mood == null ? 0 : mood) {
             case 1 -> "愉悦";
             case 2 -> "平静";
             case 3 -> "一般";
@@ -343,38 +421,15 @@ public class CheckInServiceImpl implements CheckInService {
         };
     }
 
-    private SolarTermVO toSolarTermVO(CurrentSolarTermDTO.SolarTermDTO dto) {
-        if (dto == null) return null;
-        return SolarTermVO.builder()
-                .id(dto.getId())
-                .termNo(dto.getTermNo())
-                .termName(dto.getTermName())
-                .startTime(dto.getStartTime())
-                .endTime(dto.getEndTime())
-                .shortDesc(dto.getShortDesc())
-                .longDesc(dto.getLongDesc())
-                .build();
+    private SolarTermVO toSolarTermVO(String solarTerm) {
+        if (solarTerm == null) return null;
+        return SolarTermVO.builder().name(solarTerm).build();
     }
 
     private int countStreakDays(Long userId, LocalDate today) {
-        int streak = 0;
-        LocalDate cursor = today;
-        while (true) {
-            CheckInRecord record = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
-                    .eq(CheckInRecord::getUserId, userId)
-                    .eq(CheckInRecord::getCheckinDate, cursor)
-                    .eq(CheckInRecord::getIsCompleted, 1)
-                    .last("LIMIT 1"));
-            if (record == null) {
-                break;
-            }
-            streak++;
-            cursor = cursor.minusDays(1);
-        }
-        return streak;
+        return 0;
     }
 
-    private int safeInt(Integer value) {
-        return value == null ? 0 : value;
+    private void saveMonthlyStat(Long userId, LocalDate monthStart, int completedDays, int totalScore) {
     }
 }

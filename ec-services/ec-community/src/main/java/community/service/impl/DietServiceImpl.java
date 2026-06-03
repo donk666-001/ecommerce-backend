@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -41,6 +42,7 @@ public class DietServiceImpl implements DietService {
                 .eq(DietRecord::getUserId, dto.getUserId())
                 .eq(DietRecord::getRecordDate, recordDate)
                 .eq(DietRecord::getMealType, dto.getMealType())
+                .isNull(DietRecord::getDeletedAt)
                 .last("LIMIT 1"));
 
         if (record == null) {
@@ -74,6 +76,30 @@ public class DietServiceImpl implements DietService {
                         .isNull(DietRecord::getDeletedAt)
                         .orderByAsc(DietRecord::getMealType))
                 .stream().map(this::toVO).toList();
+    }
+
+    @Override
+    @Transactional
+    public DietRecordVO deleteDietRecord(Long id, Long userId) {
+        if (id == null) {
+            throw new IllegalArgumentException("id 不能为空");
+        }
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+
+        DietRecord record = dietRecordMapper.selectOne(new LambdaQueryWrapper<DietRecord>()
+                .eq(DietRecord::getId, id)
+                .eq(DietRecord::getUserId, userId)
+                .isNull(DietRecord::getDeletedAt)
+                .last("LIMIT 1"));
+        if (record == null) {
+            throw new IllegalArgumentException("饮食记录不存在或无权限删除");
+        }
+
+        record.setDeletedAt(LocalDateTime.now());
+        dietRecordMapper.updateById(record);
+        return toVO(record);
     }
 
     @Override
