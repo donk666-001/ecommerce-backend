@@ -3,6 +3,9 @@ package cn.ppsnav.expert.service.impl;
 import cn.ppsnav.api.consult.client.ConsultFeignClient;
 import cn.ppsnav.api.expert.dto.ExpertBasicDTO;
 import cn.ppsnav.api.expert.dto.ExpertCardDTO;
+import cn.ppsnav.api.user.client.UserFeignClient;
+import cn.ppsnav.api.user.dto.UserInfoDTO;
+import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.expert.mapper.ExpertMapper;
 import cn.ppsnav.expert.model.entity.Expert;
 import cn.ppsnav.expert.model.enums.ExpertStatus;
@@ -25,6 +28,7 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
         implements ExpertService {
 
     private final ConsultFeignClient consultFeignClient;
+    private final UserFeignClient userFeignClient;
 
     @Override
     public List<ExpertCardDTO> getRecommendExperts(int limit) {
@@ -58,7 +62,7 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .setId(expert.getId())
                 .setUserId(expert.getUserId())
                 .setRealName(expert.getRealName())
-                .setAvatar(expert.getAvatar())
+                .setAvatar(resolveAvatar(expert))
                 .setRoleType(expert.getRoleType().name())
                 .setStatus(expert.getStatus().name());
     }
@@ -71,7 +75,7 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
                 .setId(expert.getId())
                 .setUserId(expert.getUserId())
                 .setRealName(expert.getRealName())
-                .setAvatar(expert.getAvatar())
+                .setAvatar(resolveAvatar(expert))
                 .setRoleType(expert.getRoleType().name())
                 .setStatus(expert.getStatus().name());
     }
@@ -81,11 +85,35 @@ public class ExpertServiceImpl extends ServiceImpl<ExpertMapper, Expert>
         return new ExpertCardDTO()
                 .setId(expert.getId())
                 .setRealName(expert.getRealName())
-                .setAvatar(expert.getAvatar())
+                .setAvatar(resolveAvatar(expert))
                 .setRoleType(expert.getRoleType().name())
                 .setBio(expert.getBio())
                 .setLastActiveAt(expert.getLastActiveAt() != null
                         ? expert.getLastActiveAt().toString() : null)
                 .setIsOnline(onlineIds.contains(expert.getId()));
+    }
+
+    private String resolveAvatar(Expert expert) {
+        if (expert.getAvatar() != null && !expert.getAvatar().isBlank()) {
+            return expert.getAvatar();
+        }
+        try {
+            Result<UserInfoDTO> result = userFeignClient.getUserById(expert.getUserId());
+            if (result != null && result.isSuccess() && result.getData() != null) {
+                String avatar = result.getData().getAvatar();
+                if (avatar != null && !avatar.isBlank()) {
+                    lambdaUpdate()
+                            .eq(Expert::getId, expert.getId())
+                            .set(Expert::getAvatar, avatar)
+                            .update();
+                    expert.setAvatar(avatar);
+                    return avatar;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[ExpertService] 查询专家头像失败 expertId={}, userId={}: {}",
+                    expert.getId(), expert.getUserId(), e.getMessage());
+        }
+        return null;
     }
 }

@@ -313,6 +313,7 @@ public class ExpertApplicationServiceImpl extends ServiceImpl<ExpertApplicationM
     // ──────────────────────── 私有辅助方法 ────────────────────────
 
     private void upsertApprovedExpert(ExpertApplication app, LocalDateTime approvedAt) {
+        String userAvatar = getUserAvatar(app.getUserId());
         Expert existing = expertMapper.selectOne(
                 new LambdaQueryWrapper<Expert>().eq(Expert::getUserId, app.getUserId()));
         if (existing == null) {
@@ -321,20 +322,36 @@ public class ExpertApplicationServiceImpl extends ServiceImpl<ExpertApplicationM
             expert.setRoleType(app.getRoleType());
             expert.setRealName(app.getBasicInfo().getRealName());
             expert.setBio(app.getBasicInfo().getBio());
+            expert.setAvatar(userAvatar);
             expert.setStatus(ExpertStatus.APPROVED);
             expert.setApprovedAt(approvedAt);
             expertMapper.insert(expert);
             return;
         }
 
-        expertMapper.update(null,
-                new LambdaUpdateWrapper<Expert>()
-                        .eq(Expert::getUserId, app.getUserId())
-                        .set(Expert::getRoleType, app.getRoleType())
-                        .set(Expert::getRealName, app.getBasicInfo().getRealName())
-                        .set(Expert::getBio, app.getBasicInfo().getBio())
-                        .set(Expert::getStatus, ExpertStatus.APPROVED)
-                        .set(Expert::getApprovedAt, approvedAt));
+        LambdaUpdateWrapper<Expert> updateWrapper = new LambdaUpdateWrapper<Expert>()
+                .eq(Expert::getUserId, app.getUserId())
+                .set(Expert::getRoleType, app.getRoleType())
+                .set(Expert::getRealName, app.getBasicInfo().getRealName())
+                .set(Expert::getBio, app.getBasicInfo().getBio())
+                .set(Expert::getStatus, ExpertStatus.APPROVED)
+                .set(Expert::getApprovedAt, approvedAt);
+        if (userAvatar != null && !userAvatar.isBlank()) {
+            updateWrapper.set(Expert::getAvatar, userAvatar);
+        }
+        expertMapper.update(null, updateWrapper);
+    }
+
+    private String getUserAvatar(Long userId) {
+        try {
+            Result<UserInfoDTO> result = userFeignClient.getUserById(userId);
+            if (result != null && result.isSuccess() && result.getData() != null) {
+                return result.getData().getAvatar();
+            }
+        } catch (Exception e) {
+            log.warn("[ExpertApp] 查询用户头像失败 userId={}: {}", userId, e.getMessage());
+        }
+        return null;
     }
 
     private void updateUserToExpert(Long userId) {
