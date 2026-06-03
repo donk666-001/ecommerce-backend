@@ -78,7 +78,7 @@ public class CheckInServiceImpl implements CheckInService {
         return CheckInTodayOverviewVO.builder()
                 .userId(userId)
                 .date(today)
-                .solarTerm(currentSolarTerm == null ? null : toSolarTermVO(currentSolarTerm.getSolarTerm()))
+                .solarTerm(currentSolarTerm == null ? null : toSolarTermVO(String.valueOf(currentSolarTerm.getSolarTerm())))
                 .completed(completed)
                 .mood(record == null ? 3 : safeInt(record.getMood()))
                 .moodText(moodText(record == null ? 3 : safeInt(record.getMood())))
@@ -303,9 +303,9 @@ public class CheckInServiceImpl implements CheckInService {
 
         return CheckInMilestoneVO.builder()
                 .userId(userId)
-                .currentStreak(streakDays)
-                .longestStreak(Math.max(streakDays, 30))
+                .streakDays(streakDays)
                 .unlockedCount(unlockedCount)
+                .totalCount(milestones.size())
                 .milestones(milestones)
                 .build();
     }
@@ -423,7 +423,7 @@ public class CheckInServiceImpl implements CheckInService {
 
     private SolarTermVO toSolarTermVO(String solarTerm) {
         if (solarTerm == null) return null;
-        return SolarTermVO.builder().name(solarTerm).build();
+        return SolarTermVO.builder().termName(solarTerm).build();
     }
 
     private int countStreakDays(Long userId, LocalDate today) {
