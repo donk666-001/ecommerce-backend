@@ -1,9 +1,8 @@
 package community.service.impl;
 
-import cn.ppsnav.api.content.client.ContentFeignClient;
+import cn.ppsnav.api.content.client.ContentSeasonalHealthFeignClient;
 import cn.ppsnav.api.content.dto.CurrentSolarTermDTO;
 import cn.ppsnav.api.content.dto.SleepRecordDTO;
-import cn.ppsnav.api.content.dto.WeeklySleepStatsDTO;
 import cn.ppsnav.common.core.result.Result;
 import community.mapper.WaterDailyProgressMapper;
 import community.mapper.WaterDailyTargetMapper;
@@ -24,7 +23,7 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class WaterTrackingServiceImpl implements WaterTrackingService {
 
-    private final ContentFeignClient contentFeignClient;
+    private final ContentSeasonalHealthFeignClient contentSeasonalHealthFeignClient;
     private final WaterDailyTargetMapper waterDailyTargetMapper;
     private final WaterDailyProgressMapper waterDailyProgressMapper;
 
@@ -94,7 +93,7 @@ public class WaterTrackingServiceImpl implements WaterTrackingService {
 
     private String buildSolarTermHint() {
         try {
-            Result<CurrentSolarTermDTO> result = contentFeignClient.getCurrentSolarTermData();
+            Result<CurrentSolarTermDTO> result = contentSeasonalHealthFeignClient.getCurrentSolarTermData();
             CurrentSolarTermDTO dto = result == null ? null : result.getData();
             String termName = dto == null || dto.getSolarTerm() == null ? null : dto.getSolarTerm().getTermName();
             if (termName == null || termName.isBlank()) {
@@ -114,7 +113,7 @@ public class WaterTrackingServiceImpl implements WaterTrackingService {
     private String buildSleepHint(Long userId, LocalDate date) {
         try {
             LocalDate yesterday = date.minusDays(1);
-            Result<java.util.List<SleepRecordDTO>> sleepResult = contentFeignClient.getSleepRecordsByDate(userId, yesterday);
+            Result<java.util.List<SleepRecordDTO>> sleepResult = contentSeasonalHealthFeignClient.getSleepRecordsByDate(userId, yesterday);
             java.util.List<SleepRecordDTO> records = sleepResult == null ? java.util.List.of() : sleepResult.getData();
             if (records == null || records.isEmpty()) {
                 return "昨晚睡眠暂无记录，今天记得温柔补水";

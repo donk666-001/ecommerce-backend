@@ -1,6 +1,6 @@
 package community.service.impl;
 
-import cn.ppsnav.api.content.client.ContentFeignClient;
+import cn.ppsnav.api.content.client.ContentSeasonalHealthFeignClient;
 import cn.ppsnav.api.content.dto.CurrentSolarTermDTO;
 import cn.ppsnav.common.core.result.Result;
 import community.mapper.CheckInDailyContentMapper;
@@ -15,7 +15,6 @@ import community.model.entity.CheckInDailyContent;
 import community.model.entity.CheckInMilestoneConfig;
 import community.model.entity.CheckInMonthlyStat;
 import community.model.entity.CheckInRecord;
-import community.model.entity.CheckInRecordItem;
 import community.model.vo.CheckInMilestoneVO;
 import community.model.vo.CheckInMonthVO;
 import community.model.vo.CheckInMoodVO;
@@ -39,7 +38,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CheckInServiceImpl implements CheckInService {
 
-    private final ContentFeignClient contentFeignClient;
+    private final ContentSeasonalHealthFeignClient contentSeasonalHealthFeignClient;
     private final CheckInRecordMapper checkInRecordMapper;
     private final CheckInDailyContentMapper checkInDailyContentMapper;
     private final CheckInRecordItemMapper checkInRecordItemMapper;
@@ -53,7 +52,7 @@ public class CheckInServiceImpl implements CheckInService {
         }
 
         LocalDate today = LocalDate.now();
-        Result<CurrentSolarTermDTO> solarResult = contentFeignClient.getCurrentSolarTermData();
+        Result<CurrentSolarTermDTO> solarResult = contentSeasonalHealthFeignClient.getCurrentSolarTermData();
         CurrentSolarTermDTO currentSolarTerm = solarResult == null ? null : solarResult.getData();
 
         CheckInRecord record = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()

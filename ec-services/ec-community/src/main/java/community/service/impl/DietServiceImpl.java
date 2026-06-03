@@ -1,6 +1,6 @@
 package community.service.impl;
 
-import cn.ppsnav.api.content.client.ContentFeignClient;
+import cn.ppsnav.api.content.client.ContentSeasonalHealthFeignClient;
 import cn.ppsnav.api.content.dto.SleepRecordDTO;
 import cn.ppsnav.api.content.dto.WeeklySleepStatsDTO;
 import cn.ppsnav.common.core.result.Result;
@@ -24,7 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DietServiceImpl implements DietService {
 
-    private final ContentFeignClient contentFeignClient;
+    private final ContentSeasonalHealthFeignClient contentSeasonalHealthFeignClient;
     private final DietRecordMapper dietRecordMapper;
 
     @Override
@@ -84,10 +84,10 @@ public class DietServiceImpl implements DietService {
 
         LocalDate today = LocalDate.now();
         LocalDate yesterday = today.minusDays(1);
-        Result<List<SleepRecordDTO>> lastNightResult = contentFeignClient.getSleepRecordsByDate(userId, yesterday);
+        Result<List<SleepRecordDTO>> lastNightResult = contentSeasonalHealthFeignClient.getSleepRecordsByDate(userId, yesterday);
         List<SleepRecordDTO> lastNightRecords = lastNightResult == null || lastNightResult.getData() == null ? List.of() : lastNightResult.getData();
 
-        Result<WeeklySleepStatsDTO> weeklyResult = contentFeignClient.getWeeklySleepStats(userId);
+        Result<WeeklySleepStatsDTO> weeklyResult = contentSeasonalHealthFeignClient.getWeeklySleepStats(userId);
         WeeklySleepStatsDTO weekly = weeklyResult == null ? null : weeklyResult.getData();
 
         LastNightSleepVO summary = buildLastNightSummary(yesterday, lastNightRecords);

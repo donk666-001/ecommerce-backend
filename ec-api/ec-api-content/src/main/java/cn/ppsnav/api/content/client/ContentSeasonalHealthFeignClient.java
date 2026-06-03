@@ -12,7 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @FeignClient(name = "ec-content", path = "/seasonal-health")
-public interface ContentFeignClient {
+public interface ContentSeasonalHealthFeignClient {
 
     @GetMapping("/current")
     Result<CurrentSolarTermDTO> getCurrentSolarTermData();

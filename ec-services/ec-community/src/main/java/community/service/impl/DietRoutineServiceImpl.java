@@ -1,6 +1,6 @@
 package community.service.impl;
 
-import cn.ppsnav.api.content.client.ContentFeignClient;
+import cn.ppsnav.api.content.client.ContentSeasonalHealthFeignClient;
 import cn.ppsnav.api.content.dto.SleepRecordDTO;
 import cn.ppsnav.api.content.dto.WeeklySleepStatsDTO;
 import cn.ppsnav.common.core.result.Result;
@@ -28,7 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DietRoutineServiceImpl implements DietRoutineService {
 
-    private final ContentFeignClient contentFeignClient;
+    private final ContentSeasonalHealthFeignClient contentSeasonalHealthFeignClient;
     private final DietRecordMapper dietRecordMapper;
     private final DietDailyCalorieLimitMapper dietDailyCalorieLimitMapper;
 
@@ -59,7 +59,7 @@ public class DietRoutineServiceImpl implements DietRoutineService {
             throw new IllegalArgumentException("userId 不能为空");
         }
         LocalDate lastNightDate = LocalDate.now().minusDays(1);
-        Result<List<SleepRecordDTO>> sleepResult = contentFeignClient.getSleepRecordsByDate(userId, lastNightDate);
+        Result<List<SleepRecordDTO>> sleepResult = contentSeasonalHealthFeignClient.getSleepRecordsByDate(userId, lastNightDate);
         List<SleepRecordDTO> records = sleepResult == null ? List.of() : sleepResult.getData();
         return buildLastNightSleep(lastNightDate, records);
     }
@@ -69,7 +69,7 @@ public class DietRoutineServiceImpl implements DietRoutineService {
         if (userId == null) {
             throw new IllegalArgumentException("userId 不能为空");
         }
-        Result<WeeklySleepStatsDTO> weeklyResult = contentFeignClient.getWeeklySleepStats(userId);
+        Result<WeeklySleepStatsDTO> weeklyResult = contentSeasonalHealthFeignClient.getWeeklySleepStats(userId);
         WeeklySleepStatsDTO weekly = weeklyResult == null ? null : weeklyResult.getData();
         return buildWeeklyTrend(weekly);
     }
