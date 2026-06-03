@@ -46,7 +46,7 @@ services:
           memory: 512M
           cpus: '0.5'
 
-  # ========== Nacos 集群节点（Z 端） ==========
+  # ========== Nacos 集群节点(Z 端) ==========
   nacos-z:
     image: nacos/nacos-server:v3.2.1-2026.04.03
     container_name: nacos-z
@@ -57,20 +57,20 @@ services:
       - mysql
     environment:
       MODE: cluster
-      # 两个节点：Z 端（154.219.104.242:8848） + W 端（154.219.104.79:8848）
+      # 两个节点:Z 端(154.219.104.242:8848) + W 端(154.219.104.79:8848)
       NACOS_SERVERS: "154.219.104.242:8848 154.219.104.79:8848"
       NACOS_APPLICATION_PORT: 8848
       JVM_XMS: 512m
       JVM_XMX: 512m
       JVM_MS: 256m
       JVM_MMS: 256m
-      # 固定本机 IP，避免容器获取到内网 IP 导致集群通信失败和控制台访问异常
+      # 固定本机 IP,避免容器获取到内网 IP 导致集群通信失败和控制台访问异常
       JVM_EXT: "-Dnacos.inetutils.ip-address=154.219.104.242"
       # 确保控制台正确绑定到外部可访问的地址
       NACOS_AUTH_TOKEN: ERiTwkfQ+l2nmbQNhkgtZkqjCaBGTXXOQaEY0AHC3DY=
       NACOS_AUTH_IDENTITY_KEY: serverIdentity
       NACOS_AUTH_IDENTITY_VALUE: security
-      # 数据库配置（Nacos 3.x 集群模式）
+      # 数据库配置(Nacos 3.x 集群模式)
       SPRING_DATASOURCE_PLATFORM: mysql
       MYSQL_SERVICE_HOST: mysql
       MYSQL_SERVICE_PORT: 3306
@@ -86,6 +86,12 @@ services:
     volumes:
       - ./nacos-z/logs:/home/nacos/logs
       - ./nacos-z/data:/home/nacos/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
     deploy:
       resources:
         limits:
@@ -94,6 +100,61 @@ services:
         reservations:
           memory: 512M
           cpus: '0.5'
+  
+  # ========== RocketMQ 消息队列 ==========
+  rocketmq:
+    image: apache/rocketmq:5.3.1
+    container_name: rocketmq
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
+    ports:
+      - "9876:9876"   # NameServer 端口
+      - "10911:10911" # Broker 端口
+      - "10909:10909" # Broker VIP 通道
+    volumes:
+      - ./rocketmq/data:/home/rocketmq/store
+      - ./rocketmq/logs:/home/rocketmq/logs
+    command: >
+      sh -c "
+        sh mqnamesrv &
+        sleep 5 &&
+        sh mqbroker -n localhost:9876 --enable-proxy
+      "
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+  
+  # ========== Sentinel 流控监控控制台 ==========
+  sentinel:
+    image: bladex/sentinel-dashboard:latest
+    container_name: sentinel
+    restart: unless-stopped
+    networks:
+      - ec-net
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: "-Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard"
+    ports:
+      - "8858:8858"
+    volumes:
+      - ./sentinel/logs:/root/logs/csp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
 
   # API网关服务
   gateway:
@@ -103,15 +164,18 @@ services:
     networks:
       - ec-net
     depends_on:
-      - nacos-z
+      nacos-z:
+        condition: service_healthy
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: cloud
-      # Nacos 配置中心连接信息（所有服务共享）
+      # Nacos 配置中心连接信息(所有服务共享)
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-z:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
       SPRING_CLOUD_NACOS_NAMESPACE: public
+      # Sentinel 控制台地址
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel:8858
     ports:
       - "9090:9090"
     volumes:
@@ -136,16 +200,22 @@ services:
     networks:
       - ec-net
     depends_on:
-      - nacos-z
-      - mysql
+      nacos-z:
+        condition: service_healthy
+      mysql:
+        condition: service_started
+      sentinel:
+        condition: service_started
     environment:
       TZ: Asia/Shanghai
-      # Nacos 配置中心连接信息（所有服务共享）
+      # Nacos 配置中心连接信息(所有服务共享)
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos-z:8848
       SPRING_CLOUD_NACOS_USERNAME: nacos
       SPRING_CLOUD_NACOS_PASSWORD: 123456
       SPRING_CLOUD_NACOS_NAMESPACE: public
-      # 数据库连接信息（从 Nacos 配置中读取）
+      # Sentinel 控制台地址
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel:8858
+      # 数据库连接信息(从 Nacos 配置中读取)
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_USERNAME: root
@@ -153,7 +223,7 @@ services:
       # 文件上传配置
       MAX_FILE_SIZE: 5MB
       MAX_REQUEST_SIZE: 5MB
-      # MinIO 配置（如果需要）
+      # MinIO 配置(如果需要)
       MINIO_ENDPOINT: http://minio:9000
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin123

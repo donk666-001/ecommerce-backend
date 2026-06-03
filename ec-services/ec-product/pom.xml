@@ -70,6 +70,10 @@
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-product</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

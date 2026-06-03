@@ -13,6 +13,12 @@
     <artifactId>ec-api-content</artifactId>
     <description>内容服务内部契约：ContentFeignClient + DTO（供 ec-ai 调用）</description>
 
+
+    <properties>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>cn.ppsnav</groupId>

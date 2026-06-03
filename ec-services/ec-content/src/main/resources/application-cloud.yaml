@@ -1,0 +1,33 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ec-content
+  config:
+    import:
+      # 从 Nacos 导入共享配置(新版推荐方式)
+      - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+      - optional:nacos:db-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_content?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+  cloud:
+    nacos:
+      # Nacos 配置中心基础连接信息
+      config:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        file-extension: yaml
+      # Nacos 服务发现配置
+      discovery:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
+        ip: ${SPRING_CLOUD_NACOS_DISCOVERY_IP:}
+
+mybatis-plus:
+  type-aliases-package: cn.ppsnav.content.model.entity
