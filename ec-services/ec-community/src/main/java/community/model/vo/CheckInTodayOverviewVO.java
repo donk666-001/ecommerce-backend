@@ -24,6 +24,12 @@ public class CheckInTodayOverviewVO {
     @Schema(description = "今日是否已完成")
     private Boolean completed;
 
+    @Schema(description = "今日心情，1=愉悦 2=平静 3=一般 4=疲惫 5=低落", example = "3")
+    private Integer mood;
+
+    @Schema(description = "今日心情文字", example = "一般")
+    private String moodText;
+
     @Schema(description = "连续打卡天数", example = "7")
     private Integer streakDays;
 

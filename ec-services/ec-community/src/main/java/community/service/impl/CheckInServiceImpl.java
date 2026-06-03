@@ -4,14 +4,23 @@ import cn.ppsnav.api.content.client.ContentFeignClient;
 import cn.ppsnav.api.content.dto.CurrentSolarTermDTO;
 import cn.ppsnav.common.core.result.Result;
 import community.mapper.CheckInDailyContentMapper;
+import community.mapper.CheckInMilestoneConfigMapper;
+import community.mapper.CheckInMonthlyStatMapper;
 import community.mapper.CheckInRecordItemMapper;
 import community.mapper.CheckInRecordMapper;
-import community.model.dto.CheckInSubmitDTO;
+import community.model.dto.CheckInMonthQueryDTO;
+import community.model.dto.CheckInMoodSaveDTO;
+import community.model.dto.CheckInWeekQueryDTO;
 import community.model.entity.CheckInDailyContent;
+import community.model.entity.CheckInMilestoneConfig;
+import community.model.entity.CheckInMonthlyStat;
 import community.model.entity.CheckInRecord;
 import community.model.entity.CheckInRecordItem;
-import community.model.vo.CheckInSubmitVO;
+import community.model.vo.CheckInMilestoneVO;
+import community.model.vo.CheckInMonthVO;
+import community.model.vo.CheckInMoodVO;
 import community.model.vo.CheckInTodayOverviewVO;
+import community.model.vo.CheckInWeekVO;
 import community.model.vo.SolarTermVO;
 import community.service.CheckInService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -19,11 +28,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +43,8 @@ public class CheckInServiceImpl implements CheckInService {
     private final CheckInRecordMapper checkInRecordMapper;
     private final CheckInDailyContentMapper checkInDailyContentMapper;
     private final CheckInRecordItemMapper checkInRecordItemMapper;
+    private final CheckInMonthlyStatMapper checkInMonthlyStatMapper;
+    private final CheckInMilestoneConfigMapper checkInMilestoneConfigMapper;
 
     @Override
     public CheckInTodayOverviewVO getTodayOverview(Long userId) {
@@ -66,6 +78,8 @@ public class CheckInServiceImpl implements CheckInService {
                 .date(today)
                 .solarTerm(currentSolarTerm == null ? null : toSolarTermVO(currentSolarTerm.getSolarTerm()))
                 .completed(completed)
+                .mood(record == null ? 3 : safeInt(record.getMood()))
+                .moodText(moodText(record == null ? 3 : safeInt(record.getMood())))
                 .streakDays(streakDays)
                 .totalScore(totalScore)
                 .completedCount(completedCount)
@@ -80,115 +94,254 @@ public class CheckInServiceImpl implements CheckInService {
 
     @Override
     @Transactional
-    public CheckInSubmitVO submitToday(CheckInSubmitDTO dto) {
+    public CheckInMoodVO saveTodayMood(CheckInMoodSaveDTO dto) {
         if (dto == null || dto.getUserId() == null) {
             throw new IllegalArgumentException("userId 不能为空");
         }
         LocalDate checkinDate = dto.getCheckinDate() == null ? LocalDate.now() : dto.getCheckinDate();
-        if (dto.getItems() == null || dto.getItems().isEmpty()) {
-            throw new IllegalArgumentException("items 不能为空");
-        }
+        Integer mood = dto.getMood() == null ? 3 : dto.getMood();
+        validateMood(mood);
 
-        CheckInRecord existing = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
+        CheckInRecord record = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
                 .eq(CheckInRecord::getUserId, dto.getUserId())
                 .eq(CheckInRecord::getCheckinDate, checkinDate)
                 .last("LIMIT 1"));
-        if (existing != null && Integer.valueOf(1).equals(existing.getIsCompleted())) {
-            throw new IllegalStateException("当天打卡已提交且完成，不允许重复提交");
+
+        if (record == null) {
+            record = new CheckInRecord();
+            record.setUserId(dto.getUserId());
+            record.setCheckinDate(checkinDate);
+            record.setMood(mood);
+            checkInRecordMapper.insert(record);
+        } else {
+            record.setMood(mood);
+            checkInRecordMapper.updateById(record);
         }
 
-        List<CheckInSubmitDTO.ItemDTO> items = dto.getItems();
-        List<CheckInDailyContent> currentContents = checkInDailyContentMapper.selectList(new LambdaQueryWrapper<CheckInDailyContent>()
-                .eq(CheckInDailyContent::getUserId, dto.getUserId())
-                .isNull(CheckInDailyContent::getDeletedAt)
-                .orderByAsc(CheckInDailyContent::getSortOrder)
-                .orderByAsc(CheckInDailyContent::getId));
+        return CheckInMoodVO.builder()
+                .userId(dto.getUserId())
+                .checkinDate(checkinDate)
+                .mood(mood)
+                .moodText(moodText(mood))
+                .build();
+    }
 
-        Map<String, CheckInDailyContent> contentMap = currentContents.stream()
-                .collect(Collectors.toMap(CheckInDailyContent::getTargetTitle, c -> c, (a, b) -> a));
-
-        if (existing == null) {
-            existing = new CheckInRecord();
-            existing.setUserId(dto.getUserId());
-            existing.setCheckinDate(checkinDate);
-            checkInRecordMapper.insert(existing);
+    @Override
+    @Transactional
+    public CheckInWeekVO getWeekOverview(CheckInWeekQueryDTO dto) {
+        if (dto == null || dto.getUserId() == null) {
+            throw new IllegalArgumentException("userId 不能为空");
         }
+        LocalDate anchor = dto.getDate() == null ? LocalDate.now() : dto.getDate();
+        LocalDate weekStart = anchor.with(DayOfWeek.MONDAY);
+        LocalDate weekEnd = weekStart.plusDays(6);
 
-        checkInRecordItemMapper.delete(new LambdaQueryWrapper<CheckInRecordItem>()
-                .eq(CheckInRecordItem::getRecordId, existing.getId()));
+        List<CheckInRecord> records = checkInRecordMapper.selectList(new LambdaQueryWrapper<CheckInRecord>()
+                .eq(CheckInRecord::getUserId, dto.getUserId())
+                .between(CheckInRecord::getCheckinDate, weekStart, weekEnd)
+                .orderByAsc(CheckInRecord::getCheckinDate));
 
-        int completedCount = 0;
+        List<CheckInWeekVO.DayVO> days = new ArrayList<>();
+        int completedDays = 0;
         int totalScore = 0;
-        int totalCount = items.size();
-        List<CheckInSubmitVO.ItemVO> itemVOs = new ArrayList<>();
-
-        for (CheckInSubmitDTO.ItemDTO item : items) {
-            if (item.getTaskCode() == null || item.getTargetTitle() == null || item.getContent() == null) {
-                throw new IllegalArgumentException("items 中 taskCode/targetTitle/content 不能为空");
-            }
-            int status = item.getStatus() == null ? 0 : item.getStatus();
-            int currentValue = item.getCurrentValue() == null ? 0 : item.getCurrentValue();
-            int targetValue = item.getTargetValue() == null ? 1 : item.getTargetValue();
-            boolean itemCompleted = status == 1;
-            int score = itemCompleted ? 10 : 0;
-            if (itemCompleted) {
-                completedCount++;
-                totalScore += score;
-            }
-
-            CheckInDailyContent content = contentMap.get(item.getTargetTitle());
-            if (content == null) {
-                content = new CheckInDailyContent();
-                content.setUserId(dto.getUserId());
-                content.setTargetTitle(item.getTargetTitle());
-                content.setContent(item.getContent());
-                content.setStatus(status);
-                content.setSortOrder(currentContents.size() + 1);
-                checkInDailyContentMapper.insert(content);
-            } else {
-                content.setContent(item.getContent());
-                content.setStatus(status);
-                checkInDailyContentMapper.updateById(content);
-            }
-
-            CheckInRecordItem recordItem = new CheckInRecordItem();
-            recordItem.setRecordId(existing.getId());
-            recordItem.setTaskCode(item.getTaskCode());
-            recordItem.setTaskName(item.getTargetTitle());
-            recordItem.setTargetValue(targetValue);
-            recordItem.setCurrentValue(currentValue);
-            recordItem.setIsCompleted(itemCompleted ? 1 : 0);
-            recordItem.setScore(score);
-            checkInRecordItemMapper.insert(recordItem);
-
-            itemVOs.add(CheckInSubmitVO.ItemVO.builder()
-                    .taskCode(item.getTaskCode())
-                    .targetTitle(item.getTargetTitle())
-                    .content(item.getContent())
-                    .targetValue(targetValue)
-                    .currentValue(currentValue)
-                    .status(status)
-                    .completed(itemCompleted)
-                    .score(score)
+        for (LocalDate d = weekStart; !d.isAfter(weekEnd); d = d.plusDays(1)) {
+            LocalDate currentDate = d;
+            CheckInRecord record = records.stream()
+                    .filter(r -> currentDate.equals(r.getCheckinDate()))
+                    .findFirst()
+                    .orElse(null);
+            boolean hasRecord = record != null;
+            boolean completed = hasRecord && Integer.valueOf(1).equals(record.getIsCompleted());
+            int dayScore = hasRecord ? safeInt(record.getTotalScore()) : 0;
+            int mood = hasRecord ? safeInt(record.getMood()) : 3;
+            if (completed) completedDays++;
+            totalScore += dayScore;
+            days.add(CheckInWeekVO.DayVO.builder()
+                    .date(currentDate)
+                    .hasRecord(hasRecord)
+                    .completed(completed)
+                    .completedText(completed ? "已完成" : "未完成")
+                    .totalScore(dayScore)
+                    .mood(mood)
+                    .moodText(moodText(mood))
                     .build());
         }
 
-        existing.setCompletedCount(completedCount);
-        existing.setTotalCount(totalCount);
-        existing.setTotalScore(totalScore);
-        existing.setIsCompleted(completedCount == totalCount ? 1 : 0);
-        checkInRecordMapper.updateById(existing);
+        days.sort(Comparator.comparing(CheckInWeekVO.DayVO::getDate));
 
-        return CheckInSubmitVO.builder()
+        return CheckInWeekVO.builder()
                 .userId(dto.getUserId())
-                .checkinDate(checkinDate)
-                .success(true)
-                .completed(completedCount == totalCount)
-                .completedCount(completedCount)
-                .totalCount(totalCount)
+                .weekStart(weekStart)
+                .weekEnd(weekEnd)
+                .completedDays(completedDays)
                 .totalScore(totalScore)
-                .items(itemVOs)
+                .days(days)
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public CheckInMonthVO getMonthOverview(CheckInMonthQueryDTO dto) {
+        if (dto == null || dto.getUserId() == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        LocalDate anchor = dto.getMonth() == null ? LocalDate.now() : dto.getMonth();
+        YearMonth yearMonth = YearMonth.of(anchor.getYear(), anchor.getMonthValue());
+        LocalDate monthStart = yearMonth.atDay(1);
+        LocalDate monthEnd = yearMonth.atEndOfMonth();
+
+        List<CheckInRecord> records = checkInRecordMapper.selectList(new LambdaQueryWrapper<CheckInRecord>()
+                .eq(CheckInRecord::getUserId, dto.getUserId())
+                .between(CheckInRecord::getCheckinDate, monthStart, monthEnd)
+                .orderByAsc(CheckInRecord::getCheckinDate));
+
+        List<CheckInMonthVO.DayVO> days = new ArrayList<>();
+        int completedDays = 0;
+        int totalScore = 0;
+        for (LocalDate d = monthStart; !d.isAfter(monthEnd); d = d.plusDays(1)) {
+            LocalDate currentDate = d;
+            CheckInRecord record = records.stream()
+                    .filter(r -> currentDate.equals(r.getCheckinDate()))
+                    .findFirst()
+                    .orElse(null);
+            boolean hasRecord = record != null;
+            boolean completed = hasRecord && Integer.valueOf(1).equals(record.getIsCompleted());
+            int dayScore = hasRecord ? safeInt(record.getTotalScore()) : 0;
+            int mood = hasRecord ? safeInt(record.getMood()) : 3;
+            if (completed) completedDays++;
+            totalScore += dayScore;
+            days.add(CheckInMonthVO.DayVO.builder()
+                    .date(currentDate)
+                    .hasRecord(hasRecord)
+                    .completed(completed)
+                    .completedText(completed ? "已完成" : "未完成")
+                    .totalScore(dayScore)
+                    .mood(mood)
+                    .moodText(moodText(mood))
+                    .build());
+        }
+
+        saveMonthlyStat(dto.getUserId(), monthStart, completedDays, totalScore);
+
+        return CheckInMonthVO.builder()
+                .userId(dto.getUserId())
+                .month(monthStart)
+                .completedDays(completedDays)
+                .totalScore(totalScore)
+                .days(days)
+                .build();
+    }
+
+    @Override
+    public CheckInMilestoneVO getMilestoneOverview(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        int streakDays = countStreakDays(userId, LocalDate.now());
+        List<CheckInMilestoneConfig> configs = checkInMilestoneConfigMapper.selectList(new LambdaQueryWrapper<CheckInMilestoneConfig>()
+                .eq(CheckInMilestoneConfig::getStatus, 1)
+                .isNull(CheckInMilestoneConfig::getDeletedAt)
+                .orderByAsc(CheckInMilestoneConfig::getMilestoneDays));
+
+        List<CheckInMilestoneVO.MilestoneVO> milestones = new ArrayList<>();
+        int unlockedCount = 0;
+        for (CheckInMilestoneConfig config : configs) {
+            boolean unlocked = streakDays >= config.getMilestoneDays();
+            if (unlocked) unlockedCount++;
+            int remainingDays = Math.max(config.getMilestoneDays() - streakDays, 0);
+            int progress = config.getMilestoneDays() <= 0 ? 0 : Math.min((int) Math.floor(streakDays * 100.0 / config.getMilestoneDays()), 100);
+            LocalDate unlockedDate = unlocked ? LocalDate.now().minusDays(Math.max(0, config.getMilestoneDays() - 1L)) : null;
+            String title = switch (config.getMilestoneDays()) {
+                case 7 -> "完成基础养成";
+                case 21 -> "形成稳定习惯";
+                case 30 -> "达成自律进阶";
+                case 100 -> "坚持百日成就";
+                default -> config.getMilestoneName();
+            };
+            String subtitle = switch (config.getMilestoneDays()) {
+                case 7 -> "连续 7 天，打开养成第一步";
+                case 21 -> "连续 21 天，把习惯变成日常";
+                case 30 -> "连续 30 天，进入自律进阶期";
+                case 100 -> "连续 100 天，解锁长期坚持成就";
+                default -> config.getRewardContent();
+            };
+            milestones.add(CheckInMilestoneVO.MilestoneVO.builder()
+                    .milestoneDays(config.getMilestoneDays())
+                    .milestoneName(title)
+                    .rewardType(config.getRewardType())
+                    .rewardContent(subtitle)
+                    .unlocked(unlocked)
+                    .unlockedDate(unlockedDate)
+                    .remainingDays(remainingDays)
+                    .progressPercent(progress)
+                    .build());
+        }
+
+        return CheckInMilestoneVO.builder()
+                .userId(userId)
+                .streakDays(streakDays)
+                .unlockedCount(unlockedCount)
+                .totalCount(configs.size())
+                .milestones(milestones)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CheckInMilestoneVO refreshMilestoneProgress(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId 不能为空");
+        }
+        LocalDate today = LocalDate.now();
+        CheckInRecord todayRecord = checkInRecordMapper.selectOne(new LambdaQueryWrapper<CheckInRecord>()
+                .eq(CheckInRecord::getUserId, userId)
+                .eq(CheckInRecord::getCheckinDate, today)
+                .last("LIMIT 1"));
+        if (todayRecord == null || !Integer.valueOf(1).equals(todayRecord.getIsCompleted())) {
+            return getMilestoneOverview(userId);
+        }
+        return getMilestoneOverview(userId);
+    }
+
+    @Transactional
+    public CheckInMoodVO saveTodayMood(CheckInMoodSaveDTO dto, boolean cover) {
+        return saveTodayMood(dto);
+    }
+
+    private void saveMonthlyStat(Long userId, LocalDate monthStart, int completedDays, int totalScore) {
+        CheckInMonthlyStat stat = checkInMonthlyStatMapper.selectOne(new LambdaQueryWrapper<CheckInMonthlyStat>()
+                .eq(CheckInMonthlyStat::getUserId, userId)
+                .eq(CheckInMonthlyStat::getStatMonth, monthStart)
+                .last("LIMIT 1"));
+        if (stat == null) {
+            stat = new CheckInMonthlyStat();
+            stat.setUserId(userId);
+            stat.setStatMonth(monthStart);
+            stat.setCompletedDays(completedDays);
+            stat.setTotalScore(totalScore);
+            checkInMonthlyStatMapper.insert(stat);
+        } else {
+            stat.setCompletedDays(completedDays);
+            stat.setTotalScore(totalScore);
+            checkInMonthlyStatMapper.updateById(stat);
+        }
+    }
+
+    private void validateMood(Integer mood) {
+        if (mood < 1 || mood > 5) {
+            throw new IllegalArgumentException("mood 必须在 1~5 之间");
+        }
+    }
+
+    private String moodText(Integer mood) {
+        return switch (mood) {
+            case 1 -> "愉悦";
+            case 2 -> "平静";
+            case 3 -> "一般";
+            case 4 -> "疲惫";
+            case 5 -> "低落";
+            default -> "未知";
+        };
     }
 
     private SolarTermVO toSolarTermVO(CurrentSolarTermDTO.SolarTermDTO dto) {

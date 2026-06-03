@@ -58,6 +58,12 @@ public class CheckInRecord {
     @Column(name = "is_completed", nullable = false)
     private Integer isCompleted = 0;
 
+    /**
+     * 今日打卡心情：1=愉悦 2=平静 3=一般 4=疲惫 5=低落
+     */
+    @Column(name = "mood", nullable = false)
+    private Integer mood = 3;
+
     @CreationTimestamp
     @TableField(fill = FieldFill.INSERT)
     @Column(name = "created_at", nullable = false, updatable = false)
