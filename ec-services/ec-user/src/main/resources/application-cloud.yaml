@@ -1,24 +1,33 @@
 # 云环境配置
 spring:
+  application:
+    name: ec-user
   config:
-    activate:
-      on-profile: cloud
     import:
       # 从 Nacos 导入共享配置(新版推荐方式)
       - optional:nacos:common-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
       - optional:nacos:db-config.yaml?group=DEFAULT_GROUP&refreshEnabled=true
-  application:
-    name: ec-user
   servlet:
     multipart:
       max-file-size: ${MAX_FILE_SIZE:5MB}
       max-request-size: ${MAX_REQUEST_SIZE:5MB}
   cloud:
     nacos:
+      # Nacos 配置中心基础连接信息
+      config:
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        file-extension: yaml
+      # Nacos 服务发现配置
       discovery:
-        server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:nacos:8848}
-        username: ${SPRING_CLOUD_NACOS_DISCOVERY_USERNAME:nacos}
-        password: ${SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD:123456}
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
+        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
+        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
+        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
+        group: DEFAULT_GROUP
+        ip: ${SPRING_CLOUD_NACOS_DISCOVERY_IP:}
     sentinel:
       # Sentinel 控制台地址（避免与 Nacos 3.x 控制台 8080 端口冲突）
       transport:
