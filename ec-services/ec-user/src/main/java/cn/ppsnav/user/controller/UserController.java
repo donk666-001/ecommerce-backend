@@ -25,16 +25,17 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @RestController
@@ -43,7 +44,8 @@ import java.util.Objects;
 public class UserController {
 
     private final UserService userService;
-    private final JWT jWT = new JWT();
+    private final JWT jwt;
+    private final StringRedisTemplate redisTemplate;
 
     @PostMapping("/users/register")
     @Operation(summary = "用户注册", description = "注册成功后签发双 Token 写入 HttpOnly Cookie")
@@ -186,20 +188,56 @@ public class UserController {
 
     // 设置双令牌
     private void setDoubleToken(HttpServletResponse response, AuthBaseInfoVO vo) {
-        new CookieUtil().setResponse(response).setValue(jWT.createAccessToken(vo.getId().toString(), StringUtil.trimInclusive(vo.getPrivileges().toString()))).setPath("/").setAccessExp(jWT.getAccessExp() / 1000).setDomain("localhost").setSecure(true).setHttpOnly(true).setSameSite(E_SameSite.LAX).setAccessCookie()
-                // 设置刷新令牌
-                .setValue(jWT.createRefreshToken(vo.getId().toString())).setRefreshExp(jWT.getRefreshExp() / 1000).setSameSite(E_SameSite.STRICT).setRefreshCookie();
+        // 1. 获取旧 Token（如果存在）并加入 Redis 黑名单
+        String oldAccessToken = CookieUtil.getCookieValue("Access_Cookie");
+        if (oldAccessToken != null && !oldAccessToken.isEmpty()) {
+            long remainingTime = getRemainingTime(oldAccessToken);
+            if (remainingTime > 0) {
+                redisTemplate.opsForValue().set("blacklist:access:" + oldAccessToken, "invalid", remainingTime, TimeUnit.SECONDS);
+            }
+        }
+
+        String oldRefreshToken = CookieUtil.getCookieValue("Refresh_Cookie");
+        if (oldRefreshToken != null && !oldRefreshToken.isEmpty()) {
+            long remainingTime = getRemainingTime(oldRefreshToken);
+            if (remainingTime > 0) {
+                redisTemplate.opsForValue().set("blacklist:refresh:" + oldRefreshToken, "invalid", remainingTime, TimeUnit.SECONDS);
+            }
+        }
+
+        // 2. 动态决定 Secure 和 Domain
+        boolean isSecure = false; 
+        String domain = null;
+        
+        // 3. 设置新 Token
+        new CookieUtil().setResponse(response).setValue(jwt.createAccessToken(vo.getId().toString(), StringUtil.trimInclusive(vo.getPrivileges().toString()))).setPath("/").setAccessExp(jwt.getAccessExp() / 1000).setDomain(domain).setSecure(isSecure).setHttpOnly(true).setSameSite(E_SameSite.LAX).setAccessCookie()
+                .setValue(jwt.createRefreshToken(vo.getId().toString())).setRefreshExp(jwt.getRefreshExp() / 1000).setDomain(domain).setSecure(isSecure).setSameSite(E_SameSite.STRICT).setRefreshCookie();
+    }
+
+    // 辅助方法：计算 JWT 剩余有效时间（秒）
+    private long getRemainingTime(String token) {
+        try {
+            var claims = jwt.parseToken(token);
+            long exp = claims.getExpiration().getTime();
+            long now = System.currentTimeMillis();
+            return Math.max(0, (exp - now) / 1000);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     // 清空双令牌（通过设置 maxAge=0 删除 Cookie）
     private void clearDoubleToken(HttpServletResponse response) {
+        boolean isSecure = false;
+        String domain = null;
+
         // 清空访问令牌
         new CookieUtil()
                 .setResponse(response)
                 .setValue("")
                 .setPath("/")
-                .setDomain("localhost")
-                .setSecure(true)
+                .setDomain(domain)
+                .setSecure(isSecure)
                 .setHttpOnly(true)
                 .setAccessExp(0)
                 .setSameSite(E_SameSite.LAX)
@@ -209,8 +247,8 @@ public class UserController {
                 .setResponse(response)
                 .setValue("")
                 .setPath("/")
-                .setDomain("localhost")
-                .setSecure(true)
+                .setDomain(domain)
+                .setSecure(isSecure)
                 .setHttpOnly(true)
                 .setRefreshExp(0)
                 .setSameSite(E_SameSite.STRICT)

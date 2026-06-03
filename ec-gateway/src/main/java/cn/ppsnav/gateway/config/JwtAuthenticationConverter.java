@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -29,12 +30,15 @@ import java.util.stream.Collectors;
 @Component
 public class JwtAuthenticationConverter implements ServerAuthenticationConverter {
 
-    private final JWT jwt = new JWT();
+    private final JWT jwt;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final JwtUtil jwtUtil;
+    private final ReactiveStringRedisTemplate redisTemplate;
 
-    public JwtAuthenticationConverter(JwtUtil jwtUtil) {
+    public JwtAuthenticationConverter(JWT jwt, JwtUtil jwtUtil, ReactiveStringRedisTemplate redisTemplate) {
+        this.jwt = jwt;
         this.jwtUtil = jwtUtil;
+        this.redisTemplate = redisTemplate;
     }
 
     @Override
@@ -76,19 +80,29 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
             return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌不存在，请重新登录");
         }
 
-        if (!jwt.hasValid(refreshToken)) {
-            log.info("[{}]刷新令牌已过期，请重新登录", path);
-            return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌已过期，请重新登录");
-        }
+        // 检查刷新令牌黑名单
+        return redisTemplate.hasKey("blacklist:refresh:" + refreshToken)
+                .flatMap(isBlacklisted -> {
+                    if (Boolean.TRUE.equals(isBlacklisted)) {
+                        log.info("[{}]刷新令牌已在黑名单中", path);
+                        return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌已失效，请重新登录");
+                    }
 
-        // 刷新令牌有效
-        if (path.startsWith("/users/refresh")) {
-            log.info("刷新令牌的用户ID：{}", jwt.getUserIdFromToken(refreshToken));
-            return Mono.just(new UsernamePasswordAuthenticationToken(jwt.getUserIdFromToken(refreshToken), null));
-        }
+                    if (!jwt.hasValid(refreshToken)) {
+                        log.info("[{}]刷新令牌已过期，请重新登录", path);
+                        return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "刷新令牌已过期，请重新登录");
+                    }
 
-        log.info("[{}]刷新令牌有效，请调用刷新令牌接口", path);
-        return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "刷新令牌有效，请调用刷新令牌接口");
+                    // 刷新令牌有效，允许访问刷新接口和登出接口
+                    String userIdStr = jwt.getUserIdFromToken(refreshToken);
+                    if (path.startsWith("/users/refresh") || path.startsWith("/users/logout")) {
+                        log.info("[{}]刷新令牌有效，允许访问刷新/登出接口，用户ID：{}", path, userIdStr);
+                        return Mono.just(new UsernamePasswordAuthenticationToken(userIdStr, null));
+                    }
+
+                    log.info("[{}]刷新令牌有效，但访问令牌缺失，请调用刷新令牌接口", path);
+                    return writeErrorResponse(exchange, HttpStatus.FORBIDDEN, "访问令牌已失效，请刷新令牌");
+                });
     }
 
     /**
@@ -97,21 +111,31 @@ public class JwtAuthenticationConverter implements ServerAuthenticationConverter
     private Mono<Authentication> validateAccessToken(ServerWebExchange exchange, String accessToken, String path) {
         log.info("[{}]访问令牌存在，开始解析 Token……", path);
 
-        JwtUtil.TokenInfo tokenInfo = JwtUtil.validateAndParseToken(jwt, accessToken);
-        if (tokenInfo == null) {
-            log.info("JWT 令牌无效或已过期，路径为......: {}", path);
-            return Mono.empty();
-        }
+        // 1. 检查 Redis 黑名单
+        return redisTemplate.hasKey("blacklist:access:" + accessToken)
+                .flatMap(isBlacklisted -> {
+                    if (Boolean.TRUE.equals(isBlacklisted)) {
+                        log.info("[{}]访问令牌已在黑名单中（已过期或被顶号）", path);
+                        return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED, "访问令牌已失效，请刷新或重新登录");
+                    }
 
-        log.info("解析 Token 成功，用户ID: {}, 权限: {}", tokenInfo.userId(), tokenInfo.privileges());
+                    // 2. 校验 JWT 格式与签名
+                    JwtUtil.TokenInfo tokenInfo = JwtUtil.validateAndParseToken(jwt, accessToken);
+                    if (tokenInfo == null) {
+                        log.info("JWT 令牌无效或已过期，路径为......: {}", path);
+                        return Mono.empty();
+                    }
 
-        List<SimpleGrantedAuthority> authorities = Arrays.stream(tokenInfo.privileges().split(","))
-                .map(p -> new SimpleGrantedAuthority(p.trim()))
-                .collect(Collectors.toList());
-        log.info("权限列表: {}", authorities);
+                    log.info("解析 Token 成功，用户ID: {}, 权限: {}", tokenInfo.userId(), tokenInfo.privileges());
 
-        Authentication auth = new UsernamePasswordAuthenticationToken(tokenInfo.userId(), null, authorities);
-        return Mono.just(auth);
+                    List<SimpleGrantedAuthority> authorities = Arrays.stream(tokenInfo.privileges().split(","))
+                            .map(p -> new SimpleGrantedAuthority(p.trim()))
+                            .collect(Collectors.toList());
+                    log.info("权限列表: {}", authorities);
+
+                    Authentication auth = new UsernamePasswordAuthenticationToken(tokenInfo.userId(), null, authorities);
+                    return Mono.just(auth);
+                });
     }
 
     /**
