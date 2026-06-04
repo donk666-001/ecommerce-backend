@@ -59,10 +59,13 @@ public class ProductCustomerServiceSessionServiceImpl
     @Override
     @Transactional
     public ProductCsSessionVO getOrCreateSession(Long userId, Long productId) {
-        // 验证商品是否存在
-        Product product = productMapper.selectById(productId);
-        if (product == null) {
-            throw new BusinessException(404, "商品不存在");
+        // productId=0 表示通用客服咨询（不绑定具体商品），直接跳过商品校验
+        Product product = null;
+        if (productId != null && productId > 0) {
+            product = productMapper.selectById(productId);
+            if (product == null) {
+                throw new BusinessException(404, "商品不存在");
+            }
         }
 
         // 查询是否已有会话（同一用户+商品唯一）
