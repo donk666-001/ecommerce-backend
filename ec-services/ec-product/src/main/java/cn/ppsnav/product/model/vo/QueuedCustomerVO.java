@@ -10,6 +10,9 @@ import lombok.Data;
 @Schema(description = "排队客户")
 public class QueuedCustomerVO {
 
+    @Schema(description = "会话ID")
+    private Long sessionId;
+
     @Schema(description = "排队号")
     private Integer queueNum;
 

@@ -211,6 +211,33 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
+    public List<ProductVO> searchRecommendationProducts(String keyword, int limit) {
+        int safeLimit = Math.min(Math.max(limit, 1), 8);
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
+                .eq(Product::getStatus, 1)
+                .isNull(Product::getDeletedAt)
+                .orderByDesc(Product::getSoldCount)
+                .orderByAsc(Product::getDiscountPrice)
+                .last("LIMIT " + safeLimit);
+
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            String normalized = keyword.trim();
+            wrapper.and(query -> query
+                    .like(Product::getName, normalized)
+                    .or()
+                    .like(Product::getTags, normalized)
+                    .or()
+                    .like(Product::getEfficacy, normalized)
+                    .or()
+                    .like(Product::getDescription, normalized));
+        }
+
+        return list(wrapper).stream()
+                .map(this::buildProductVO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStock(Long productId, Integer stock) {
         log.info("更新商品库存，ID：{}，新库存：{}", productId, stock);

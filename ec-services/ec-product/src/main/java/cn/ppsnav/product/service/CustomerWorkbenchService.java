@@ -46,6 +46,11 @@ public interface CustomerWorkbenchService {
     boolean acceptFromQueue(Integer queueNum, Long agentId);
 
     /**
+     * 客服主动接入指定会话（WAITING → CHATTING）
+     */
+    boolean acceptSession(Long sessionId, Long agentId);
+
+    /**
      * 获取历史会话（分页）
      */
     Map<String, Object> getHistorySessions(Long agentId, int page, int pageSize, 

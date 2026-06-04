@@ -3,6 +3,7 @@ package cn.ppsnav.product.controller;
 import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.product.model.dto.CreateProductCsSessionRequest;
 import cn.ppsnav.product.model.dto.SendProductCsMessageRequest;
+import cn.ppsnav.product.model.vo.AgentColleagueVO;
 import cn.ppsnav.product.model.vo.ProductCsMessageVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionListItemVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionVO;
@@ -27,6 +28,15 @@ import java.util.Map;
 public class ProductCustomerServiceController {
 
     private final ProductCustomerServiceSessionService sessionService;
+
+    /**
+     * 获取商城侧可咨询客服列表
+     */
+    @Operation(summary = "获取客服列表", description = "获取店铺客服人员及在线状态")
+    @GetMapping("/agents")
+    public Result<List<AgentColleagueVO>> listAgents() {
+        return Result.success(sessionService.listAgents());
+    }
 
     /**
      * 创建或获取会话（同一用户+商品唯一）

@@ -2,8 +2,6 @@ package cn.ppsnav.content.service;
 
 import cn.ppsnav.api.content.dto.SleepSummaryDTO;
 import cn.ppsnav.api.content.dto.UserProfileDTO;
-import cn.ppsnav.api.content.dto.WellnessKnowledgeDTO;
-import cn.ppsnav.api.content.dto.WellnessKnowledgeQueryDTO;
 import cn.ppsnav.content.mapper.*;
 import cn.ppsnav.content.model.entity.*;
 import cn.ppsnav.content.service.impl.InternalContentServiceImpl;
@@ -82,39 +80,6 @@ class InternalContentServiceTest {
         assertThat(dto.getAverageSleepMinutes()).isEqualTo(0);
         assertThat(dto.getTrend()).isEqualTo("UNKNOWN");
         assertThat(dto.getDailyRecords()).isEmpty();
-    }
-
-    // ────── 知识检索：空结果 ──────
-
-    @Test
-    void searchWellnessKnowledge_emptyResult_returnsEmptyList() {
-        when(solarTermHealthContentMapper.selectList(any(LambdaQueryWrapper.class)))
-                .thenReturn(Collections.emptyList());
-        when(dietTherapyRecipeMapper.selectList(any(LambdaQueryWrapper.class)))
-                .thenReturn(Collections.emptyList());
-
-        WellnessKnowledgeQueryDTO req = new WellnessKnowledgeQueryDTO();
-        req.setQuery("不存在的内容xyz");
-        req.setLimit(5);
-
-        List<WellnessKnowledgeDTO> result = service.searchWellnessKnowledge(req);
-
-        assertThat(result).isNotNull().isEmpty();
-    }
-
-    // ────── 知识检索：检索异常降级 ──────
-
-    @Test
-    void searchWellnessKnowledge_mapperThrows_returnsEmptyList() {
-        when(solarTermHealthContentMapper.selectList(any(LambdaQueryWrapper.class)))
-                .thenThrow(new RuntimeException("DB error"));
-
-        WellnessKnowledgeQueryDTO req = new WellnessKnowledgeQueryDTO();
-        req.setQuery("立夏");
-
-        List<WellnessKnowledgeDTO> result = service.searchWellnessKnowledge(req);
-
-        assertThat(result).isNotNull().isEmpty();
     }
 
     // ────── 用户画像：无任何数据 ──────

@@ -1,14 +1,21 @@
 package cn.ppsnav.product.service.impl;
 
 import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.product.mapper.CustomerServiceAgentMapper;
+import cn.ppsnav.product.mapper.ProductCustomerServiceMessageMapper;
 import cn.ppsnav.product.mapper.ProductCustomerServiceSessionMapper;
+import cn.ppsnav.product.model.entity.CustomerServiceAgent;
+import cn.ppsnav.product.model.entity.ProductCustomerServiceMessage;
 import cn.ppsnav.product.model.entity.ProductCustomerServiceSession;
+import cn.ppsnav.product.model.enums.AgentRole;
+import cn.ppsnav.product.model.enums.AgentStatus;
 import cn.ppsnav.product.model.enums.ProductCsSessionStatus;
 import cn.ppsnav.product.service.CustomerWorkbenchService;
 import cn.ppsnav.product.model.vo.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -17,6 +24,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * 客服工作台 Service 实现类
@@ -26,37 +34,135 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CustomerWorkbenchServiceImpl implements CustomerWorkbenchService {
 
+    /** 会话 Mapper */
     private final ProductCustomerServiceSessionMapper sessionMapper;
+    /** 客服 Mapper */
+    private final CustomerServiceAgentMapper agentMapper;
+    /** 消息 Mapper */
+    private final ProductCustomerServiceMessageMapper messageMapper;
+    /** STOMP 推送模板 */
+    private final SimpMessagingTemplate messagingTemplate;
+
+    // ==================== 会话列表 ====================
 
     @Override
     public List<CustomerWorkbenchSessionVO> getSessions(Long agentId) {
-        // TODO: 实际应从数据库查询当前客服的会话
-        // 这里返回Mock数据用于测试
-        return createMockSessions();
+        // 通过 userId 找到 agent 实体
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+        if (agent == null) {
+            return Collections.emptyList();
+        }
+        // 查询该客服正在进行的会话（CHATTING 状态），按最后消息时间倒序
+        List<ProductCustomerServiceSession> sessions = sessionMapper.selectList(
+                new LambdaQueryWrapper<ProductCustomerServiceSession>()
+                        .eq(ProductCustomerServiceSession::getAgentId, agent.getId())
+                        .eq(ProductCustomerServiceSession::getStatus, ProductCsSessionStatus.CHATTING)
+                        .orderByDesc(ProductCustomerServiceSession::getLastMessageAt)
+        );
+        // 构建 VO（含消息历史）
+        return sessions.stream()
+                .map(s -> buildWorkbenchSession(s, agent))
+                .collect(Collectors.toList());
     }
 
     @Override
     public CustomerWorkbenchSessionVO getSessionDetail(Long agentId, String sessionId) {
-        List<CustomerWorkbenchSessionVO> sessions = getSessions(agentId);
-        return sessions.stream()
-                .filter(s -> s.getId().equals(sessionId))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(404, "会话不存在"));
+        // 通过 userId 找到 agent
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+        // 查询会话
+        ProductCustomerServiceSession session = sessionMapper.selectById(Long.parseLong(sessionId));
+        if (session == null) {
+            throw new BusinessException(404, "会话不存在");
+        }
+        return buildWorkbenchSession(session, agent);
     }
+
+    // ==================== 消息发送 ====================
 
     @Override
     public boolean sendMessage(String sessionId, Long agentId, String message) {
+        Long sessionIdLong = Long.parseLong(sessionId);
+        // 查询会话
+        ProductCustomerServiceSession session = sessionMapper.selectById(sessionIdLong);
+        if (session == null) {
+            throw new BusinessException(404, "会话不存在");
+        }
+        // 查询客服
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+        if (agent == null) {
+            throw new BusinessException(404, "客服不存在");
+        }
+
+        // 保存消息到数据库
+        ProductCustomerServiceMessage msg = new ProductCustomerServiceMessage();
+        msg.setSessionId(sessionIdLong);
+        msg.setSenderType("customer_service");
+        msg.setSenderId(agent.getId());
+        msg.setContentType("text");
+        msg.setContent(message);
+        messageMapper.insert(msg);
+
+        // 更新会话最后消息时间
+        session.setLastMessageAt(LocalDateTime.now());
+        sessionMapper.updateById(session);
+
+        // STOMP 推送新消息给用户（广播到会话 topic，与 ec-consult 保持一致）
+        Map<String, Object> pushData = new HashMap<>();
+        pushData.put("event", "new_message");
+        pushData.put("sessionId", sessionIdLong);
+        pushData.put("senderType", "customer_service");
+        pushData.put("content", message);
+        pushData.put("timestamp", msg.getCreatedAt() != null ? msg.getCreatedAt().toString() : LocalDateTime.now().toString());
+        messagingTemplate.convertAndSend(
+                "/topic/product-cs/session/" + sessionIdLong,
+                (Object) pushData
+        );
+
         log.info("客服 {} 发送消息到会话 {}: {}", agentId, sessionId, message);
-        // TODO: 实际应保存消息并推送给前端
         return true;
     }
 
+    // ==================== 结束会话 ====================
+
     @Override
     public boolean endSession(String sessionId, Long agentId) {
+        Long sessionIdLong = Long.parseLong(sessionId);
+        // 查询会话
+        ProductCustomerServiceSession session = sessionMapper.selectById(sessionIdLong);
+        if (session == null) {
+            throw new BusinessException(404, "会话不存在");
+        }
+        // 查询客服（可能为 null，容错处理）
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+
+        // 更新会话状态为 CLOSED
+        session.setStatus(ProductCsSessionStatus.CLOSED);
+        session.setClosedBy("customer_service");
+        session.setClosedAt(LocalDateTime.now());
+        sessionMapper.updateById(session);
+
+        // 更新客服统计数据
+        if (agent != null) {
+            agent.setCurrentSessions(Math.max(0, agent.getCurrentSessions() - 1));
+            agent.setTodayServed(agent.getTodayServed() + 1);
+            agentMapper.updateById(agent);
+        }
+
+        // STOMP 推送 session_closed 给用户
+        Map<String, Object> event = new HashMap<>();
+        event.put("event", "session_closed");
+        event.put("sessionId", sessionIdLong);
+        event.put("timestamp", LocalDateTime.now().toString());
+        messagingTemplate.convertAndSend(
+                "/topic/product-cs/session/" + sessionIdLong,
+                (Object) event
+        );
+
         log.info("客服 {} 结束会话 {}", agentId, sessionId);
-        // TODO: 更新会话状态为CLOSED
         return true;
     }
+
+    // ==================== 转接会话（保持原有逻辑）====================
 
     @Override
     public boolean transferSession(String sessionId, Long agentId, Long targetAgentId, String note) {
@@ -65,74 +171,236 @@ public class CustomerWorkbenchServiceImpl implements CustomerWorkbenchService {
         return true;
     }
 
+    // ==================== 排队队列 ====================
+
     @Override
     public List<QueuedCustomerVO> getQueueList() {
-        // TODO: 从数据库查询排队队列
-        return createMockQueue();
+        // 查询所有状态为 WAITING 的会话，按创建时间正序排列
+        List<ProductCustomerServiceSession> waitingSessions = sessionMapper.selectList(
+                new LambdaQueryWrapper<ProductCustomerServiceSession>()
+                        .eq(ProductCustomerServiceSession::getStatus, ProductCsSessionStatus.WAITING)
+                        .orderByAsc(ProductCustomerServiceSession::getCreatedAt)
+        );
+
+        return IntStream.range(0, waitingSessions.size()).mapToObj(i -> {
+            ProductCustomerServiceSession s = waitingSessions.get(i);
+            QueuedCustomerVO vo = new QueuedCustomerVO();
+            vo.setSessionId(s.getId());
+            vo.setQueueNum(i + 1);
+            vo.setCustName("用户 " + s.getUserId());
+            vo.setSource("商品 · " + s.getProductId());
+            vo.setSourceTag("product");
+
+            // 查询该会话用户发送的第一条消息
+            ProductCustomerServiceMessage firstMsg = messageMapper.selectOne(
+                    new LambdaQueryWrapper<ProductCustomerServiceMessage>()
+                            .eq(ProductCustomerServiceMessage::getSessionId, s.getId())
+                            .eq(ProductCustomerServiceMessage::getSenderType, "user")
+                            .orderByAsc(ProductCustomerServiceMessage::getId)
+                            .last("LIMIT 1")
+            );
+            vo.setFirstMsg(firstMsg != null ? firstMsg.getContent() : "");
+
+            // 计算等待时长
+            long elapsedSeconds = Duration.between(s.getCreatedAt(), LocalDateTime.now()).getSeconds();
+            long minutes = elapsedSeconds / 60;
+            long seconds = elapsedSeconds % 60;
+            vo.setWaitTime(String.format("%d:%02d", minutes, seconds));
+            vo.setRoleType("presale");
+            return vo;
+        }).collect(Collectors.toList());
     }
 
     @Override
     public boolean acceptFromQueue(Integer queueNum, Long agentId) {
         log.info("客服 {} 接入排队客户 #{}", agentId, queueNum);
-        // TODO: 从队列中移除并创建新会话
+        // 查询 WAITING 会话，取第 queueNum 条
+        List<ProductCustomerServiceSession> waitingSessions = sessionMapper.selectList(
+                new LambdaQueryWrapper<ProductCustomerServiceSession>()
+                        .eq(ProductCustomerServiceSession::getStatus, ProductCsSessionStatus.WAITING)
+                        .orderByAsc(ProductCustomerServiceSession::getCreatedAt)
+        );
+        if (queueNum == null || queueNum < 1 || queueNum > waitingSessions.size()) {
+            throw new BusinessException(400, "队列号不合法");
+        }
+        ProductCustomerServiceSession session = waitingSessions.get(queueNum - 1);
+        return acceptSession(session.getId(), agentId);
+    }
+
+    // ==================== 接入指定会话 ====================
+
+    @Override
+    public boolean acceptSession(Long sessionId, Long agentId) {
+        // 查找客服
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+        if (agent == null) {
+            throw new BusinessException(404, "客服不存在");
+        }
+        // 查询会话并校验状态
+        ProductCustomerServiceSession session = sessionMapper.selectById(sessionId);
+        if (session == null) {
+            throw new BusinessException(404, "会话不存在");
+        }
+        if (session.getStatus() != ProductCsSessionStatus.WAITING) {
+            throw new BusinessException(400, "会话状态不正确，无法接入");
+        }
+
+        // 更新会话状态为 CHATTING，写入接待客服 ID
+        session.setStatus(ProductCsSessionStatus.CHATTING);
+        session.setAgentId(agent.getId());
+        sessionMapper.updateById(session);
+
+        // 更新客服当前接待数
+        agent.setCurrentSessions(agent.getCurrentSessions() + 1);
+        agentMapper.updateById(agent);
+
+        // STOMP 推送 agent_joined 通知用户客服已接入
+        Map<String, Object> event = new HashMap<>();
+        event.put("event", "agent_joined");
+        event.put("sessionId", sessionId);
+        event.put("agentName", agent.getAgentName());
+        event.put("timestamp", LocalDateTime.now().toString());
+        messagingTemplate.convertAndSend(
+                "/topic/product-cs/session/" + sessionId,
+                (Object) event
+        );
+
+        log.info("客服 {} 接入会话 {}", agentId, sessionId);
         return true;
     }
+
+    // ==================== 历史会话 ====================
 
     @Override
     public Map<String, Object> getHistorySessions(Long agentId, int page, int pageSize,
                                                    String custName, String startDate, String endDate) {
-        // TODO: 从数据库分页查询历史会话
-        List<HistorySessionVO> mockData = createMockHistory();
-        
-        List<HistorySessionVO> filtered = mockData.stream()
-                .filter(s -> custName == null || s.getCustName().contains(custName))
-                .collect(Collectors.toList());
+        // 查找客服
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
+        if (agent == null) {
+            Map<String, Object> empty = new HashMap<>();
+            empty.put("records", Collections.emptyList());
+            empty.put("total", 0);
+            return empty;
+        }
 
-        int total = filtered.size();
+        // 查询该客服的已关闭会话，按关闭时间倒序
+        LambdaQueryWrapper<ProductCustomerServiceSession> wrapper =
+                new LambdaQueryWrapper<ProductCustomerServiceSession>()
+                        .eq(ProductCustomerServiceSession::getAgentId, agent.getId())
+                        .eq(ProductCustomerServiceSession::getStatus, ProductCsSessionStatus.CLOSED)
+                        .orderByDesc(ProductCustomerServiceSession::getClosedAt);
+
+        List<ProductCustomerServiceSession> allRecords = sessionMapper.selectList(wrapper);
+
+        // 手动分页
+        int total = allRecords.size();
         int fromIndex = (page - 1) * pageSize;
         int toIndex = Math.min(fromIndex + pageSize, total);
-        
-        List<HistorySessionVO> records = filtered.subList(
-                Math.max(0, fromIndex), 
-                Math.min(toIndex, total)
-        );
+        List<ProductCustomerServiceSession> pageRecords =
+                fromIndex < total ? allRecords.subList(fromIndex, toIndex) : Collections.emptyList();
+
+        // 构建历史会话 VO
+        List<HistorySessionVO> historyList = pageRecords.stream().map(s -> {
+            HistorySessionVO h = new HistorySessionVO();
+            h.setSessionId(s.getId().toString());
+            h.setCustName("用户 " + s.getUserId());
+            h.setAgentName(agent.getAgentName());
+            h.setStartTime(s.getCreatedAt() != null
+                    ? s.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : "");
+            // 计算会话时长
+            long durationSeconds = s.getClosedAt() != null && s.getCreatedAt() != null
+                    ? Duration.between(s.getCreatedAt(), s.getClosedAt()).getSeconds() : 0;
+            h.setDuration(String.format("%d:%02d", durationSeconds / 60, durationSeconds % 60));
+            // 统计消息数
+            long msgCount = messageMapper.selectCount(
+                    new LambdaQueryWrapper<ProductCustomerServiceMessage>()
+                            .eq(ProductCustomerServiceMessage::getSessionId, s.getId())
+            );
+            h.setMsgCount((int) msgCount);
+            h.setRating("满意");
+            h.setEndReason("manual");
+            return h;
+        }).collect(Collectors.toList());
 
         Map<String, Object> result = new HashMap<>();
-        result.put("records", records);
+        result.put("records", historyList);
         result.put("total", total);
         return result;
     }
 
+    // ==================== 统计数据 ====================
+
     @Override
     public CustomerStatsVO getStats(Long agentId) {
-        // TODO: 从数据库统计
+        CustomerServiceAgent agent = findAgentByUserId(agentId);
         CustomerStatsVO stats = new CustomerStatsVO();
-        stats.setCurrentSessions(3);
-        stats.setMaxSessions(5);
-        stats.setQueueCount(2);
-        stats.setTodayServed(28);
-        stats.setTodayMessages(412);
-        stats.setAvgFirstResponse(BigDecimal.valueOf(38.0));
+
+        if (agent != null) {
+            stats.setCurrentSessions(agent.getCurrentSessions());
+            stats.setMaxSessions(agent.getMaxSessions());
+            stats.setTodayServed(agent.getTodayServed());
+            stats.setTodayMessages(agent.getTodayMessages());
+            stats.setAvgFirstResponse(
+                    agent.getAvgFirstResponse() != null ? agent.getAvgFirstResponse() : BigDecimal.ZERO);
+            // 实时统计排队数
+            long queueCount = sessionMapper.selectCount(
+                    new LambdaQueryWrapper<ProductCustomerServiceSession>()
+                            .eq(ProductCustomerServiceSession::getStatus, ProductCsSessionStatus.WAITING)
+            );
+            stats.setQueueCount((int) queueCount);
+        } else {
+            // agent 未找到时返回默认值
+            stats.setCurrentSessions(0);
+            stats.setMaxSessions(5);
+            stats.setQueueCount(0);
+            stats.setTodayServed(0);
+            stats.setTodayMessages(0);
+            stats.setAvgFirstResponse(BigDecimal.ZERO);
+        }
         return stats;
     }
 
+    // ==================== 同事列表（保持原有实现）====================
+
     @Override
     public List<AgentColleagueVO> getColleagues() {
-        // TODO: 从数据库查询所有在线客服
-        return createMockColleagues();
+        return agentMapper.selectList(new LambdaQueryWrapper<CustomerServiceAgent>())
+                .stream()
+                .sorted(Comparator.comparingInt(this::agentStatusOrder)
+                        .thenComparing(CustomerServiceAgent::getId))
+                .map(this::buildAgentVO)
+                .collect(Collectors.toList());
     }
+
+    // ==================== 更新状态（保持原有实现）====================
 
     @Override
     public boolean updateStatus(Long agentId, String status) {
         log.info("更新客服 {} 状态为 {}", agentId, status);
-        // TODO: 更新客服状态
-        return true;
+        AgentStatus nextStatus;
+        try {
+            nextStatus = AgentStatus.valueOf(status.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            throw new BusinessException(400, "客服状态不合法");
+        }
+
+        CustomerServiceAgent agent = agentMapper.selectOne(
+                new LambdaQueryWrapper<CustomerServiceAgent>()
+                        .eq(CustomerServiceAgent::getUserId, agentId)
+                        .last("LIMIT 1"));
+        if (agent == null) {
+            throw new BusinessException(404, "客服不存在");
+        }
+        agent.setStatus(nextStatus);
+        return agentMapper.updateById(agent) > 0;
     }
+
+    // ==================== 搜索商品（保持原有实现）====================
 
     @Override
     public List<Map<String, Object>> searchProducts(String keyword) {
         List<Map<String, Object>> products = new ArrayList<>();
-        
+
         Map<String, Object> p1 = new HashMap<>();
         p1.put("id", "p1");
         p1.put("name", "枸杞红枣茶");
@@ -160,16 +428,18 @@ public class CustomerWorkbenchServiceImpl implements CustomerWorkbenchService {
         if (keyword == null || keyword.isEmpty()) {
             return products;
         }
-        
+
         return products.stream()
                 .filter(p -> ((String) p.get("name")).contains(keyword))
                 .collect(Collectors.toList());
     }
 
+    // ==================== 查询订单（保持原有实现）====================
+
     @Override
     public List<Map<String, Object>> searchOrders(String keyword) {
         List<Map<String, Object>> orders = new ArrayList<>();
-        
+
         Map<String, Object> o1 = new HashMap<>();
         o1.put("id", "YYG20260525008");
         o1.put("custName", "云栖之客");
@@ -189,169 +459,135 @@ public class CustomerWorkbenchServiceImpl implements CustomerWorkbenchService {
         if (keyword == null || keyword.isEmpty()) {
             return orders;
         }
-        
+
         return orders.stream()
-                .filter(o -> ((String) o.get("id")).contains(keyword) || 
-                           ((String) o.get("custName")).contains(keyword))
+                .filter(o -> ((String) o.get("id")).contains(keyword) ||
+                             ((String) o.get("custName")).contains(keyword))
                 .collect(Collectors.toList());
     }
 
-    // ==================== Mock数据方法 ====================
+    // ==================== 私有辅助方法 ====================
 
-    private List<CustomerWorkbenchSessionVO> createMockSessions() {
-        List<CustomerWorkbenchSessionVO> sessions = new ArrayList<>();
-
-        // 会话1
-        CustomerWorkbenchSessionVO s1 = new CustomerWorkbenchSessionVO();
-        s1.setId("s1");
-        s1.setCustId(1L);
-        s1.setCustName("清风明月");
-        s1.setAvatar("风");
-        s1.setSource("商品 · 枸杞红枣茶");
-        s1.setSourceTag("product");
-        s1.setStartedAt(LocalDateTime.now().minusMinutes(5));
-        s1.setUnread(0);
-        s1.setLastMsg("请问这个孕妇可以喝吗？");
-        s1.setCustTags(Arrays.asList("气虚体质", "VIP"));
-        s1.setCustCity("浙江 · 杭州");
-        s1.setCustReg("2024-08-12");
-        s1.setCustSpent("¥ 1,286");
-        s1.setCustOrderCount(9);
-        
-        List<CustomerWorkbenchSessionVO.CartItemVO> cart1 = new ArrayList<>();
-        CustomerWorkbenchSessionVO.CartItemVO item1 = new CustomerWorkbenchSessionVO.CartItemVO();
-        item1.setName("枸杞红枣茶");
-        item1.setIcon("🍵");
-        item1.setQty(1);
-        item1.setPrice(38.0);
-        cart1.add(item1);
-        s1.setCustCart(cart1);
-        s1.setCartTotal(86.0);
-
-        List<CustomerWorkbenchMessageVO> messages1 = new ArrayList<>();
-        CustomerWorkbenchMessageVO msg1 = new CustomerWorkbenchMessageVO();
-        msg1.setFrom("sys");
-        msg1.setText("会话开始 · 10:24");
-        msg1.setTime("");
-        messages1.add(msg1);
-        
-        CustomerWorkbenchMessageVO msg2 = new CustomerWorkbenchMessageVO();
-        msg2.setFrom("customer");
-        msg2.setText("你好客服，我想问一下这款枸杞红枣茶");
-        msg2.setTime("10:24");
-        messages1.add(msg2);
-        
-        s1.setMessages(messages1);
-        sessions.add(s1);
-
-        // 会话2
-        CustomerWorkbenchSessionVO s2 = new CustomerWorkbenchSessionVO();
-        s2.setId("s2");
-        s2.setCustId(2L);
-        s2.setCustName("云栖之客");
-        s2.setAvatar("云");
-        s2.setSource("订单 · YYG…008");
-        s2.setSourceTag("order");
-        s2.setStartedAt(LocalDateTime.now().minusMinutes(12));
-        s2.setUnread(2);
-        s2.setLastMsg("物流好像停了，能帮我查一下吗");
-        s2.setCustTags(Arrays.asList("阳虚体质"));
-        s2.setCustCity("江苏 · 苏州");
-        s2.setCustReg("2024-03-05");
-        s2.setCustSpent("¥ 642");
-        s2.setCustOrderCount(4);
-        s2.setCustCart(new ArrayList<>());
-        s2.setCartTotal(0.0);
-        s2.setMessages(new ArrayList<>());
-        sessions.add(s2);
-
-        return sessions;
+    /**
+     * 通过 userId 查找客服实体
+     *
+     * @param userId 用户 ID（即请求头 X-User-Id）
+     * @return CustomerServiceAgent，不存在时返回 null
+     */
+    private CustomerServiceAgent findAgentByUserId(Long userId) {
+        return agentMapper.selectOne(
+                new LambdaQueryWrapper<CustomerServiceAgent>()
+                        .eq(CustomerServiceAgent::getUserId, userId)
+                        .last("LIMIT 1")
+        );
     }
 
-    private List<QueuedCustomerVO> createMockQueue() {
-        List<QueuedCustomerVO> queue = new ArrayList<>();
+    /**
+     * 构建客服工作台会话 VO，包含最近 50 条消息
+     *
+     * @param session 会话实体
+     * @param agent   当前客服（可为 null）
+     * @return CustomerWorkbenchSessionVO
+     */
+    private CustomerWorkbenchSessionVO buildWorkbenchSession(
+            ProductCustomerServiceSession session, CustomerServiceAgent agent) {
+        CustomerWorkbenchSessionVO vo = new CustomerWorkbenchSessionVO();
+        vo.setId(session.getId().toString());
+        vo.setCustId(session.getUserId());
+        vo.setCustName("用户 " + session.getUserId());
+        // 用 userId % 10 作为简单头像标识
+        vo.setAvatar(String.valueOf(session.getUserId() % 10));
+        vo.setSource("商品 · " + session.getProductId());
+        vo.setSourceTag("product");
+        vo.setStartedAt(session.getCreatedAt());
+        vo.setUnread(0);
 
-        QueuedCustomerVO q1 = new QueuedCustomerVO();
-        q1.setQueueNum(1);
-        q1.setCustName("山水之间");
-        q1.setSource("商品 · 当归生姜羊肉汤");
-        q1.setSourceTag("product");
-        q1.setFirstMsg("请问这个适合什么体质的人喝？");
-        q1.setWaitTime("2:15");
-        q1.setRoleType("presale");
-        queue.add(q1);
+        // 查询最后一条消息内容
+        ProductCustomerServiceMessage lastMsg = messageMapper.selectOne(
+                new LambdaQueryWrapper<ProductCustomerServiceMessage>()
+                        .eq(ProductCustomerServiceMessage::getSessionId, session.getId())
+                        .orderByDesc(ProductCustomerServiceMessage::getId)
+                        .last("LIMIT 1")
+        );
+        vo.setLastMsg(lastMsg != null ? lastMsg.getContent() : "");
 
-        QueuedCustomerVO q2 = new QueuedCustomerVO();
-        q2.setQueueNum(2);
-        q2.setCustName("月下独酌");
-        q2.setSource("订单 · YYG…012");
-        q2.setSourceTag("order");
-        q2.setFirstMsg("我的订单什么时候能发货？");
-        q2.setWaitTime("1:30");
-        q2.setRoleType("aftersale");
-        queue.add(q2);
+        // 无用户服务时置空客户画像字段
+        vo.setCustTags(Collections.emptyList());
+        vo.setCustCity("");
+        vo.setCustReg("");
+        vo.setCustSpent("¥0");
+        vo.setCustOrderCount(0);
+        vo.setCustCart(Collections.emptyList());
+        vo.setCartTotal(0.0);
 
-        return queue;
+        // 查询最近 50 条消息，按 ID 正序排列后构建 VO
+        List<ProductCustomerServiceMessage> msgs = messageMapper.selectList(
+                new LambdaQueryWrapper<ProductCustomerServiceMessage>()
+                        .eq(ProductCustomerServiceMessage::getSessionId, session.getId())
+                        .orderByDesc(ProductCustomerServiceMessage::getId)
+                        .last("LIMIT 50")
+        );
+        List<CustomerWorkbenchMessageVO> messageVOs = msgs.stream()
+                .sorted(Comparator.comparing(ProductCustomerServiceMessage::getId))
+                .map(m -> {
+                    CustomerWorkbenchMessageVO mvo = new CustomerWorkbenchMessageVO();
+                    // 将数据库 senderType 映射为前端约定的 from 字段
+                    String from;
+                    if ("system".equals(m.getSenderType())) {
+                        from = "sys";
+                    } else if ("user".equals(m.getSenderType())) {
+                        from = "customer";
+                    } else {
+                        from = "me";
+                    }
+                    mvo.setFrom(from);
+                    mvo.setText(m.getContent());
+                    mvo.setTime(m.getCreatedAt() != null
+                            ? String.format("%02d:%02d",
+                            m.getCreatedAt().getHour(),
+                            m.getCreatedAt().getMinute()) : "");
+                    return mvo;
+                }).collect(Collectors.toList());
+        vo.setMessages(messageVOs);
+
+        return vo;
     }
 
-    private List<HistorySessionVO> createMockHistory() {
-        List<HistorySessionVO> history = new ArrayList<>();
-
-        HistorySessionVO h1 = new HistorySessionVO();
-        h1.setSessionId("h1");
-        h1.setCustName("清风明月");
-        h1.setAgentName("小翠");
-        h1.setStartTime("2026-05-29 10:24");
-        h1.setDuration("15:32");
-        h1.setMsgCount(28);
-        h1.setRating("满意");
-        h1.setEndReason("manual");
-        history.add(h1);
-
-        HistorySessionVO h2 = new HistorySessionVO();
-        h2.setSessionId("h2");
-        h2.setCustName("云栖之客");
-        h2.setAgentName("阿岚");
-        h2.setStartTime("2026-05-29 14:15");
-        h2.setDuration("8:45");
-        h2.setMsgCount(12);
-        h2.setRating("满意");
-        h2.setEndReason("manual");
-        history.add(h2);
-
-        return history;
+    /**
+     * 客服状态排序权重（ONLINE=0, BREAK=1, 其他=2）
+     */
+    private int agentStatusOrder(CustomerServiceAgent agent) {
+        AgentStatus status = agent.getStatus();
+        if (status == AgentStatus.ONLINE) return 0;
+        if (status == AgentStatus.BREAK) return 1;
+        return 2;
     }
 
-    private List<AgentColleagueVO> createMockColleagues() {
-        List<AgentColleagueVO> colleagues = new ArrayList<>();
+    /**
+     * 将客服实体构建为同事列表 VO
+     */
+    private AgentColleagueVO buildAgentVO(CustomerServiceAgent agent) {
+        AgentColleagueVO vo = new AgentColleagueVO();
+        vo.setId(agent.getId());
+        vo.setUserId(agent.getUserId());
+        vo.setName(agent.getAgentName());
+        vo.setRole(toClientRole(agent.getRole()));
+        vo.setStatus(toClientStatus(agent.getStatus()));
+        vo.setCurrentLoad(agent.getCurrentSessions());
+        vo.setMaxLoad(agent.getMaxSessions());
+        vo.setTodayServed(agent.getTodayServed());
+        return vo;
+    }
 
-        AgentColleagueVO c1 = new AgentColleagueVO();
-        c1.setName("小翠（我）");
-        c1.setRole("presale");
-        c1.setStatus("online");
-        c1.setCurrentLoad(3);
-        c1.setMaxLoad(5);
-        c1.setTodayServed(28);
-        colleagues.add(c1);
+    /** AgentRole 枚举转前端字符串 */
+    private String toClientRole(AgentRole role) {
+        return role == AgentRole.AFTERSALE ? "aftersale" : "presale";
+    }
 
-        AgentColleagueVO c2 = new AgentColleagueVO();
-        c2.setName("阿岚");
-        c2.setRole("aftersale");
-        c2.setStatus("online");
-        c2.setCurrentLoad(2);
-        c2.setMaxLoad(5);
-        c2.setTodayServed(19);
-        colleagues.add(c2);
-
-        AgentColleagueVO c3 = new AgentColleagueVO();
-        c3.setName("暮雨");
-        c3.setRole("presale");
-        c3.setStatus("break");
-        c3.setCurrentLoad(0);
-        c3.setMaxLoad(5);
-        c3.setTodayServed(15);
-        colleagues.add(c3);
-
-        return colleagues;
+    /** AgentStatus 枚举转前端字符串 */
+    private String toClientStatus(AgentStatus status) {
+        if (status == AgentStatus.ONLINE) return "online";
+        if (status == AgentStatus.BREAK) return "break";
+        return "off";
     }
 }

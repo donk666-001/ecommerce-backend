@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,6 +35,15 @@ public interface UserMapper extends BaseMapper<User> {
      * @param roleId 角色ID
      */
     void deleteUserRoleRelation(@Param("userId") Long userId, @Param("roleId") Long roleId);
+
+    /**
+     * 根据角色码查询用户列表（供启动同步客服资料使用）
+     */
+    @Select("SELECT u.* FROM `user` u " +
+            "JOIN user_role ur ON u.id = ur.user_id " +
+            "JOIN `role` r ON ur.role_id = r.id " +
+            "WHERE r.code = #{roleCode} AND u.deleted_at IS NULL")
+    List<User> getUsersByRoleCode(@Param("roleCode") int roleCode);
 
     /**
      * 管理员分页搜索用户（连角色表），返回 UserAdminVO

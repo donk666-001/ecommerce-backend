@@ -1,6 +1,7 @@
 package cn.ppsnav.product.service;
 
 import cn.ppsnav.product.model.entity.ProductCustomerServiceSession;
+import cn.ppsnav.product.model.vo.AgentColleagueVO;
 import cn.ppsnav.product.model.vo.ProductCsMessageVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionListItemVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionVO;
@@ -13,6 +14,12 @@ import java.util.Map;
  * 商品客服会话 Service 接口
  */
 public interface ProductCustomerServiceSessionService extends IService<ProductCustomerServiceSession> {
+
+    /**
+     * 查询商城侧可咨询客服列表
+     * @return 客服列表
+     */
+    List<AgentColleagueVO> listAgents();
 
     /**
      * 创建或获取会话（同一用户+商品唯一）

@@ -50,6 +50,10 @@
             <groupId>cn.ppsnav</groupId>
             <artifactId>ec-api-content</artifactId>
         </dependency>
+        <dependency>
+            <groupId>cn.ppsnav</groupId>
+            <artifactId>ec-api-product</artifactId>
+        </dependency>
         <!-- Feign 负载均衡必需 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.util.List;
+
 @FeignClient(
         name = "ec-user",
         path = "/internal/users",
@@ -34,4 +36,10 @@ public interface UserFeignClient {
      */
     @GetMapping("/by-id/{userId}")
     Result<UserInfoDTO> getUserById(@PathVariable("userId") Long userId);
+
+    /**
+     * 根据角色码查询用户列表（供 ec-product 启动时同步客服资料）
+     */
+    @GetMapping("/by-role/{roleCode}")
+    Result<List<UserInfoDTO>> getUsersByRoleCode(@PathVariable("roleCode") int roleCode);
 }

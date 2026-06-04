@@ -44,6 +44,11 @@ public class ProductCustomerServiceSession {
     @TableField("last_message_at")
     private LocalDateTime lastMessageAt;
 
+    /** 接待该会话的客服ID（WAITING 状态时为 null，客服接入后写入） */
+    @Column(name = "agent_id")
+    @TableField("agent_id")
+    private Long agentId;
+
     /** 关闭方：user / customer_service / system */
     @Column(name = "closed_by", length = 20)
     @TableField("closed_by")

@@ -57,4 +57,5 @@ public class InternalContentController {
         log.debug("[内部内容] 知识检索, query={}, tags={}", request.getQuery(), request.getTags());
         return Result.success(internalContentService.searchWellnessKnowledge(request));
     }
+
 }

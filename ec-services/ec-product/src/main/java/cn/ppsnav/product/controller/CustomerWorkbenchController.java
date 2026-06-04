@@ -102,6 +102,17 @@ public class CustomerWorkbenchController {
     }
 
     /**
+     * 客服主动接入指定会话（按会话ID）
+     */
+    @Operation(summary = "接入指定会话", description = "客服从排队队列按会话ID接入，状态变 WAITING→CHATTING")
+    @PostMapping("/sessions/{sessionId}/accept")
+    public Result<Boolean> acceptSession(
+            @PathVariable Long sessionId,
+            @RequestHeader("X-User-Id") Long agentId) {
+        return Result.success(workbenchService.acceptSession(sessionId, agentId));
+    }
+
+    /**
      * 获取历史会话
      */
     @Operation(summary = "获取历史会话", description = "分页查询已结束的历史会话，支持筛选")

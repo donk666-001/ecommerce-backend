@@ -1,13 +1,18 @@
 package cn.ppsnav.product.service.impl;
 
 import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.product.mapper.CustomerServiceAgentMapper;
 import cn.ppsnav.product.mapper.ProductCustomerServiceMessageMapper;
 import cn.ppsnav.product.mapper.ProductCustomerServiceSessionMapper;
 import cn.ppsnav.product.mapper.ProductMapper;
+import cn.ppsnav.product.model.entity.CustomerServiceAgent;
 import cn.ppsnav.product.model.entity.Product;
 import cn.ppsnav.product.model.entity.ProductCustomerServiceMessage;
 import cn.ppsnav.product.model.entity.ProductCustomerServiceSession;
+import cn.ppsnav.product.model.enums.AgentRole;
+import cn.ppsnav.product.model.enums.AgentStatus;
 import cn.ppsnav.product.model.enums.ProductCsSessionStatus;
+import cn.ppsnav.product.model.vo.AgentColleagueVO;
 import cn.ppsnav.product.model.vo.ProductCsMessageVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionListItemVO;
 import cn.ppsnav.product.model.vo.ProductCsSessionVO;
@@ -21,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +43,18 @@ public class ProductCustomerServiceSessionServiceImpl
 
     private final ProductCustomerServiceMessageMapper messageMapper;
     private final ProductMapper productMapper;
+    private final CustomerServiceAgentMapper agentMapper;
     private final SimpMessagingTemplate messagingTemplate;
+
+    @Override
+    public List<AgentColleagueVO> listAgents() {
+        return agentMapper.selectList(new LambdaQueryWrapper<CustomerServiceAgent>())
+                .stream()
+                .sorted(Comparator.comparingInt(this::agentStatusOrder)
+                        .thenComparing(CustomerServiceAgent::getId))
+                .map(this::buildAgentVO)
+                .collect(Collectors.toList());
+    }
 
     @Override
     @Transactional
@@ -120,26 +137,44 @@ public class ProductCustomerServiceSessionServiceImpl
         message.setContent(content);
         messageMapper.insert(message);
 
-        // 更新会话的最后消息时间
+        // 更新会话的最后消息时间（状态保持不变，不自动改变 WAITING → CHATTING）
         session.setLastMessageAt(LocalDateTime.now());
-        if (session.getStatus() == ProductCsSessionStatus.WAITING) {
-            session.setStatus(ProductCsSessionStatus.CHATTING);
-        }
         this.updateById(session);
 
-        // STOMP推送给用户
+        // STOMP 推送给用户（会话共享 topic，与 ec-consult 保持一致）
         Map<String, Object> messageData = new HashMap<>();
         messageData.put("id", message.getId());
         messageData.put("senderType", "user");
         messageData.put("contentType", "text");
         messageData.put("content", content);
         messageData.put("createdAt", message.getCreatedAt());
-        
-        messagingTemplate.convertAndSendToUser(
-            userId.toString(),
-            "/topic/product-cs/" + sessionId,
-            messageData
+
+        messagingTemplate.convertAndSend(
+            "/topic/product-cs/session/" + sessionId,
+            (Object) messageData
         );
+
+        // 同时推送给客服端：若已有客服接入则推给该客服，否则广播到候队频道
+        Map<String, Object> agentPushData = new HashMap<>();
+        agentPushData.put("event", "new_message");
+        agentPushData.put("sessionId", sessionId);
+        agentPushData.put("senderType", "user");
+        agentPushData.put("content", content);
+        agentPushData.put("timestamp", message.getCreatedAt());
+
+        if (session.getAgentId() != null) {
+            // 已有客服接入：查找客服的 userId，以 userId 为频道标识推送（前端用 userId 订阅）
+            CustomerServiceAgent agentForPush = agentMapper.selectById(session.getAgentId());
+            if (agentForPush != null) {
+                messagingTemplate.convertAndSend(
+                    "/topic/product-cs/workbench/" + agentForPush.getUserId(),
+                    (Object) agentPushData
+                );
+            }
+        } else {
+            // 尚无客服接入：广播到排队频道，所有在线客服可见
+            messagingTemplate.convertAndSend("/topic/product-cs/queue", (Object) agentPushData);
+        }
 
         // 构建响应
         Map<String, Object> response = new HashMap<>();
@@ -176,16 +211,16 @@ public class ProductCustomerServiceSessionServiceImpl
 
         // STOMP推送给用户
         Map<String, Object> messageData = new HashMap<>();
+        messageData.put("event", "new_message");
         messageData.put("id", message.getId());
         messageData.put("senderType", "customer_service");
         messageData.put("contentType", "text");
         messageData.put("content", content);
         messageData.put("createdAt", message.getCreatedAt());
-        
-        messagingTemplate.convertAndSendToUser(
-            session.getUserId().toString(),
-            "/topic/product-cs/" + sessionId,
-            messageData
+
+        messagingTemplate.convertAndSend(
+            "/topic/product-cs/session/" + sessionId,
+            (Object) messageData
         );
 
         // 构建响应
@@ -218,14 +253,13 @@ public class ProductCustomerServiceSessionServiceImpl
 
         // STOMP推送关闭事件
         Map<String, Object> closeEvent = new HashMap<>();
-        closeEvent.put("eventType", "session_closed");
+        closeEvent.put("event", "session_closed");
         closeEvent.put("sessionId", sessionId);
-        closeEvent.put("timestamp", LocalDateTime.now());
-        
-        messagingTemplate.convertAndSendToUser(
-            userId.toString(),
-            "/topic/product-cs/" + sessionId,
-            closeEvent
+        closeEvent.put("timestamp", LocalDateTime.now().toString());
+
+        messagingTemplate.convertAndSend(
+            "/topic/product-cs/session/" + sessionId,
+            (Object) closeEvent
         );
     }
 
@@ -253,6 +287,36 @@ public class ProductCustomerServiceSessionServiceImpl
         return messages.stream()
                 .map(this::buildMessageVO)
                 .collect(Collectors.toList());
+    }
+
+    private AgentColleagueVO buildAgentVO(CustomerServiceAgent agent) {
+        AgentColleagueVO vo = new AgentColleagueVO();
+        vo.setId(agent.getId());
+        vo.setUserId(agent.getUserId());
+        vo.setName(agent.getAgentName());
+        vo.setRole(toClientRole(agent.getRole()));
+        vo.setStatus(toClientStatus(agent.getStatus()));
+        vo.setCurrentLoad(agent.getCurrentSessions());
+        vo.setMaxLoad(agent.getMaxSessions());
+        vo.setTodayServed(agent.getTodayServed());
+        return vo;
+    }
+
+    private int agentStatusOrder(CustomerServiceAgent agent) {
+        AgentStatus status = agent.getStatus();
+        if (status == AgentStatus.ONLINE) return 0;
+        if (status == AgentStatus.BREAK) return 1;
+        return 2;
+    }
+
+    private String toClientRole(AgentRole role) {
+        return role == AgentRole.AFTERSALE ? "aftersale" : "presale";
+    }
+
+    private String toClientStatus(AgentStatus status) {
+        if (status == AgentStatus.ONLINE) return "online";
+        if (status == AgentStatus.BREAK) return "break";
+        return "off";
     }
 
     /**

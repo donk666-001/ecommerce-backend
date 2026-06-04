@@ -54,7 +54,7 @@ public class AiIntentRouter {
 
         // 2. 商品推荐（首期不支持）
         for (String kw : PRODUCT_KEYWORDS) {
-            if (lower.contains(kw)) return AgentIntent.PRODUCT_RECOMMENDATION_UNAVAILABLE;
+            if (lower.contains(kw)) return AgentIntent.PRODUCT_RECOMMENDATION;
         }
 
         // 3. 睡眠分析

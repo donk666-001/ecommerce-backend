@@ -1,10 +1,13 @@
 package cn.ppsnav.user.service.impl;
 
+import cn.ppsnav.api.product.client.ProductFeignClient;
+import cn.ppsnav.api.product.dto.CustomerServiceAgentUpsertDTO;
 import cn.ppsnav.api.user.dto.UpdatePrivilegesDTO;
 import cn.ppsnav.api.user.dto.UserInfoDTO;
 import cn.ppsnav.api.user.dto.UserRegisterDTO;
 import cn.ppsnav.common.core.enums.ResponseCode;
 import cn.ppsnav.common.core.exception.BusinessException;
+import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.common.core.util.Response;
 import cn.ppsnav.user.model.dto.ChangePasswordDTO;
 import cn.ppsnav.user.mapper.UserMapper;
@@ -65,6 +68,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      */
     private final RoleService roleService;
     private final MinioService minioService;
+    private final ProductFeignClient productFeignClient;
 
     /**
      * 用户注册：校验唯一性 → 构建用户 → 入库 → 返回基本信息
@@ -192,6 +196,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         // 构建用户信息VO
         return response.setData(new UserInfoVO(user).setRoleCodes(roleCodes));
+    }
+
+    /**
+     * 根据角色码查询用户列表，供内部服务通过 Feign 调用（如 ec-product 启动同步客服资料）
+     */
+    @Override
+    public List<UserInfoDTO> getUsersByRoleCode(int roleCode) {
+        return getBaseMapper().getUsersByRoleCode(roleCode).stream()
+                .map(u -> new UserInfoDTO()
+                        .setId(u.getId())
+                        .setUsername(u.getUsername())
+                        .setNickname(u.getNickname())
+                        .setEmail(u.getEmail())
+                        .setAvatar(u.getAvatar())
+                        .setStatus(u.getStatus())
+                        .setGender(u.getGender())
+                        .setPhone(u.getPhone()))
+                .toList();
     }
 
     /**
@@ -386,6 +408,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 if (role != null && !getBaseMapper().existsUserRoleRelation(userId, role.getId())) {
                     getBaseMapper().insertUserRoleRelations(userId, List.of(role.getId()));
                 }
+                if (Integer.valueOf(400).equals(code)) {
+                    syncCustomerServiceAgent(userId);
+                }
             }
         }
     }
@@ -500,6 +525,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         // 3. 插入新角色
         getBaseMapper().insertUserRoleRelations(userId, List.of(newRole.getId()));
+        if (Integer.valueOf(400).equals(roleCode)) {
+            syncCustomerServiceAgent(userId);
+        }
         log.info("管理员更新用户角色 userId={}, newRoleCode={}", userId, roleCode);
     }
 
@@ -537,5 +565,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BusinessException(404, "用户不存在或已删除");
         }
         log.info("管理员更新用户状态 userId={}, newStatus={}", userId, status);
+    }
+
+    private void syncCustomerServiceAgent(Long userId) {
+        User user = lambdaQuery()
+                .eq(User::getId, userId)
+                .isNull(User::getDeletedAt)
+                .one();
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+
+        CustomerServiceAgentUpsertDTO dto = new CustomerServiceAgentUpsertDTO()
+                .setUserId(user.getId())
+                .setUsername(user.getUsername())
+                .setNickname(user.getNickname());
+
+        Result<Void> result = productFeignClient.upsertCustomerServiceAgent(dto);
+        if (result == null || !result.isSuccess()) {
+            String message = result == null
+                    ? "商品服务无响应"
+                    : result.getMessage();
+            throw new BusinessException(500, "客服资料同步失败：" + message);
+        }
+        log.info("已同步客服资料 userId={}, username={}", user.getId(), user.getUsername());
     }
 }

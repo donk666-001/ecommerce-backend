@@ -1,6 +1,5 @@
 package cn.ppsnav.product.controller;
 
-import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.product.model.dto.SendProductCsMessageRequest;
 import cn.ppsnav.product.service.ProductCustomerServiceSessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,12 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
 
 import java.security.Principal;
-import java.util.Map;
 
 /**
  * 商品客服 WebSocket 控制器（STOMP over WebSocket）
@@ -41,16 +38,13 @@ public class ProductCustomerServiceWsController {
     @Operation(summary = "发送消息到商品客服（WebSocket）",
             description = "通过 STOMP 发送消息，自动保存到数据库并推送给用户")
     @MessageMapping("/cs/{sessionId}/send")
-    @SendToUser("/topic/product-cs/{sessionId}")
-    public Map<String, Object> sendMessage(
+    public void sendMessage(
             @DestinationVariable Long sessionId,
             @Payload @Validated SendProductCsMessageRequest request,
             Principal principal) {
-        
-        // 从 Principal 获取用户ID
+
         Long userId = Long.parseLong(principal.getName());
-        
-        // 处理消息
-        return sessionService.processMessage(sessionId, userId, request.getContent());
+        // processMessage 内部已通过 convertAndSend 推送，无需再用 @SendToUser 重复推送
+        sessionService.processMessage(sessionId, userId, request.getContent());
     }
 }

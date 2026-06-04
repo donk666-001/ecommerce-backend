@@ -46,13 +46,13 @@ class AiIntentRouterTest {
     }
 
     @Test
-    void productKeyword_购买_returnsProductUnavailable() {
-        assertThat(router.route("帮我推荐一款可以购买的保健品")).isEqualTo(AgentIntent.PRODUCT_RECOMMENDATION_UNAVAILABLE);
+    void productKeyword_购买_returnsProductRecommendation() {
+        assertThat(router.route("帮我推荐一款可以购买的保健品")).isEqualTo(AgentIntent.PRODUCT_RECOMMENDATION);
     }
 
     @Test
-    void productKeyword_买什么_returnsProductUnavailable() {
-        assertThat(router.route("养生应该买什么")).isEqualTo(AgentIntent.PRODUCT_RECOMMENDATION_UNAVAILABLE);
+    void productKeyword_买什么_returnsProductRecommendation() {
+        assertThat(router.route("养生应该买什么")).isEqualTo(AgentIntent.PRODUCT_RECOMMENDATION);
     }
 
     @Test

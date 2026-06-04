@@ -8,6 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cloud.openfeign.FallbackFactory;
 
+import java.util.Collections;
+import java.util.List;
+
 public class UserFeignClientFallbackFactory implements FallbackFactory<UserFeignClient> {
 
     private static final Logger log = LoggerFactory.getLogger(UserFeignClientFallbackFactory.class);
@@ -34,6 +37,12 @@ public class UserFeignClientFallbackFactory implements FallbackFactory<UserFeign
                         .setId(userId)
                         .setNickname(userId == null ? "用户" : "用户" + userId)
                         .setStatus(0));
+            }
+
+            @Override
+            public Result<List<UserInfoDTO>> getUsersByRoleCode(int roleCode) {
+                log.warn("[SentinelFallback] ec-user by-role unavailable, roleCode={}", roleCode, cause);
+                return Result.failed(503, "用户服务暂时不可用，请稍后重试");
             }
         };
     }

@@ -2,6 +2,7 @@ package cn.ppsnav.ai.agent.tool;
 
 import cn.ppsnav.ai.agent.router.AgentIntent;
 import cn.ppsnav.ai.agent.tool.impl.ConsultTransferTool;
+import cn.ppsnav.ai.agent.tool.impl.ProductRecommendationTool;
 import cn.ppsnav.ai.agent.tool.impl.SleepDataTool;
 import cn.ppsnav.ai.agent.tool.impl.UserProfileTool;
 import cn.ppsnav.ai.agent.tool.impl.WellnessKnowledgeTool;
@@ -23,6 +24,7 @@ class AiToolRegistryTest {
     @Mock SleepDataTool sleepDataTool;
     @Mock WellnessKnowledgeTool wellnessKnowledgeTool;
     @Mock WellnessPlanTool wellnessPlanTool;
+    @Mock ProductRecommendationTool productRecommendationTool;
     @Mock ConsultTransferTool consultTransferTool;
 
     private AiToolRegistry registry;
@@ -30,7 +32,8 @@ class AiToolRegistryTest {
     @BeforeEach
     void setUp() {
         registry = new AiToolRegistry(userProfileTool, sleepDataTool,
-                wellnessKnowledgeTool, wellnessPlanTool, consultTransferTool);
+                wellnessKnowledgeTool, wellnessPlanTool,
+                productRecommendationTool, consultTransferTool);
     }
 
     @Test
@@ -63,8 +66,9 @@ class AiToolRegistryTest {
     }
 
     @Test
-    void productRecommendationUnavailable_returnsEmptyList() {
-        assertThat(registry.getToolsForIntent(AgentIntent.PRODUCT_RECOMMENDATION_UNAVAILABLE)).isEmpty();
+    void productRecommendation_returnsProfileAndProductTool() {
+        List<Object> tools = registry.getToolsForIntent(AgentIntent.PRODUCT_RECOMMENDATION);
+        assertThat(tools).containsExactlyInAnyOrder(userProfileTool, productRecommendationTool);
     }
 
     @Test

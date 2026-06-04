@@ -14,8 +14,8 @@ public enum AgentIntent {
     MEDICAL_TRANSFER,
     /** 急症（直接返回急症提示，不调用模型） */
     EMERGENCY,
-    /** 商品推荐未开放（明确告知，不返回模拟商品） */
-    PRODUCT_RECOMMENDATION_UNAVAILABLE,
+    /** 商品推荐 */
+    PRODUCT_RECOMMENDATION,
     /** 日常轻量闲聊或通用养生 */
     GENERAL_CHAT
 }

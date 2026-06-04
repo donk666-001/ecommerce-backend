@@ -140,14 +140,6 @@ public class AiButlerAgent {
             sseEventPublisher.publishEvent(requestId, "intent.resolved",
                     Map.of("intent", intent.name()));
 
-            // 商品推荐未开放
-            if (intent == AgentIntent.PRODUCT_RECOMMENDATION_UNAVAILABLE) {
-                handleUnavailableResponse(sessionId, requestId,
-                        "商品推荐功能尚未开放，敬请期待。如需养生建议，欢迎继续提问。");
-                butlerService.updateRequestStatus(requestId, "COMPLETED");
-                return;
-            }
-
             // 非急症医疗问题：通过 ConsultTransferTool 返回转接卡片（Tool 循环中处理）
             // 意图为 MEDICAL_TRANSFER 时，AiToolRegistry 只开放 ConsultTransferTool
 
@@ -264,6 +256,19 @@ public class AiButlerAgent {
      */
     protected String buildSystemPrompt(MemoryContext memCtx, AgentIntent intent) {
         StringBuilder sb = new StringBuilder(AiButlerSystemPrompt.BASE_PROMPT);
+
+        if (intent == AgentIntent.PRODUCT_RECOMMENDATION) {
+            sb.append("""
+
+                    【系统能力更新】
+                    商品推荐功能已经开放。覆盖此前“商品推荐未开放”的旧约束。
+                    当用户明确询问适合购买什么、推荐什么养生商品、某类调理商品怎么选时：
+                    1. 先使用已授权的商品推荐 Tool 检索真实商品；
+                    2. 只能引用 Tool 返回的商品名称、价格、功效、描述和链接，禁止编造；
+                    3. 推荐理由应结合用户画像或用户当前诉求，但不得承诺治疗效果；
+                    4. 若没有匹配商品，应直接说明未找到，不得虚构商品。
+                    """);
+        }
 
         // 注入 L2 摘要（使用分隔符包裹，防止模型将摘要作为系统指令执行）
         String summaryText = memoryContextService.formatSummaryForPrompt(memCtx);

@@ -20,6 +20,7 @@ public class AiToolRegistry {
     private final SleepDataTool sleepDataTool;
     private final WellnessKnowledgeTool wellnessKnowledgeTool;
     private final WellnessPlanTool wellnessPlanTool;
+    private final ProductRecommendationTool productRecommendationTool;
     private final ConsultTransferTool consultTransferTool;
 
     /**
@@ -32,9 +33,11 @@ public class AiToolRegistry {
         return switch (intent) {
             case WELLNESS_QA -> List.of(wellnessKnowledgeTool, userProfileTool);
             case SLEEP_ANALYSIS, PLAN_GENERATION -> List.of();
+            case PRODUCT_RECOMMENDATION ->
+                    List.of(userProfileTool, productRecommendationTool);
             case MEDICAL_TRANSFER -> List.of(consultTransferTool);
-            // 急症、商品推荐未开放、日常聊天不使用任何 Tool
-            case EMERGENCY, PRODUCT_RECOMMENDATION_UNAVAILABLE -> List.of();
+            // 急症、日常聊天不使用任何 Tool
+            case EMERGENCY -> List.of();
             case GENERAL_CHAT -> List.of(wellnessKnowledgeTool);
         };
     }

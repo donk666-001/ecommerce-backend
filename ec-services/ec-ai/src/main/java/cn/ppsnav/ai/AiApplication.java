@@ -12,7 +12,10 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  */
 @SpringBootApplication(exclude = {DeepSeekChatAutoConfiguration.class})
 @MapperScan("cn.ppsnav.ai.mapper")
-@EnableFeignClients(basePackages = "cn.ppsnav.api.content.client")
+@EnableFeignClients(basePackages = {
+        "cn.ppsnav.api.content.client",
+        "cn.ppsnav.api.product.client"
+})
 public class AiApplication {
     public static void main(String[] args) {
         SpringApplication.run(AiApplication.class, args);

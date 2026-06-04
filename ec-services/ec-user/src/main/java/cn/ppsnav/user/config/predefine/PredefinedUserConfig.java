@@ -1,10 +1,14 @@
 package cn.ppsnav.user.config.predefine;
 
+import cn.ppsnav.api.product.client.ProductFeignClient;
+import cn.ppsnav.api.product.dto.CustomerServiceAgentUpsertDTO;
+import cn.ppsnav.common.core.result.Result;
 import cn.ppsnav.user.model.entity.Role;
 import cn.ppsnav.user.model.entity.User;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.constraints.NotNull;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +22,7 @@ import java.util.List;
  * 预定义用户配置类
  * 在应用启动时自动创建预定义的用户数据
  */
+@Slf4j
 @Component
 @Order(2) // 确保在角色创建之后执行
 public class PredefinedUserConfig implements CommandLineRunner {
@@ -26,9 +31,11 @@ public class PredefinedUserConfig implements CommandLineRunner {
     private EntityManager entityManager;
 
     private final PasswordEncoder passwordEncoder;
+    private final ProductFeignClient productFeignClient;
 
-    public PredefinedUserConfig(PasswordEncoder passwordEncoder) {
+    public PredefinedUserConfig(PasswordEncoder passwordEncoder, ProductFeignClient productFeignClient) {
         this.passwordEncoder = passwordEncoder;
+        this.productFeignClient = productFeignClient;
     }
 
     @Override
@@ -67,6 +74,49 @@ public class PredefinedUserConfig implements CommandLineRunner {
             }
 
             entityManager.flush();
+        }
+        ensureCustomerServiceUser();
+    }
+
+    private void ensureCustomerServiceUser() {
+        Role customerRole = entityManager
+                .createQuery("SELECT r FROM Role r WHERE r.code = 400", Role.class)
+                .getSingleResult();
+        List<User> users = entityManager
+                .createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", "CS001")
+                .getResultList();
+        User user = users.isEmpty()
+                ? createUser("CS001", "customer@163.com", "客服")
+                : users.get(0);
+
+        if (users.isEmpty()) {
+            entityManager.persist(user);
+        }
+        if (!user.getRoles().contains(customerRole)) {
+            user.getRoles().add(customerRole);
+        }
+        entityManager.flush();
+        syncCustomerServiceAgent(user);
+    }
+
+    private void syncCustomerServiceAgent(User user) {
+        try {
+            Result<Void> result = productFeignClient.upsertCustomerServiceAgent(
+                    new CustomerServiceAgentUpsertDTO()
+                            .setUserId(user.getId())
+                            .setUsername(user.getUsername())
+                            .setNickname(user.getNickname()));
+            if (result == null || !result.isSuccess()) {
+                log.warn(
+                        "预置客服资料同步失败 userId={}, username={}, message={}",
+                        user.getId(),
+                        user.getUsername(),
+                        result == null ? "商品服务无响应" : result.getMessage()
+                );
+            }
+        } catch (Exception ex) {
+            log.warn("预置客服资料同步异常 userId={}, username={}", user.getId(), user.getUsername(), ex);
         }
     }
 

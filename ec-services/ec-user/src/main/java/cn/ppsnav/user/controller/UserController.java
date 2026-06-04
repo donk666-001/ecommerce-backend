@@ -34,6 +34,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Objects;
 
 @Slf4j
@@ -174,6 +175,12 @@ public class UserController {
     @Operation(summary = "（内部）根据 ID 查询用户", description = "仅供内部服务 Feign 调用，网关不对外暴露")
     public Result<UserInfoDTO> getUserById(@PathVariable Long userId) {
         return Result.success(userService.getUserById(userId));
+    }
+
+    @GetMapping("/internal/users/by-role/{roleCode}")
+    @Operation(summary = "（内部）按角色码查询用户列表", description = "仅供内部服务 Feign 调用，网关不对外暴露")
+    public Result<List<UserInfoDTO>> getUsersByRoleCode(@PathVariable int roleCode) {
+        return Result.success(userService.getUsersByRoleCode(roleCode));
     }
 
     @PutMapping("/internal/users/{userId}/privileges")

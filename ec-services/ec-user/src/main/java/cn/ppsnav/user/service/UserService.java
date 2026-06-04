@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -93,6 +94,14 @@ public interface UserService extends IService<User> {
      * @return MIME 类型
      */
     String getAvatarContentType(String filename);
+
+    /**
+     * 根据角色码查询用户列表（供内部服务 Feign 调用）
+     *
+     * @param roleCode 角色码（如 400=客服）
+     * @return 该角色的用户列表
+     */
+    List<UserInfoDTO> getUsersByRoleCode(int roleCode);
 
     /**
      * 更新用户角色权限（供内部服务 Feign 调用）

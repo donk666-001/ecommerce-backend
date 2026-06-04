@@ -10,6 +10,12 @@ import lombok.Data;
 @Schema(description = "客服同事信息")
 public class AgentColleagueVO {
 
+    @Schema(description = "客服表ID")
+    private Long id;
+
+    @Schema(description = "关联用户ID")
+    private Long userId;
+
     @Schema(description = "姓名")
     private String name;
 

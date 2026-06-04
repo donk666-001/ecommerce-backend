@@ -64,6 +64,15 @@ public interface ProductService extends IService<Product> {
     java.util.List<ProductVO> listProductsByCategory(Long categoryId);
 
     /**
+     * 为 AI 商品推荐检索可推荐商品。
+     *
+     * @param keyword 关键词，可匹配名称、标签、功效、描述
+     * @param limit 最大返回条数
+     * @return 商品 VO 列表
+     */
+    java.util.List<ProductVO> searchRecommendationProducts(String keyword, int limit);
+
+    /**
      * 更新商品库存
      *
      * @param productId 商品ID
