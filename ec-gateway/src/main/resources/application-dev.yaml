@@ -89,7 +89,10 @@ spring:
               uri: lb://ec-consult
               predicates:
                 - Path=/consult/**,/ws/consult/**
-
+            - id: ec-payment
+              uri: lb://ec-payment
+              predicates:
+                - Path=/alipay/**
 # 网关安全配置
 gateway:
   security:
