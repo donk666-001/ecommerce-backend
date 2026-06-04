@@ -31,12 +31,12 @@ public class PredefinedWellnessMediaResourceConfig implements CommandLineRunner 
         }
 
         List<WellnessMediaResource> resources = List.of(
-                create("WM001", "深度睡眠白噪音", "助眠音律", "sleep_music", "助眠", "https://example.com/media/sleep-1.jpg", "https://example.com/media/sleep-1.mp3", "帮助大脑快速进入休息状态。", "深夜入睡困难时可循环播放。"),
-                create("WM002", "雨声助眠", "自然环境音", "sleep_music", "助眠", "https://example.com/media/sleep-2.jpg", "https://example.com/media/sleep-2.mp3", "柔和雨声帮助舒缓神经。", "适合睡前20分钟播放。"),
-                create("WM003", "海浪放松音", "自然波动音", "sleep_music", "助眠", "https://example.com/media/sleep-3.jpg", "https://example.com/media/sleep-3.mp3", "模拟海浪节律，帮助放空思绪。", "适合浅睡、易醒人群。"),
-                create("WM004", "睡前冥想引导", "冥想音频", "meditation_audio", "冥想", "https://example.com/media/med-1.jpg", "https://example.com/media/med-1.mp3", "通过呼吸和放松引导进入睡眠。", "焦虑或压力较大时使用。"),
-                create("WM005", "情绪舒缓冥想", "正念引导", "meditation_audio", "冥想", "https://example.com/media/med-2.jpg", "https://example.com/media/med-2.mp3", "帮助缓解烦躁、焦虑与情绪波动。", "工作压力大时可每日练习。"),
-                create("WM006", "呼吸放松练习", "呼吸引导", "meditation_audio", "冥想", "https://example.com/media/med-3.jpg", "https://example.com/media/med-3.mp3", "通过腹式呼吸稳定情绪与节律。", "适合睡前或午后放松时练习。")
+                create("WM001", "深度睡眠白噪音", "助眠音律", "sleep_music", "助眠", "https://picsum.photos/800/600?random=143", "https://example.com/media/sleep-1.mp3", "帮助大脑快速进入休息状态。", "深夜入睡困难时可循环播放。"),
+                create("WM002", "雨声助眠", "自然环境音", "sleep_music", "助眠", "https://picsum.photos/800/600?random=154", "https://example.com/media/sleep-2.mp3", "柔和雨声帮助舒缓神经。", "适合睡前20分钟播放。"),
+                create("WM003", "海浪放松音", "自然波动音", "sleep_music", "助眠", "https://picsum.photos/800/600?random=167", "https://example.com/media/sleep-3.mp3", "模拟海浪节律，帮助放空思绪。", "适合浅睡、易醒人群。"),
+                create("WM004", "睡前冥想引导", "冥想音频", "meditation_audio", "冥想", "https://picsum.photos/800/600?random=200", "https://example.com/media/med-1.mp3", "通过呼吸和放松引导进入睡眠。", "焦虑或压力较大时使用。"),
+                create("WM005", "情绪舒缓冥想", "正念引导", "meditation_audio", "冥想", "https://picsum.photos/800/600?random=166", "https://example.com/media/med-2.mp3", "帮助缓解烦躁、焦虑与情绪波动。", "工作压力大时可每日练习。"),
+                create("WM006", "呼吸放松练习", "呼吸引导", "meditation_audio", "冥想", "https://picsum.photos/800/600?random=177", "https://example.com/media/med-3.mp3", "通过腹式呼吸稳定情绪与节律。", "适合睡前或午后放松时练习。")
         );
 
         for (WellnessMediaResource resource : resources) {
