@@ -5,6 +5,13 @@ spring:
       on-profile: dev
   codec:
     max-in-memory-size: 10MB   # 网关文件上传大小限制（WebFlux 默认仅 256KB，413 错误即因此）
+  # Redis 配置
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:123456}
+      database: 0
   cloud:
     nacos:
       discovery:
