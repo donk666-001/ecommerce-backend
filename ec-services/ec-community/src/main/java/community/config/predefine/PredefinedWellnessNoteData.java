@@ -36,7 +36,7 @@ public class PredefinedWellnessNoteData implements CommandLineRunner {
                 )),
                 new NoteSeed(3L, "23点前睡觉真的会更轻松", "我把睡觉时间从 00:30 调整到 23:00 后，白天精神明显好多了，晚上也不容易饿。", null, 2, List.of(
                         new ResourceSeed(1, "https://picsum.photos/800/600?random=202"),
-                        new ResourceSeed(3, "https://example.com/note/3-voice.mp3")
+                        new ResourceSeed(3, "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3")
                 )),
                 new NoteSeed(1L, "饭后散步十分钟，睡眠更稳", "吃完饭出去慢走十分钟，回家之后身体会更放松，晚上睡觉也会更踏实。", null, 3, List.of(
                         new ResourceSeed(2, "https://example.com/note/1-walk.mp4")

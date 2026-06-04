@@ -27,8 +27,8 @@ public class PredefinedMeditationContentConfig implements CommandLineRunner {
         }
 
         List<MeditationContent> contents = List.of(
-                create("MC001", "睡前放松冥想", "10分钟帮助入睡", "audio", "sleep_relief", "https://picsum.photos/800/600?random=120", "https://example.com/audio/meditation-1.mp3", null, "引导呼吸放松，帮助身体进入睡眠状态。", 10, "[\"冥想\",\"放松\",\"睡眠\"]", null, null, "浅睡型"),
-                create("MC002", "情绪舒缓冥想", "减压放松练习", "audio", "stress_relief", "https://picsum.photos/800/600?random=132", "https://example.com/audio/meditation-2.mp3", null, "适合情绪波动时进行的正念练习。", 12, "[\"情绪\",\"减压\"]", null, null, null),
+                create("MC001", "睡前放松冥想", "10分钟帮助入睡", "audio", "sleep_relief", "https://picsum.photos/800/600?random=120", "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3", null, "引导呼吸放松，帮助身体进入睡眠状态。", 10, "[\"冥想\",\"放松\",\"睡眠\"]", null, null, "浅睡型"),
+                create("MC002", "情绪舒缓冥想", "减压放松练习", "audio", "stress_relief", "https://picsum.photos/800/600?random=132", "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3", null, "适合情绪波动时进行的正念练习。", 12, "[\"情绪\",\"减压\"]", null, null, null),
                 create("MC003", "呼吸练习引导", "稳定心率与呼吸", "video", "breathing", "https://picsum.photos/800/600?random=232", null, "https://example.com/video/meditation-3.mp4", "通过腹式呼吸帮助稳定身心。", 8, "[\"呼吸\",\"放松\"]", null, null, "浅睡型"),
                 create("MC004", "正念减压引导", "压力大时的专注练习", "text", "mindfulness", "https://picsum.photos/800/600?random=199", null, null, "正念觉察练习，帮助减少思绪干扰。", 15, "[\"正念\",\"压力\"]", null, null, null)
         );
