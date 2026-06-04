@@ -137,68 +137,30 @@ CREATE TABLE IF NOT EXISTS undo_log (
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 DEFAULT CHARSET = utf8mb4;
 ```
 
-- [ ] **Step 4: 下载并启动 Seata Server（standalone + nacos 注册）**
+- [ ] **Step 4: 通过 docker-compose 启动 Seata Server**
 
-从 https://github.com/apache/incubator-seata/releases 下载 `seata-server-2.x.x.zip`，解压后编辑 `conf/application.yml`：
+项目已在 `docker-compose.yaml` 中配置好 Seata（file 存储模式），配置文件位于 `seata/config/application.yml`（已挂载）。
 
-```yaml
-server:
-  port: 7091
-spring:
-  application:
-    name: seata-server
-seata:
-  config:
-    type: nacos
-    nacos:
-      server-addr: 127.0.0.1:8848
-      namespace: ""
-      group: SEATA_GROUP
-      data-id: seataServer.properties
-      username: nacos
-      password: "123456"
-  registry:
-    type: nacos
-    nacos:
-      application: seata-server
-      server-addr: 127.0.0.1:8848
-      group: SEATA_GROUP
-      namespace: ""
-      username: nacos
-      password: "123456"
-  store:
-    mode: db
-    db:
-      datasource: druid
-      db-type: mysql
-      driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://127.0.0.1:3307/seata?useSSL=false&serverTimezone=Asia/Shanghai
-      user: root
-      password: "123456"
+```bash
+docker-compose up -d seata
 ```
 
-在 MySQL（3307）建 `seata` 库，执行官方建表 SQL（`script/server/db/mysql.sql`）。
+TC 事务协调端口：8093；HTTP 控制台端口：7091。
 
-启动：`bin/seata-server.sh` 或 Windows 下 `bin\seata-server.bat`。
+> 注意：Seata 使用 **file 存储模式**（`store.mode=file`），不需要创建 seata 数据库。
 
 - [ ] **Step 5: 在 Nacos 推送 Seata 公共配置**
+
+将 `seata/config/seataServer.properties` 的内容导入 Nacos：
 
 Nacos 控制台（http://localhost:8848）→ 配置管理 → 新建配置：
 
 - Data ID: `seataServer.properties`
 - Group: `SEATA_GROUP`
-- 内容：
+- 格式: Properties
+- 内容：直接复制 `seata/config/seataServer.properties` 文件内容（已含 `service.vgroupMapping.default_tx_group=default`）
 
-```properties
-service.vgroupMapping.ec-mall-tx-group=default
-store.mode=db
-store.db.datasource=druid
-store.db.dbType=mysql
-store.db.driverClassName=com.mysql.cj.jdbc.Driver
-store.db.url=jdbc:mysql://127.0.0.1:3307/seata?useSSL=false&serverTimezone=Asia/Shanghai
-store.db.user=root
-store.db.password=123456
-```
+> 注意：客户端服务的 `tx-service-group` 统一使用 **`default_tx_group`**（与此映射对应）。
 
 - [ ] **Step 6: 验证 Seata Server 启动**
 
@@ -269,7 +231,7 @@ class ProductServiceImplTest {
         p.setStatus(1);
         when(productMapper.selectById(1L)).thenReturn(p);
         // update 返回 0 表示库存不足（CAS 失败）
-        when(productMapper.update(any(LambdaUpdateWrapper.class))).thenReturn(0);
+        when(productMapper.update(any(), any())).thenReturn(0);
         assertThrows(BusinessException.class,
                 () -> productService.deductStock(1L, 5));
     }
@@ -319,8 +281,7 @@ public void deductStock(Long productId, Integer quantity) {
     boolean updated = lambdaUpdate()
             .eq(Product::getId, productId)
             .ge(Product::getStock, quantity)
-            .setSql("stock = stock - " + quantity)
-            .setSql("sold_count = sold_count + " + quantity)
+            .setSql("stock = stock - " + quantity + ", sold_count = sold_count + " + quantity)
             .update();
     if (!updated) {
         throw new BusinessException(400, "库存不足");
@@ -336,8 +297,7 @@ public void restoreStock(Long productId, Integer quantity) {
     }
     lambdaUpdate()
             .eq(Product::getId, productId)
-            .setSql("stock = stock + " + quantity)
-            .setSql("sold_count = sold_count - " + quantity)
+            .setSql("stock = stock + " + quantity + ", sold_count = sold_count - " + quantity)
             .update();
 }
 ```
@@ -430,7 +390,7 @@ public class ProductInternalController {
 seata:
   enabled: true
   application-id: ${spring.application.name}
-  tx-service-group: ec-mall-tx-group
+  tx-service-group: default_tx_group
   registry:
     type: nacos
     nacos:
@@ -631,10 +591,6 @@ git commit -m "feat(api-product): 新增 ProductInternalClient Feign 接口"
         <groupId>org.springdoc</groupId>
         <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
     </dependency>
-    <dependency>
-        <groupId>cn.ppsnav</groupId>
-        <artifactId>ec-api-payment</artifactId>
-    </dependency>
     <!-- Seata 分布式事务 AT 模式 -->
     <dependency>
         <groupId>com.alibaba.cloud</groupId>
@@ -702,7 +658,7 @@ mybatis-plus:
 seata:
   enabled: true
   application-id: ${spring.application.name}
-  tx-service-group: ec-mall-tx-group
+  tx-service-group: default_tx_group
   registry:
     type: nacos
     nacos:
@@ -1756,7 +1712,7 @@ import cn.ppsnav.order.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import io.seata.spring.annotation.GlobalTransactional;
+import org.apache.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -1988,6 +1944,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .set(Order::getCancelReason, reason)
                 .update();
         if (!updated) throw new BusinessException(500, "取消失败");
+
+        // 还原已扣减的库存
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>()
+                        .eq(OrderItem::getOrderId, orderId)
+                        .isNull(OrderItem::getDeletedAt));
+        for (OrderItem item : items) {
+            try {
+                productInternalClient.restoreStock(item.getProductId(), item.getQuantity());
+            } catch (Exception e) {
+                log.error("还原库存失败，商品ID：{}，数量：{}", item.getProductId(), item.getQuantity(), e);
+            }
+        }
     }
 
     @Override
@@ -2071,7 +2040,7 @@ import cn.ppsnav.order.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import io.seata.spring.annotation.GlobalTransactional;
+import org.apache.seata.spring.annotation.GlobalTransactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -2389,7 +2358,7 @@ rocketmq:
 seata:
   enabled: true
   application-id: ${spring.application.name}
-  tx-service-group: ec-mall-tx-group
+  tx-service-group: default_tx_group
   registry:
     type: nacos
     nacos:

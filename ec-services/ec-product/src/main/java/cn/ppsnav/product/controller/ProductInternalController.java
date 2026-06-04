@@ -1,13 +1,16 @@
 package cn.ppsnav.product.controller;
 
 import cn.ppsnav.api.product.dto.CustomerServiceAgentUpsertDTO;
+import cn.ppsnav.api.product.dto.ProductBasicDTO;
 import cn.ppsnav.api.product.dto.ProductRecommendationDTO;
 import cn.ppsnav.common.core.result.Result;
+import cn.ppsnav.product.model.entity.Product;
 import cn.ppsnav.product.model.vo.ProductVO;
 import cn.ppsnav.product.service.CustomerServiceAgentService;
 import cn.ppsnav.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +30,27 @@ public class ProductInternalController {
     private final ProductService productService;
     private final CustomerServiceAgentService customerServiceAgentService;
 
+    @GetMapping("/{id}")
+    public Result<ProductBasicDTO> getProduct(@PathVariable Long id) {
+        Product product = productService.getById(id);
+        if (product == null || product.getDeletedAt() != null) {
+            return Result.failed(404, "商品不存在");
+        }
+        return Result.success(toBasicDto(product));
+    }
+
+    @PostMapping("/{id}/deduct-stock")
+    public Result<Void> deductStock(@PathVariable Long id, @RequestParam Integer quantity) {
+        productService.deductStock(id, quantity);
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/restore-stock")
+    public Result<Void> restoreStock(@PathVariable Long id, @RequestParam Integer quantity) {
+        productService.restoreStock(id, quantity);
+        return Result.success();
+    }
+
     @GetMapping("/search")
     public Result<List<ProductRecommendationDTO>> searchProducts(
             @RequestParam(required = false) String keyword,
@@ -44,6 +68,17 @@ public class ProductInternalController {
     public Result<Void> upsertCustomerServiceAgent(@RequestBody CustomerServiceAgentUpsertDTO dto) {
         customerServiceAgentService.upsertFromUserRole(dto);
         return Result.success();
+    }
+
+    private ProductBasicDTO toBasicDto(Product product) {
+        ProductBasicDTO dto = new ProductBasicDTO();
+        dto.setId(product.getId());
+        dto.setName(product.getName());
+        dto.setImage(product.getImage());
+        dto.setDiscountPrice(product.getDiscountPrice());
+        dto.setStock(product.getStock());
+        dto.setStatus(product.getStatus());
+        return dto;
     }
 
     private ProductRecommendationDTO toRecommendationDto(ProductVO product) {

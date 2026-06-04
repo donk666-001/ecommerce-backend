@@ -281,6 +281,64 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         log.info("商品销量更新成功，ID：{}", productId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deductStock(Long productId, Integer quantity) {
+        log.info("扣减商品库存，ID：{}，数量：{}", productId, quantity);
+
+        if (quantity == null || quantity < 1) {
+            throw new BusinessException(400, "扣减数量必须大于0");
+        }
+
+        Product product = getById(productId);
+        if (product == null || product.getDeletedAt() != null) {
+            throw new BusinessException(404, "商品不存在");
+        }
+        if (product.getStatus() == null || product.getStatus() != 1) {
+            throw new BusinessException(400, "商品已下架");
+        }
+
+        boolean updated = lambdaUpdate()
+                .eq(Product::getId, productId)
+                .isNull(Product::getDeletedAt)
+                .ge(Product::getStock, quantity)
+                .setSql("stock = stock - " + quantity + ", sold_count = sold_count + " + quantity)
+                .update();
+
+        if (!updated) {
+            throw new BusinessException(400, "库存不足");
+        }
+
+        log.info("商品库存扣减成功，ID：{}，数量：{}", productId, quantity);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void restoreStock(Long productId, Integer quantity) {
+        log.info("还原商品库存，ID：{}，数量：{}", productId, quantity);
+
+        if (quantity == null || quantity < 1) {
+            throw new BusinessException(400, "还原数量必须大于0");
+        }
+
+        Product product = getById(productId);
+        if (product == null || product.getDeletedAt() != null) {
+            throw new BusinessException(404, "商品不存在");
+        }
+
+        boolean updated = lambdaUpdate()
+                .eq(Product::getId, productId)
+                .isNull(Product::getDeletedAt)
+                .setSql("stock = stock + " + quantity + ", sold_count = GREATEST(sold_count - " + quantity + ", 0)")
+                .update();
+
+        if (!updated) {
+            throw new BusinessException(500, "库存还原失败");
+        }
+
+        log.info("商品库存还原成功，ID：{}，数量：{}", productId, quantity);
+    }
+
     /**
      * 构建 ProductVO，包含类别名称
      */

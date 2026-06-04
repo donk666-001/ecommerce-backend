@@ -27,7 +27,7 @@ services:
 
   # Nacos 服务发现与配置中心
   nacos:
-    image: nacos/nacos-server:v3.2.1-2026.04.03
+    image: nacos/nacos-server:v2.4.3
     container_name: nacos
     restart: unless-stopped
     networks:
@@ -100,6 +100,38 @@ services:
       resources:
         limits:
           memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # ========== Seata 分布式事务协调器 ==========
+  seata:
+    image: apache/seata-server:2.5.0
+    container_name: seata
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos
+    environment:
+      SEATA_IP: 127.0.0.1    # 注册到 Nacos 的可访问 IP
+      SEATA_PORT: 8093            # TC 事务协调端口
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      JVM_MaxMetaspaceSize: 128m
+      JVM_MaxDirectMemorySize: 128m
+      TZ: Asia/Shanghai
+    ports:
+      - "8093:8093"   # Seata TC 协议端口
+      - "7091:7091"   # Seata HTTP 控制台端口
+    volumes:
+      - ./seata/config/application.yml:/seata-server/resources/application.yml
+      - ./seata/data:/seata-server/sessionStore
+    deploy:
+      resources:
+        limits:
+          memory: 768M
           cpus: '0.5'
         reservations:
           memory: 256M

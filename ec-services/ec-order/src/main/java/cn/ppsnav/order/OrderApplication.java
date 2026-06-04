@@ -8,7 +8,10 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 
 @Slf4j
 @SpringBootApplication
-@EnableFeignClients
+@EnableFeignClients(basePackages = {
+        "cn.ppsnav.api.product.client",
+        "cn.ppsnav.api.payment.client"
+})
 @MapperScan("cn.ppsnav.order.mapper")
 public class OrderApplication {
     public static void main(String[] args) {

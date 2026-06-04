@@ -6,10 +6,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "ec-product")
+@FeignClient(name = "ec-order", path = "/orders/internal")
 public interface ProductOrderFeignClient {
 
-    @PostMapping("/orders/internal/{orderNo}/paid")
+    @PostMapping("/{orderNo}/paid")
     Result<Void> markOrderPaid(@PathVariable("orderNo") String orderNo,
                                @RequestParam(required = false) String alipayTradeNo,
                                @RequestParam(required = false, defaultValue = "2") Integer paymentType);

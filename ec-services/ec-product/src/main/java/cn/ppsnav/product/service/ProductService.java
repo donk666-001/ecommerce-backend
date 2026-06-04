@@ -87,4 +87,20 @@ public interface ProductService extends IService<Product> {
      * @param soldCount 新销量
      */
     void updateSoldCount(Long productId, Integer soldCount);
+
+    /**
+     * 扣减库存（参与全局事务，使用乐观更新保证并发安全）。
+     *
+     * @param productId 商品ID
+     * @param quantity  扣减数量
+     */
+    void deductStock(Long productId, Integer quantity);
+
+    /**
+     * 还原库存（订单取消或补偿场景使用）。
+     *
+     * @param productId 商品ID
+     * @param quantity  还原数量
+     */
+    void restoreStock(Long productId, Integer quantity);
 }

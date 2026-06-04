@@ -15,6 +15,7 @@ import java.util.List;
 
 @FeignClient(
         name = "ec-product",
+        contextId = "productFeignClient",
         path = "/internal/products",
         fallbackFactory = ProductFeignClientFallbackFactory.class,
         configuration = ProductFeignClientFallbackConfiguration.class
