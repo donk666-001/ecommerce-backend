@@ -48,8 +48,62 @@ services:
       - "9848:9848"
     volumes:
       - ./nacos/logs:/home/nacos/logs
-#      - ./nacos/conf/application.properties:/home/nacos/conf/application.properties
+      #      - ./nacos/conf/application.properties:/home/nacos/conf/application.properties
       - ./nacos/data:/home/nacos/data
+  # ========== Redis 缓存服务 ==========
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos
+    command: >
+      redis-server
+      --requirepass 123456
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+  # ========== Sentinel 流控监控控制台 ==========
+  sentinel:
+    image: bladex/sentinel-dashboard:latest
+    container_name: sentinel
+    restart: unless-stopped
+    networks:
+      - ec-net
+    depends_on:
+      - nacos
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_OPTS: "-Dserver.port=8858 -Dcsp.sentinel.dashboard.server=localhost:8858 -Dproject.name=sentinel-dashboard"
+    ports:
+      - "8858:8858"
+    volumes:
+      - ./sentinel/logs:/root/logs/csp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
 
   # MinIO 对象存储（存储头像、认证附件等文件）
   minio:
