@@ -10,6 +10,14 @@ spring:
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
 
 mybatis-plus:
   type-aliases-package: cn.ppsnav.payment.model.entity
@@ -25,3 +33,13 @@ mybatis-plus:
 logging:
   level:
     web: warn
+
+alipay:
+  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  app-id: 9021000164639425
+  private-key: MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCicRS25aXRqBjWEMaTzMDS+dvHLcEW2vxoWlWol/DrRRfRU3s8ETB0rDxxLtOaH1zvDeXJaWvVfxCcoDT0bx2uWa/Wz2QGZ2eDV/lwk6scLz/AQ3XnhkLxeU7uhH6ZtmouMPQxPNrECnJcsfPnYpLyiXgrCSx4DTnqfvVHcRHKicG3H/sNkCCX91luLl+uObOnCr/DeDjPpf0PqYkitJjclgWzP0FFrn7hGQ4bYEmu57vZvoMPo3127ACZTqtYTC9siy3GA01cHo9zYW5QpSyBPIhWRae45FRszCswxbsnaNWWI4Vryjg88zCrr5OsywhTe1xxUu3inLt5k4n+UMsXAgMBAAECggEBAIbqAnlRTKJPyajpL/SLZ08SpB3Oe4NfB6on9OLcpwTQUtLRUhX2dNdCQcUDTk3AZLBLS6E3xI8CRKrBSJoHO5CV/rwbbYkAEvH8fDiq/L+g4oLtxJwxX6IszYi+VGOYJKIOmJHYaB3QS2F/jwKLVV7JHBwqN1vSKFsBbPgUCeG7qq1a8YBDMywWF84SuIfIyx7AfRMmeQvAtF9Yvove/FU300HOJTHsUbjW9M3cmLCTl5FU5Xg6Zx9aDaaZIq71Ssjl3o7oxjruGwr0/Jba/UuL+GJX2iTYgE04iJxExhNoeJ8nCDww8BTHrbsbgjqycgXrn0gYoyAJJszno4MuqjECgYEA2rfu4o8pjg7AIbaMltvDl+SdpbPxHgVrZclDN+hPcD3DCQSO+PCuUcDi9c0dvk1dXvZk+O85QTmwp8Aa7TlLVx/9/JPJUvM3JVR7cQyNS3mTVM4o5fFRxh37WxVgCDVf7Mqo+aAq2uPTsyU+UY7e1nkhfH0TcK3iMcZLxrneEVkCgYEAviFwBT9NzaT91s6aybfSJoqWPwjDEJoM6a8sIAUzDfPJae4azPivDp6/bhydoiwDExX2pDz7mt0zdbRIceCGrP21a9UB5+sN2WciflKV+J5g5jgO2hxUn5kghgmHKlXbkgInsVEF+R6Y9SDsM/4A530ncjX9YAiWeq2SwhBvQe8CgYAf4anXqoijJXFKOMLbhqNHM9LrAYTHHIEgMCs1Lg7OTKJuYRS6ItM2JYivzbtlLv/KRN5JDw3ofRFMEouaQrzBsW8jbyNsjPlf3qWzv+Gku88HEJoTko6Z82rdRwtdhvI5oPzqjjdQ+t60AVzJJKtE1hlUfSLlTONo3//Rsuw02QKBgQCbhe6D3ExgMt4Qn9+tsVeNfz93QEuPgPOfE1McviQM/aV7qPDzSViotOIRyAaJaUb6jbS6k8eb3eUCGv5HaEnBp6aHFi4A7xzdAKgOfK+ANs08hA5iC1qNUkxwV8rgrmp0/J5LROOF66limhOcU+GZeZ6SpeckbuHoZ6Lsa1UWsQKBgC6LmyCX4MkexIwl/ehFa3onrKYQxu6gVLCsnVEVfZXc8vDMcapLlDQ4XrdfZtsUTVqZcluwasgJIU5eISu1mseKO3Dq6szYBqZzrQp7K1KpfwA7E269Ooye7V+WQ+9FaQavvLxvt5lHFnUV+bN8dFiirkLhQLsNM1fnWLU2zSBs
+  alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAknPTmTwCpnDZnKRvOvjER28W4hKXDArsfzbyTSxiz5DMtb0nIPM5AkTz5hzrMOZZ6Cefo/J+cePsoTNJYbjDngETwoO31kaT1d+xBDEGx871FaSepDM4wmbyZVr6Lid8cEoeD36hxL8IsCms11YAqJD5do4HI7Y23ZaFaRN/cqmISbuhDN9NqZ6viYL1F5tmCEAKkkJvufF1aYaBCENAwZj9smz03VpcRqeTTCfpKbiImzCp/3hygkLyv6FywI/13LXJKwV/kAVLmkBNVbXQLCxjhkg8eICIAUKu+zAtcjqSeRyOWXZYEMD8T4cE6RMYEeC/B59uvlDTHwBYOgHXuwIDAQAB
+  #支付宝同步通知路径，付款完毕后跳转本项目的页面，可以不是公网地址
+  return-url: http://154.219.104.79:8086/alipay/toSuccess
+  #支付宝异步通知路径，付款完毕后会异步调用本项目的方法，必须为公网地址
+  notify-url: http://154.219.104.79:8086/alipay/notify

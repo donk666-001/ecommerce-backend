@@ -6,6 +6,8 @@ import cn.ppsnav.product.model.dto.CreateOrderDTO;
 import cn.ppsnav.product.model.dto.OrderQueryDTO;
 import cn.ppsnav.product.model.vo.OrderVO;
 import cn.ppsnav.product.service.OrderService;
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,6 +58,11 @@ public class OrderController {
 
     @GetMapping("/{id}")
     @Operation(summary = "查询订单详情", description = "根据订单ID查询订单详细信息")
+    @SentinelResource(
+            value = "getOrderDetail",
+            blockHandler = "handleGetOrderDetailBlock",
+            fallback = "handleGetOrderDetailFallback"
+    )
     public Result<OrderVO> getOrderDetail(@PathVariable Long id) {
         log.info("接收到查询订单详情请求，订单ID：{}", id);
         Long userId = getAuthenticatedUserId();
@@ -74,6 +81,11 @@ public class OrderController {
 
     @GetMapping
     @Operation(summary = "分页查询订单列表", description = "支持按状态筛选，按创建时间降序排列")
+    @SentinelResource(
+            value = "listOrders",
+            blockHandler = "handleListOrdersBlock",
+            fallback = "handleListOrdersFallback"
+    )
     public Result<Page<OrderVO>> listOrders(OrderQueryDTO query) {
         log.info("接收到分页查询订单列表请求");
         Long userId = getAuthenticatedUserId();
@@ -115,5 +127,48 @@ public class OrderController {
         Long userId = getAuthenticatedUserId();
         orderService.mockPay(userId, id);
         return Result.success();
+    }
+
+    @PostMapping("/internal/{orderNo}/paid")
+    @Operation(summary = "标记订单已支付", description = "支付服务回调调用，内部接口")
+    public Result<OrderVO> markPaid(@PathVariable String orderNo,
+                                    @RequestParam(required = false) String alipayTradeNo,
+                                    @RequestParam(required = false, defaultValue = "2") Integer paymentType) {
+        log.info("接收到订单支付回调，订单号：{}", orderNo);
+        return Result.success(orderService.markPaid(orderNo, alipayTradeNo, paymentType));
+    }
+
+    // ==================== Sentinel 降级处理方法 ====================
+
+    /**
+     * 查询订单详情 - 流控降级处理
+     */
+    public Result<OrderVO> handleGetOrderDetailBlock(Long id, BlockException ex) {
+        log.warn("查询订单详情接口被限流: {}", ex.getClass().getSimpleName());
+        return new Result<>(429, "系统繁忙，请稍后再试（查询请求过于频繁）", null);
+    }
+
+    /**
+     * 查询订单详情 - 异常降级处理
+     */
+    public Result<OrderVO> handleGetOrderDetailFallback(Long id, Throwable ex) {
+        log.error("查询订单详情接口异常: {}", ex.getMessage(), ex);
+        return new Result<>(500, "订单查询服务暂时不可用，请稍后重试", null);
+    }
+
+    /**
+     * 分页查询订单列表 - 流控降级处理
+     */
+    public Result<Page<OrderVO>> handleListOrdersBlock(OrderQueryDTO query, BlockException ex) {
+        log.warn("查询订单列表接口被限流: {}", ex.getClass().getSimpleName());
+        return new Result<>(429, "系统繁忙，请稍后再试（查询请求过于频繁）", null);
+    }
+
+    /**
+     * 分页查询订单列表 - 异常降级处理
+     */
+    public Result<Page<OrderVO>> handleListOrdersFallback(OrderQueryDTO query, Throwable ex) {
+        log.error("查询订单列表接口异常: {}", ex.getMessage(), ex);
+        return new Result<>(500, "订单列表服务暂时不可用，请稍后重试", null);
     }
 }

@@ -13,24 +13,19 @@ spring:
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/ec_product?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
   cloud:
     nacos:
-      # Nacos 配置中心基础连接信息
-      config:
-        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
-        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
-        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
-        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
-        file-extension: yaml
       # Nacos 服务发现配置
       discovery:
-        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-z:8848}
+        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
         username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
         password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
         namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
         group: DEFAULT_GROUP
     sentinel:
       transport:
-        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:sentinel:8858}
+        dashboard: ${SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD:154.219.104.242:8858}
         port: 8719
+        client-ip: 154.219.104.79
+      eager: true
       datasource:
         flow:
           nacos:
@@ -50,6 +45,15 @@ spring:
             group-id: DEFAULT_GROUP
             data-type: json
             rule-type: degrade
+        param-flow:
+          nacos:
+            server-addr: ${spring.cloud.nacos.discovery.server-addr}
+            username: ${spring.cloud.nacos.discovery.username}
+            password: ${spring.cloud.nacos.discovery.password}
+            data-id: ${spring.application.name}-sentinel-param-flow-rules
+            group-id: DEFAULT_GROUP
+            data-type: json
+            rule-type: param-flow
 # RocketMQ 配置(可通过环境变量覆盖)
 rocketmq:
   name-server: ${ROCKETMQ_NAME_SERVER:localhost:9876}

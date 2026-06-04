@@ -276,18 +276,40 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Transactional(rollbackFor = Exception.class)
     public void mockPay(Long userId, Long orderId) {
         log.info("模拟支付，用户ID：{}，订单ID：{}", userId, orderId);
+        markPaidInternal(getOrderByIdAndUser(orderId, userId), 1);
+        log.info("支付成功，订单ID：{}", orderId);
+    }
 
-        Order order = getOrderByIdAndUser(orderId, userId);
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderVO markPaid(String orderNo, String alipayTradeNo, Integer paymentType) {
+        log.info("标记订单已支付，订单号：{}，支付宝交易号：{}", orderNo, alipayTradeNo);
 
-        // 只有待付款的订单可以支付
+        Order order = lambdaQuery()
+                .eq(Order::getOrderNo, orderNo)
+                .isNull(Order::getDeletedAt)
+                .one();
+        if (order == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+
+        if (order.getStatus() != 0) {
+            return buildOrderVO(order);
+        }
+
+        markPaidInternal(order, paymentType == null ? 2 : paymentType);
+        return buildOrderVO(getById(order.getId()));
+    }
+
+    private void markPaidInternal(Order order, Integer paymentType) {
         if (order.getStatus() != 0) {
             throw new BusinessException(400, "只有待付款的订单可以支付");
         }
 
         boolean updated = lambdaUpdate()
-                .eq(Order::getId, orderId)
-                .set(Order::getStatus, 1) // 已付款
-                .set(Order::getPaymentType, 1) // 微信支付（模拟）
+                .eq(Order::getId, order.getId())
+                .set(Order::getStatus, 1)
+                .set(Order::getPaymentType, paymentType)
                 .set(Order::getPaymentTime, LocalDateTime.now())
                 .update();
 
@@ -295,30 +317,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException(500, "支付失败");
         }
 
-        // 支付成功后，自动创建初始物流记录（状态=待发货）
         try {
-            logisticsService.createInitialLogistics(orderId);
-            log.info("支付成功，已自动创建物流记录，订单ID：{}", orderId);
+            logisticsService.createInitialLogistics(order.getId());
+            log.info("支付成功，已自动创建物流记录，订单ID：{}", order.getId());
         } catch (Exception e) {
-            log.error("创建物流记录失败，订单ID：{}", orderId, e);
-            // 不抛出异常，避免影响支付流程
+            log.error("创建物流记录失败，订单ID：{}", order.getId(), e);
         }
 
-        // 发送 MQ 消息：订单支付事件
         try {
             OrderEventMessage payMessage = new OrderEventMessage()
                     .setOrderNo(order.getOrderNo())
-                    .setOrderId(orderId)
-                    .setUserId(userId)
+                    .setOrderId(order.getId())
+                    .setUserId(order.getUserId())
                     .setPayAmount(order.getPayAmount())
-                    .setStatus(1); // 已付款
+                    .setStatus(1);
             orderLogisticsProducer.sendOrderPayEvent(payMessage);
             log.info("已发送订单支付 MQ 消息，订单号：{}", order.getOrderNo());
         } catch (Exception e) {
             log.error("发送 MQ 消息失败，但不影响支付流程，订单号：{}", order.getOrderNo(), e);
         }
-
-        log.info("支付成功，订单ID：{}", orderId);
     }
 
     /**

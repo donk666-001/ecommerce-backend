@@ -28,9 +28,46 @@ public class WellnessMediaResourceServiceImpl implements WellnessMediaResourceSe
     }
 
     private List<WellnessMediaResourceVO> listByType(String type) {
-        return wellnessMediaResourceMapper.selectList(new LambdaQueryWrapper<WellnessMediaResource>()
+        LambdaQueryWrapper<WellnessMediaResource> strictQuery = new LambdaQueryWrapper<WellnessMediaResource>()
                 .eq(WellnessMediaResource::getMediaType, type)
-                .eq(WellnessMediaResource::getStatus, 1))
-                .stream().map(WellnessMediaResourceVO::from).toList();
+                .eq(WellnessMediaResource::getStatus, 1)
+                .isNull(WellnessMediaResource::getDeletedAt)
+                .orderByDesc(WellnessMediaResource::getCreatedAt);
+
+        List<WellnessMediaResource> list = wellnessMediaResourceMapper.selectList(strictQuery);
+        if (!list.isEmpty()) {
+            return list.stream().map(WellnessMediaResourceVO::from).toList();
+        }
+
+        LambdaQueryWrapper<WellnessMediaResource> fallbackQuery = new LambdaQueryWrapper<WellnessMediaResource>()
+                .eq(WellnessMediaResource::getStatus, 1)
+                .isNull(WellnessMediaResource::getDeletedAt)
+                .and(wrapper -> {
+                    if (WellnessMediaType.SLEEP_MUSIC.getCode().equals(type)) {
+                        wrapper.like(WellnessMediaResource::getMediaName, "睡")
+                                .or()
+                                .like(WellnessMediaResource::getMediaCategory, "助眠")
+                                .or()
+                                .like(WellnessMediaResource::getMediaCategory, "sleep")
+                                .or()
+                                .like(WellnessMediaResource::getMediaUrl, "mp3");
+                    } else if (WellnessMediaType.MEDITATION_AUDIO.getCode().equals(type)) {
+                        wrapper.like(WellnessMediaResource::getMediaName, "冥想")
+                                .or()
+                                .like(WellnessMediaResource::getMediaCategory, "冥想")
+                                .or()
+                                .like(WellnessMediaResource::getMediaCategory, "meditation")
+                                .or()
+                                .like(WellnessMediaResource::getDescription, "放松");
+                    } else {
+                        wrapper.eq(WellnessMediaResource::getMediaType, type);
+                    }
+                })
+                .orderByDesc(WellnessMediaResource::getCreatedAt);
+
+        return wellnessMediaResourceMapper.selectList(fallbackQuery)
+                .stream()
+                .map(WellnessMediaResourceVO::from)
+                .toList();
     }
 }

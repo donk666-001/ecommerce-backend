@@ -2,15 +2,18 @@ package cn.ppsnav.common.core.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+@Component
 @Data
 @Accessors(chain = true)
 public class JWT {
@@ -28,10 +31,17 @@ public class JWT {
      * 2 天
      */
     private final Long refreshExp = 1000 * 60 * 60 * 24 * 2L;
+    
+    /**
+     * 预创建的 JwtParser 实例，避免每次调用都重新构建导致 Metaspace 溢出
+     */
+    private final JwtParser jwtParser;
 
     public JWT() {
         // 构造时，自动生成密钥（字节版）
         this.secretKey = Keys.hmacShaKeyFor("YourSuperSecretKeyForECommerce2026ChangeThisInProduction".getBytes(StandardCharsets.UTF_8));
+        // 预创建 parser 实例，避免重复构建
+        this.jwtParser = Jwts.parser().verifyWith(secretKey).build();
     }
 
     /**
@@ -82,7 +92,7 @@ public class JWT {
      * 解析令牌
      */
     public Claims parseToken(String token) {
-        return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload();
+        return jwtParser.parseSignedClaims(token).getPayload();
     }
 
     /**
@@ -111,9 +121,8 @@ public class JWT {
      */
     public boolean hasValid(String token) {
         try {
-            // JJWT 会自动检查 exp 是否小于当前时间
-            // 如果没有抛出异常，说明 Token 格式正确且未过期
-            Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token);
+            // 使用预创建的 parser 实例，避免重复构建
+            jwtParser.parseSignedClaims(token);
             return true;
         } catch (ExpiredJwtException e) {
             // 明确捕获过期异常

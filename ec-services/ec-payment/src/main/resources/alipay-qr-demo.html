@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>支付宝沙箱二维码支付</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs2@0.0.2/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1677ff;
+      --border: #e5e7eb;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, #f6f7fb 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 880px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .left, .right {
+      padding: 32px;
+    }
+
+    .left {
+      border-right: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+
+    .sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      background: #fff;
+    }
+
+    .field textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .secondary {
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .hint {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .qr-box {
+      width: 300px;
+      height: 300px;
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #fff 0%, #fafafa 100%);
+      overflow: hidden;
+    }
+
+    .qr-text {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 24px;
+      line-height: 1.7;
+    }
+
+    .status {
+      font-size: 14px;
+      color: var(--success);
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .meta {
+      width: 100%;
+      text-align: left;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.8;
+      word-break: break-all;
+    }
+
+    .meta b {
+      color: #111827;
+    }
+
+    .code-editor {
+      min-height: 130px;
+      font-family: Consolas, Monaco, monospace;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 860px) {
+      .card {
+        grid-template-columns: 1fr;
+      }
+      .left {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .qr-box {
+        width: 260px;
+        height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="left">
+      <h1>支付宝沙箱二维码支付</h1>
+      <p class="sub">你只需要修改下面的 <code>qrCode</code> 字符串，刷新页面就会直接显示二维码。</p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>二维码内容 qrCode（直接修改这里）</label>
+          <textarea id="qrCode" class="code-editor">https://qr.alipay.com/bax091048xrfwckeb4vu0047</textarea>
+        </div>
+        <div class="field">
+          <label>说明</label>
+          <input value="把后端返回的 qrCode 复制到这里即可" readonly />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="renderQr()">生成二维码</button>
+        <button class="secondary" onclick="copyQr()">复制 qrCode</button>
+      </div>
+
+      <div class="hint">
+        使用方式：<br/>
+        1. 先把后端返回的 <code>qrCode</code> 复制到上面的文本框<br/>
+        2. 点击“生成二维码”<br/>
+        3. 手机支付宝沙箱扫码即可
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="status" id="status">等待生成二维码...</div>
+      <div class="qr-box" id="qrBox">
+        <div class="qr-text">二维码会显示在这里。<br/>你只需要改左侧的 qrCode。</div>
+      </div>
+      <div class="meta" id="meta">
+        <b>当前 qrCode：</b><br/>
+        https://qr.alipay.com/bax03957lj29jouucsjv005a
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let qr;
+
+  function renderQr() {
+    const qrCode = document.getElementById('qrCode').value.trim();
+    document.getElementById('meta').innerHTML = '<b>当前 qrCode：</b><br/>' + escapeHtml(qrCode);
+
+    if (!qrCode) {
+      document.getElementById('status').textContent = 'qrCode 不能为空';
+      return;
+    }
+
+    document.getElementById('qrBox').innerHTML = '';
+    qr = new QRCode(document.getElementById('qrBox'), {
+      text: qrCode,
+      width: 260,
+      height: 260,
+      colorDark: '#111827',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    document.getElementById('status').textContent = '二维码已生成，请用支付宝扫码';
+  }
+
+  function copyQr() {
+    const qrCode = document.getElementById('qrCode').value.trim();
+    navigator.clipboard.writeText(qrCode).then(() => {
+      document.getElementById('status').textContent = '已复制 qrCode';
+    });
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  // 页面打开后自动渲染一次
+  renderQr();
+</script>
+</body>
+</html>

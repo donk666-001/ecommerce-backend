@@ -156,10 +156,11 @@ public class SleepRecordServiceImpl implements SleepRecordService {
 
     private SleepRecord buildEntity(SleepRecord entity, Long userId, LocalDate recordDate, OffsetDateTime sleepTime, OffsetDateTime wakeTime,
                                     Integer sleepQuality, String sleepStage, String sleepTagsJson) {
-        int sleepMinutes = (int) Duration.between(sleepTime, wakeTime).toMinutes();
-        if (sleepMinutes <= 0) {
+        Duration sleepDuration = Duration.between(sleepTime, wakeTime);
+        if (sleepDuration.isZero() || sleepDuration.isNegative()) {
             throw new IllegalArgumentException("wakeTime 必须晚于 sleepTime");
         }
+        int sleepMinutes = toStoredMinutes(sleepDuration);
         entity.setUserId(userId);
         entity.setRecordDate(recordDate);
         entity.setSleepTime(sleepTime.toLocalDateTime());
@@ -169,6 +170,18 @@ public class SleepRecordServiceImpl implements SleepRecordService {
         entity.setSleepStage(normalizeStage(sleepStage));
         entity.setSleepTagsJson(sleepTagsJson);
         return entity;
+    }
+
+    private int toStoredMinutes(Duration sleepDuration) {
+        long sleepSeconds = sleepDuration.getSeconds();
+        if (sleepDuration.getNano() > 0) {
+            sleepSeconds++;
+        }
+        long sleepMinutes = (sleepSeconds + 59) / 60;
+        if (sleepMinutes > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("sleep duration is too long");
+        }
+        return (int) sleepMinutes;
     }
 
     private String normalizeStage(String stage) {
