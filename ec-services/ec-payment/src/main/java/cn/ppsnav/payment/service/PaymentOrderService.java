@@ -11,4 +11,6 @@ public interface PaymentOrderService {
     PaymentOrderVO markRefunded(String outTradeNo);
 
     boolean isPaid(String outTradeNo);
+
+    cn.ppsnav.payment.model.entity.PaymentOrder findByOutTradeNo(String outTradeNo);
 }

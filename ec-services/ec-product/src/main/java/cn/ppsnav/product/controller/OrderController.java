@@ -129,6 +129,15 @@ public class OrderController {
         return Result.success();
     }
 
+    @PostMapping("/internal/{orderNo}/paid")
+    @Operation(summary = "标记订单已支付", description = "支付服务回调调用，内部接口")
+    public Result<OrderVO> markPaid(@PathVariable String orderNo,
+                                    @RequestParam(required = false) String alipayTradeNo,
+                                    @RequestParam(required = false, defaultValue = "2") Integer paymentType) {
+        log.info("接收到订单支付回调，订单号：{}", orderNo);
+        return Result.success(orderService.markPaid(orderNo, alipayTradeNo, paymentType));
+    }
+
     // ==================== Sentinel 降级处理方法 ====================
 
     /**

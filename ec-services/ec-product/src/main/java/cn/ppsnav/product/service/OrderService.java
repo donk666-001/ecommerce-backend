@@ -80,4 +80,13 @@ public interface OrderService extends IService<Order> {
      * @param orderId 订单ID
      */
     void mockPay(Long userId, Long orderId);
+
+    /**
+     * 标记订单已支付（支付服务回调调用）
+     *
+     * @param orderNo 订单号
+     * @param alipayTradeNo 支付宝交易号
+     * @param paymentType 支付方式
+     */
+    OrderVO markPaid(String orderNo, String alipayTradeNo, Integer paymentType);
 }

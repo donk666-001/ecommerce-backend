@@ -48,6 +48,17 @@ public class PaymentOrderServiceImpl implements PaymentOrderService {
     }
 
     @Override
+    public PaymentOrder findByOutTradeNo(String outTradeNo) {
+        PaymentOrder order = paymentOrderMapper.selectOne(new LambdaQueryWrapper<PaymentOrder>()
+                .eq(PaymentOrder::getOutTradeNo, outTradeNo)
+                .last("LIMIT 1"));
+        if (order == null) {
+            throw new IllegalArgumentException("支付订单不存在");
+        }
+        return order;
+    }
+
+    @Override
     @Transactional
     public PaymentOrderVO markPaid(String outTradeNo, String alipayTradeNo, String notifyPayload) {
         PaymentOrder order = paymentOrderMapper.selectOne(new LambdaQueryWrapper<PaymentOrder>()

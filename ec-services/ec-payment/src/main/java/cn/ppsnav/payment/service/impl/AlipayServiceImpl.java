@@ -1,5 +1,6 @@
 package cn.ppsnav.payment.service.impl;
 
+import cn.ppsnav.payment.client.ProductOrderFeignClient;
 import cn.ppsnav.payment.config.AlipayProperties;
 import cn.ppsnav.payment.model.dto.AlipayCreateOrderDTO;
 import cn.ppsnav.payment.model.dto.AlipayRefundDTO;
@@ -35,11 +36,12 @@ public class AlipayServiceImpl implements AlipayService {
     private final AlipayClient alipayClient;
     private final AlipayProperties alipayProperties;
     private final PaymentOrderService paymentOrderService;
+    private final ProductOrderFeignClient productOrderFeignClient;
 
     @Override
     public AlipayCreateOrderVO createOrder(AlipayCreateOrderDTO dto) {
         paymentOrderService.create(new cn.ppsnav.payment.model.dto.PaymentOrderCreateDTO() {{
-            setBusinessOrderNo(dto.getOutTradeNo());
+            setBusinessOrderNo(dto.getBusinessOrderNo());
             setOutTradeNo(dto.getOutTradeNo());
             setSubject(dto.getSubject());
             setTotalAmountFen(dto.getTotalAmountFen());
@@ -115,6 +117,13 @@ public class AlipayServiceImpl implements AlipayService {
 
         if ("TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus)) {
             paymentOrderService.markPaid(outTradeNo, tradeNo, toRawPayload(params));
+            try {
+                String orderNo = paymentOrderService.findByOutTradeNo(outTradeNo).getBusinessOrderNo();
+                productOrderFeignClient.markOrderPaid(orderNo, tradeNo, 2);
+                log.info("已通知订单服务更新支付状态，orderNo={}", orderNo);
+            } catch (Exception ex) {
+                log.error("通知订单服务更新支付状态失败，outTradeNo={}", outTradeNo, ex);
+            }
             log.info("支付宝异步通知处理成功，订单已更新为已支付，outTradeNo={}, tradeNo={}, tradeStatus={}", outTradeNo, tradeNo, tradeStatus);
         } else {
             log.info("支付宝异步通知收到非成功状态，忽略更新，outTradeNo={}, tradeStatus={}", outTradeNo, tradeStatus);

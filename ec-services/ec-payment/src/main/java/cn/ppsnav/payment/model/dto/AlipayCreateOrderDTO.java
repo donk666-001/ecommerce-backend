@@ -8,6 +8,9 @@ import lombok.Data;
 @Data
 public class AlipayCreateOrderDTO {
 
+    @NotBlank(message = "businessOrderNo 不能为空")
+    private String businessOrderNo;
+
     @NotBlank(message = "outTradeNo 不能为空")
     private String outTradeNo;
 
