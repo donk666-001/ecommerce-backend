@@ -4,11 +4,14 @@ server:
 spring:
   application:
     name: seata-server
+  main:
+    # Seata 2.5.0 classpath 同时含 reactive 和 servlet 组件，必须显式声明避免 MissingWebServerFactoryBeanException
+    web-application-type: servlet
 
 logging:
   file:
     path: /root/logs/seata
-  
+
 console:
   user:
     username: seata
@@ -37,5 +40,10 @@ seata:
       cluster: default
       username: nacos
       password: "123456"
+  # store 配置直接写在此处作为兜底，防止 Nacos 中 seataServer.properties 未就绪时 Seata 无法启动
+  store:
+    mode: file
+    file:
+      dir: /seata-server/sessionStore
   server:
     service-port: 8093

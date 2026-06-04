@@ -107,7 +107,7 @@ services:
 
   # ========== Seata 分布式事务协调器 ==========
   seata:
-    image: apache/seata-server:2.5.0
+    image: seataio/seata-server:1.8.0
     container_name: seata
     restart: unless-stopped
     networks:
@@ -115,7 +115,7 @@ services:
     depends_on:
       - nacos
     environment:
-      SEATA_IP: 127.0.0.1    # 注册到 Nacos 的可访问 IP
+      SEATA_IP: 127.0.0.1         # 注册到 Nacos的可访问 IP
       SEATA_PORT: 8093            # TC 事务协调端口
       JVM_XMS: 256m
       JVM_XMX: 256m
@@ -126,7 +126,7 @@ services:
       - "8093:8093"   # Seata TC 协议端口
       - "7091:7091"   # Seata HTTP 控制台端口
     volumes:
-      - ./seata/config/application.yml:/seata-server/resources/application.yml
+      - ./seata/config/application.yml:/seata-server/config/application.yml
       - ./seata/data:/seata-server/sessionStore
     deploy:
       resources:
