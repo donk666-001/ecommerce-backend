@@ -38,6 +38,10 @@ spring:
               uri: lb://ec-content
               predicates:
                 - Path=/seasonal-health/**,/sleep-records/**,/menstrual/**,/emotion/**,/wellness-media/**,/psych-scale/**,/profile/**,/tcm-course/**,/recommendation/**
+            - id: ec-community
+              uri: lb://ec-community
+              predicates:
+                - Path=/checkin/**,/diet/**,/wellness-notes/**,/wellness-dynamics/**,/water-tracking/**
             - id: ec-ai
               uri: lb://ec-ai
               predicates:
@@ -50,7 +54,10 @@ spring:
               uri: lb://ec-ai
               predicates:
                 - Path=/ai-butler/**
-
+            - id: ec-payment
+              uri: lb://ec-payment
+              predicates:
+                - Path=/alipay/**
 # 网关安全配置
 gateway:
   security:
