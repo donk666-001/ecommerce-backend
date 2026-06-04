@@ -13,13 +13,6 @@ spring:
       max-request-size: ${MAX_REQUEST_SIZE:5MB}
   cloud:
     nacos:
-      # Nacos 配置中心基础连接信息
-      config:
-        server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
-        username: ${SPRING_CLOUD_NACOS_USERNAME:nacos}
-        password: ${SPRING_CLOUD_NACOS_PASSWORD:123456}
-        namespace: ${SPRING_CLOUD_NACOS_NAMESPACE:public}
-        file-extension: yaml
       # Nacos 服务发现配置
       discovery:
         server-addr: ${SPRING_CLOUD_NACOS_SERVER_ADDR:nacos-w:8848}
