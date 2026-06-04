@@ -50,7 +50,34 @@ services:
       - ./nacos/logs:/home/nacos/logs
 #      - ./nacos/conf/application.properties:/home/nacos/conf/application.properties
       - ./nacos/data:/home/nacos/data
-
+  # ========== Redis 缓存服务 ==========
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    restart: unless-stopped
+    networks:
+      - ec-net
+    command: >
+      redis-server
+      --requirepass 123456
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
   # MinIO 对象存储（存储头像、认证附件等文件）
   minio:
     image: minio/minio:RELEASE.2024-11-07T00-52-20Z
